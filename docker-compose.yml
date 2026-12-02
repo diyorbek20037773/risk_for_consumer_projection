@@ -1,0 +1,48 @@
+# Risk - one command:  docker compose up --build
+#   api  -> http://localhost:8000/api/health
+#   web  -> http://localhost:8080  (nginx; /api proxied to api)
+name: risk
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: risk-api:local
+    environment:
+      # Must stay under /app (the API reports file paths relative to the repo root).
+      DATA_DIR: /app/data/processed
+      MASK_SALT: ${MASK_SALT:-tenderscan-demo}
+    volumes:
+      # Full dataset if present (gitignored). Missing files fall back to the
+      # committed demo snapshot, which is baked into the image at /app/data/demo
+      # and also mounted here so a regenerated snapshot is used without rebuild.
+      - ./data/processed:/app/data/processed:ro
+      - ./data/demo:/app/data/demo:ro
+    ports:
+      - "${API_PORT:-8000}:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    image: risk-web:local
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 5

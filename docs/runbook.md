@@ -34,7 +34,7 @@ docker compose down         # stop
 ## 2. Data and offline mode
 
 - The API reads parquet files from `DATA_DIR` (Docker: `./data/processed` mounted
-  read-only at `/data/processed`). **Every file missing there falls back to
+  read-only at `/app/data/processed`). **Every file missing there falls back to
   `data/demo/`**, the committed offline snapshot. No network access is needed at
   runtime — the demo never calls the procurement websites.
 - `data/demo/` is also baked into the API image, so the container works even with

@@ -1,0 +1,26 @@
+# Keep the build context small and free of secrets / raw data.
+.git
+.gitignore
+.gitattributes
+.venv
+venv
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ipynb_checkpoints
+.claude
+.env
+.env.*
+!.env.example
+**/node_modules
+web/dist
+data/raw
+data/export
+data/processed
+logs
+*.duckdb
+*.duckdb.wal
+.vscode
+.idea
+.DS_Store
+Thumbs.db
