@@ -34,6 +34,12 @@ Every number used in the UI, pitch, README or docs must be listed here (or be co
 | R11 | OECD: removing bid rigging can cut prices 20%+ | https://www.oecd.org/en/publications/oecd-guidelines-for-fighting-bid-rigging-in-public-procurement-2025-update_cbe05a56-en/full-report |
 | R12 | Korea BRIAS: 80+ flags/month overwhelmed investigators; 16 sanctioned cases 2007–2021 (OECD 2022) — conflicts with #5 above (10 cases in 8 years); reconcile before use | https://one.oecd.org/document/DAF/COMP/WP3/WD(2022)31/en/pdf |
 
+## Labelled training data (downloaded 2026-12-02 to data/external/, not committed)
+| Dataset | Content | Label | URL | Licence |
+|---|---|---|---|---|
+| Imhof & Wallimann, "Detecting bid-rigging coalitions in different countries and auction formats" | Bid-screen features (CV, skewness, D, RD, % difference, spread, KS) for coalitions of 3 firms: Japan (Okinawa) 2,000 rows / 207 cartel; Switzerland 1,542 / 896; Italy 20,252 / 1,474 | `cartelperiod` (0/1) | https://data.mendeley.com/datasets/x8jwmbcpgn | [TODO: check licence on page]; authors ask to cite the paper |
+| GTI (Fazekas et al.), "Public procurement cartels: A large-sample testing of screens using machine learning" | 15,616 contracts in 7 European countries, 73 cartel cases; features: bids count, single-bidder share, relative value, subcontracting, buyer/market concentration, Benford deviations | `is_cartel` (0/1), `cartel_id` | https://data.mendeley.com/datasets/f3y4nrn3s6 | [TODO: check licence on page] |
+
 ## Methodology references
 - OECD, Guidelines for Fighting Bid Rigging in Public Procurement.
 - Imhof, Karagök, Rutz (2018), Screening for bid rigging — does it work?, Journal of Competition Law & Economics.

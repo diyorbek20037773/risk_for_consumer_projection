@@ -37,3 +37,4 @@ data/export/
 # Backup demo video (kept out of git)
 demo/backup/
 *.mp4
+data/external/
