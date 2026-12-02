@@ -54,7 +54,9 @@ def main() -> None:
     pair_n = p.groupby(["refuser", "taker"]).size()
     rep = pair_n[pair_n >= 2]
     print(f"refuser->taker pairs repeated >=2: {len(rep):,} (covering {int(rep.sum()):,} hand-offs)")
-    print(f"median price change refuser->taker: {p.price_change.median():+.1%} (Q3 {p.price_change.quantile(.75):+.1%})")
+    # DealsList usually repeats the original award amount on the re-award row (~85% identical),
+    # so this is NOT the real price change; the real one comes from protocols (reserve bid vs refused bid).
+    print(f"DealsList price change refuser->taker (artifact, not real price): median {p.price_change.median():+.1%}")
 
     g = nx.DiGraph()
     for (a, b), w in pair_n.items():
@@ -67,7 +69,7 @@ def main() -> None:
     comps = [c for c in nx.weakly_connected_components(gr) if len(c) >= 2]
     lots = p[p.refuser.isin(set().union(*comps)) & p.taker.isin(set().union(*comps))] if comps else p.iloc[:0]
     print(f"groups linked by repeated hand-offs: {len(comps):,}, lots {lots.trade_id.nunique():,}, "
-          f"amount {lots.taker_price.sum() / 1e9:,.0f} mlrd so'm")
+          f"value of lots handed off {lots.taker_price.sum() / 1e9:,.0f} mlrd so'm")
 
 
 if __name__ == "__main__":
