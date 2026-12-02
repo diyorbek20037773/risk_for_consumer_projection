@@ -8,8 +8,8 @@
   "icppa_lots": 81698,
   "icppa_from": "2025-11-14",
   "icppa_to": "2026-12-01",
-  "protocols": 665,
-  "protocol_bids": 1595
+  "protocols": 1065,
+  "protocol_bids": 2775
  },
  "participants_distribution": [
   {
@@ -374,14 +374,14 @@
    },
    {
     "flag": "cover_pair",
-    "random": 0.06,
-    "suspicious": 0.3668,
-    "control": 0.0235
+    "random": 0.0733,
+    "suspicious": 0.3528,
+    "control": 0.0353
    },
    {
     "flag": "commission_concentration",
-    "random": 0.0867,
-    "suspicious": 0.2453,
+    "random": 0.0933,
+    "suspicious": 0.236,
     "control": 0.0941
    },
    {
@@ -404,9 +404,9 @@
    },
    {
     "flag": "filler_bidder",
-    "random": 0.08,
-    "suspicious": 0.0584,
-    "control": 0.0706
+    "random": 0.1267,
+    "suspicious": 0.0748,
+    "control": 0.0941
    },
    {
     "flag": "vat_anomaly",
@@ -434,13 +434,13 @@
   }
  },
  "protocol_profiles": {
-  "firms": 1041,
-  "perennial_runner_up_firms": 24,
-  "filler_firms": 13,
-  "pairs": 632,
-  "cover_pairs": 60,
-  "commission_compositions": 396,
-  "concentrated_commissions": 21
+  "firms": 1551,
+  "perennial_runner_up_firms": 33,
+  "filler_firms": 48,
+  "pairs": 955,
+  "cover_pairs": 77,
+  "commission_compositions": 523,
+  "concentrated_commissions": 29
  },
  "external": {
   "imhof": [

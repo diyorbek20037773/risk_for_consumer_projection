@@ -42,7 +42,7 @@ PRICE_DEFINED = {"low_comp_no_drop", "winner_never_discounts", "drop_below_expec
 ROUTE = {"low_comp_no_drop": "B", "captive_customer": "B", "repeat_pair": "B", "winner_never_discounts": "B",
          "single_bidder": "B", "drop_below_expected": "B", "handoff_repeat": "A", "perennial_runner_up": "A",
          "cover_pair": "A", "decorative_bidder": "A", "fast_submissions": "A", "vat_anomaly": "A",
-         "commission_concentration": "B", "subjective_decides": "B"}
+         "commission_concentration": "B", "subjective_decides": "B", "inn_history": "A"}
 TEXT = {
     "low_comp_no_drop": lambda r: f"Savdoda {int(r.n_participants)} ta ishtirokchi qatnashgan va narx atigi {r.price_drop:.1%} ga tushgan.",
     "captive_customer": lambda r: f"G'olib shu buyurtmachining oldingi {int(r.cust_prior_lots)} ta savdosining {r.winner_share_at_customer:.0%} ini yutgan.",
@@ -58,6 +58,8 @@ TEXT = {
     "vat_anomaly": lambda r: "Takliflardan birida QQS summasi narxga nisbatan g'ayritabiiy kichik yozilgan.",
     "commission_concentration": lambda r: "Shu tarkibdagi komissiyaning oldingi savdolarining yarmidan ko'pini o'sha firma yutgan.",
     "subjective_decides": lambda r: "Eng arzon taklif yutmagan: g'olibni ekspert texnik bali hal qilgan.",
+    "inn_history": lambda r: f"G'olib yoki ishtirokchilar INN tarixida shu kungacha {int(r.inn_prior_events)} ta xavf hodisasi qayd etilgan "
+                             "(zaxira g'olib bo'lib yutmaslik, g'olibga yaqin narx, boshlang'ich narxdagi taklif, malaka tekshiruvi).",
 }
 
 
@@ -105,15 +107,34 @@ def protocol_flags() -> pd.DataFrame:
     bids = pd.read_parquet(P / "protocol_bids.parquet")
     lots = pd.read_parquet(P / "protocol_lots.parquet").set_index("trade_id")
     com = pd.read_parquet(P / "protocol_commission.parquet")
-    bids["firm"] = norm(bids.bidder_name)
+    from ml.inn_profile import norm as firm_key  # same firm key as the INN profile (legal forms stripped)
+    import bisect
+    bids["firm"] = firm_key(bids.bidder_name).to_numpy()
     voting = com[com.role.isin(["Komissiya raisi", "Komissiya a'zosi"])]
     comp = voting.groupby("trade_id").full_name.apply(lambda x: hashlib.sha256("|".join(sorted(norm(x))).encode()).hexdigest()[:10])
-    order = lots.sort_values("protocol_datetime").index
-    reserve, wins, loser_n, decor_n = defaultdict(int), defaultdict(int), defaultdict(int), defaultdict(int)
+    # Wins are counted over ALL etender deals (not only the protocol sample), strictly before the lot's day.
+    deals = pd.read_parquet(P / "etender_deals.parquet", columns=["winner_name", "protocol_date"])
+    deals["firm"] = firm_key(deals.winner_name).to_numpy()
+    deals["day"] = pd.to_datetime(deals.protocol_date).dt.normalize()
+    win_days = {f: sorted(g.day) for f, g in deals.groupby("firm")}
+
+    def prior_wins(firm, day):
+        d = win_days.get(firm)
+        return bisect.bisect_left(d, day) if d else 0
+
+    lots["day"] = pd.to_datetime(lots.protocol_datetime).dt.normalize()
+    reserve, loser_n, decor_n = defaultdict(int), defaultdict(int), defaultdict(int)
     pair_hist: dict = defaultdict(list)
     comp_hist: dict = defaultdict(list)
     out = []
-    for tid in order:
+    pending: list = []  # state updates applied only when the day changes (no same-day "history")
+    cur_day = None
+    for tid in lots.sort_values("protocol_datetime").index:
+        day = lots.at[tid, "day"]
+        if day != cur_day:
+            for upd in pending:
+                upd()
+            pending, cur_day = [], day
         g = bids[bids.trade_id == tid]
         q = g[g.qualified.fillna(False) & g.price_total.notna()].sort_values("price_total")
         st = lots.at[tid, "start_amount"]
@@ -121,7 +142,7 @@ def protocol_flags() -> pd.DataFrame:
         win = w.firm.iloc[0] if len(w) else None
         losers = q[~q.is_winner.fillna(False)]
         f = {"trade_id": tid}
-        f["perennial_runner_up"] = int(any(reserve[x] >= 2 and wins[x] == 0 for x in g.firm))
+        f["perennial_runner_up"] = int(any(reserve[x] >= 2 and prior_wins(x, day) == 0 for x in g.firm))
         cover = 0
         if win is not None:
             wp = w.price_total.iloc[0]
@@ -142,24 +163,27 @@ def protocol_flags() -> pd.DataFrame:
         f["subjective_decides"] = int(win is not None and w.price_total.iloc[0] > q.price_total.min() + 1e-6)
         c = comp.get(tid)
         ch = comp_hist[c] if c else []
-        f["commission_concentration"] = int(win is not None and len(ch) >= 2 and ch.count(win) / len(ch) >= 0.5)
+        f["commission_concentration"] = int(win is not None and len(ch) >= 5 and ch.count(win) / len(ch) >= 0.5)
         out.append(f)
-        # ---- update state AFTER computing flags
-        for x in g.firm:
-            reserve[x] += int(g.loc[g.firm == x, "is_reserve"].fillna(False).any())
-            wins[x] += int(g.loc[g.firm == x, "is_winner"].fillna(False).any())
-        for lo in losers.itertuples():
-            loser_n[lo.firm] += 1
-            decor_n[lo.firm] += int(bool(st) and lo.price_total / st >= 0.99)
-            if win is not None and len(w):
-                pair_hist[tuple(sorted((win, lo.firm)))].append((win, lo.price_total / w.price_total.iloc[0] - 1))
-        if c and win is not None:
-            comp_hist[c].append(win)
+
+        # ---- state update, deferred to the next day
+        def upd(g=g, losers=losers, w=w, win=win, st=st, c=c):
+            for x in g.firm:
+                reserve[x] += int(g.loc[g.firm == x, "is_reserve"].fillna(False).any())
+            for lo in losers.itertuples():
+                loser_n[lo.firm] += 1
+                decor_n[lo.firm] += int(bool(st) and lo.price_total / st >= 0.99)
+                if win is not None and len(w):
+                    pair_hist[tuple(sorted((win, lo.firm)))].append((win, lo.price_total / w.price_total.iloc[0] - 1))
+            if c and win is not None:
+                comp_hist[c].append(win)
+        pending.append(upd)
     return pd.DataFrame(out)
 
 
 PROTOCOL_SIGNALS = {"perennial_runner_up", "cover_pair", "decorative_bidder", "fast_submissions", "vat_anomaly",
-                    "commission_concentration", "subjective_decides"}
+                    "commission_concentration", "subjective_decides", "inn_history"}
+PRICE_DEFINED = PRICE_DEFINED | {"inn_history"}  # partly built from cover/decorative events -> halved
 # These lot-level signals are (near-)definitional of the 'suspicious' selection rule (few bidders + price
 # drop < 1%), so a lift would be circular: they get a fixed, clearly labelled expert weight instead.
 DEFINITIONAL = {"low_comp_no_drop": 0.5, "winner_never_discounts": 0.5, "drop_below_expected": 0.5}
@@ -213,6 +237,22 @@ def main() -> None:
     for c in prot_cols:
         s[f"f_{c}"] = s[f"f_{c}"].fillna(0).astype(int)
     s["has_protocol"] = s.trade_id.isin(pf.trade_id)
+
+    # INN history: distinct prior risk events of the winner (all lots) + bidders (protocol lots)
+    from ml.inn_profile import build_events, norm, prior_event_counts
+    # Only protocol-based events count for the score: on the protocol sample they show lift 2.3 at >= 3
+    # events, while hand-off (refusal) history is LESS common among suspicious lots (lift ~0.6), so it
+    # is kept in the INN profile for display but not scored.
+    events = build_events()
+    events = events[~events.event.str.startswith("handoff")].assign(date=lambda e: e.date.dt.normalize())
+    bids = pd.read_parquet(P / "protocol_bids.parquet")
+    bidder_sets = bids.assign(firm=norm(bids.bidder_name).to_numpy()).groupby("trade_id").firm.apply(set)
+    win = norm(s.winner_name).to_numpy()
+    firms = [({w} | bidder_sets.get(t, set())) - {""} for w, t in zip(win, s.trade_id)]
+    s["inn_prior_events"] = prior_event_counts(
+        pd.DataFrame({"date": s.protocol_date.dt.normalize().to_numpy(), "trade_id": s.trade_id.to_numpy(), "firms": firms}),
+        events).to_numpy()  # strictly earlier DAYS only
+    s["f_inn_history"] = (s.inn_prior_events >= 3).astype(int)
 
     flags = list(ROUTE)
     W = weights(s, flags)
