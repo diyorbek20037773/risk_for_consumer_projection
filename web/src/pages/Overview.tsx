@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { lazy, Suspense } from "react";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api, type Overview as OverviewData } from "../api";
 import { ButtonLink } from "../components/Buttons";
 import LotTable from "../components/LotTable";
@@ -18,6 +19,41 @@ function Kpi({ label, value, note, tone }: { label: string; value: string; note:
         {value}
       </p>
       <p className="text-sm text-muted">{note}</p>
+    </div>
+  );
+}
+
+const NetworkPreview = lazy(() => import("../components/NetworkPreview"));
+
+function Donut({ d }: { d: OverviewData }) {
+  const rows = [
+    { name: uz.risk.red, value: d.red_count, color: "var(--color-risk-red)" },
+    { name: uz.risk.green, value: d.total_lots - d.red_count, color: "var(--color-risk-green)" },
+  ];
+  return (
+    <div className="flex flex-col items-center gap-4 sm:flex-row lg:flex-col xl:flex-row">
+      <div className="relative h-[200px] w-[200px] shrink-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie data={rows} dataKey="value" nameKey="name" innerRadius={62} outerRadius={92} startAngle={90} endAngle={-270}
+              stroke="none" isAnimationActive={false}>
+              {rows.map((r) => <Cell key={r.name} fill={r.color} />)}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-2xl font-semibold tnum text-risk-red-ink">{fmtPct(d.red_share)}</span>
+          <span className="text-sm text-muted">{uz.risk.red.toLowerCase()}</span>
+        </div>
+      </div>
+      <ul className="w-full space-y-2 text-[15px]">
+        {rows.map((r) => (
+          <li key={r.name} className="flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-2"><span aria-hidden className="size-3 rounded-full" style={{ background: r.color }} />{r.name}</span>
+            <span className="font-semibold tnum">{fmtInt(r.value)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -163,6 +199,25 @@ export default function Overview() {
       ) : (
         <>
           <KpiBand d={data} />
+
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Panel title={uz.overview.donut} note={uz.overview.donutNote}>
+              <Donut d={data} />
+            </Panel>
+            <Panel
+              title={uz.overview.network}
+              note={uz.overview.networkNote}
+              className="lg:col-span-2"
+              bodyClassName=""
+              actions={<ButtonLink to="/tarmoq" variant="ghost">{uz.overview.openNetwork}</ButtonLink>}
+            >
+              <div className="h-[260px]">
+                <Suspense fallback={<div className="p-4"><LoadingBlock rows={3} /></div>}>
+                  <NetworkPreview />
+                </Suspense>
+              </div>
+            </Panel>
+          </div>
 
           <div className="grid gap-6 lg:grid-cols-3">
             <Panel title={uz.overview.trend} note={uz.overview.trendNote} className="lg:col-span-2">

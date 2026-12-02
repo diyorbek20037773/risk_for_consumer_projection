@@ -27,6 +27,15 @@ from .store import cache, lots, protocols
 
 log = logging.getLogger("risk.api")
 
+# Network analysis router: the graph-analyst's api/network.py wins when it imports cleanly;
+# otherwise the fallback serves the same contract from lot_scores + protocol bids.
+try:
+    from .network import router as network_router  # type: ignore[import-not-found]
+    NETWORK_SOURCE = "network"
+except Exception as _e:  # noqa: BLE001 - any import problem must not take the API down
+    from .network_fallback import router as network_router
+    NETWORK_SOURCE = f"fallback ({type(_e).__name__})"
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -38,6 +47,9 @@ async def lifespan(_app: FastAPI):
         S.overview(True)
         S.history()
         graph_mod.full_graph()
+        if NETWORK_SOURCE.startswith("fallback"):
+            from .network_fallback import net
+            net()
         log.warning("Risk data warmed in %.1fs", time.perf_counter() - t)
     except Exception as e:  # noqa: BLE001
         log.warning("Data warm-up failed: %s", e)
@@ -46,6 +58,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Risk API", version="0.1.0", lifespan=lifespan,
               docs_url="/api/docs", openapi_url="/api/openapi.json")
+app.include_router(network_router)
 app.add_middleware(GZipMiddleware, minimum_size=2000)
 app.add_middleware(
     CORSMiddleware,
@@ -87,6 +100,7 @@ def health():
         "lots": n,
         "protocol_lots": len(P.trade_ids) if P else 0,
         "files": cache.info(),
+        "network": NETWORK_SOURCE,
         "error": err,
     }
 

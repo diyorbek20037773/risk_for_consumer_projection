@@ -42,3 +42,4 @@ data/external/
 # Review workflow state (inspector comments)
 data/review_state.json
 data/review_state.tmp
+catboost_info/

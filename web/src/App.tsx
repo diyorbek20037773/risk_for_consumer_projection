@@ -15,6 +15,9 @@ import About from "./pages/About";
 
 // The graph bundle (canvas + d3-force) is the heaviest; load it on demand.
 const Graph = lazy(() => import("./pages/Graph"));
+const Tarmoq = lazy(() => import("./pages/Tarmoq"));
+const Profile = lazy(() => import("./pages/Profile"));
+const lazyFallback = <div className="p-6"><LoadingBlock rows={4} /></div>;
 
 function NotFound() {
   return (
@@ -51,6 +54,8 @@ export default function App() {
                 </Suspense>
               }
             />
+            <Route path="tarmoq" element={<Suspense fallback={lazyFallback}><Tarmoq /></Suspense>} />
+            <Route path="kompaniya/:id" element={<Suspense fallback={lazyFallback}><Profile /></Suspense>} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

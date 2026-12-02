@@ -201,7 +201,10 @@ export default function Company() {
             {c.masked && <span className="ml-3 rounded bg-surface px-2 py-0.5 text-sm font-semibold text-muted ring-1 ring-line">{uz.company.masked}</span>}
           </p>
         </div>
-        {c.roles.includes("bidder") && <ButtonLink to={`/graph?company=${encodeURIComponent(c.id)}`}>{uz.company.viewGraph}</ButtonLink>}
+        <div className="flex flex-wrap gap-2">
+          {(c.stir || c.id) && <ButtonLink to={`/kompaniya/${encodeURIComponent(c.stir || c.id)}`}>{uz.tarmoq.openProfile}</ButtonLink>}
+          {c.roles.includes("bidder") && <ButtonLink to={`/graph?company=${encodeURIComponent(c.id)}`}>{uz.company.viewGraph}</ButtonLink>}
+        </div>
       </div>
       {c.supplier && <Supplier c={c.supplier} id={linkId} />}
       {c.bidder && <BidderSection b={c.bidder} />}

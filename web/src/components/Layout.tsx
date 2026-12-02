@@ -35,7 +35,7 @@ const NAV = [
   { to: "/", label: uz.nav.overview, end: true },
   { to: "/nazorat", label: uz.nav.nazorat, end: false },
   { to: "/lots", label: uz.nav.lots, end: false },
-  { to: "/graph", label: uz.nav.graph, end: false },
+  { to: "/tarmoq", label: uz.nav.tarmoq, end: false },
   { to: "/komissiya", label: uz.nav.komissiya, end: false },
   { to: "/haqida", label: uz.nav.about, end: false },
 ];
@@ -46,19 +46,19 @@ export default function Layout() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
-  const isGraph = pathname.startsWith("/graph");
+  const isGraph = pathname.startsWith("/graph") || pathname.startsWith("/tarmoq");
 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-line bg-surface">
-        <div className="flex flex-wrap items-center gap-x-4 px-4 sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-3 px-4 sm:px-6 lg:flex-nowrap">
           <NavLink to="/" className="flex h-14 items-center gap-2.5 rounded" aria-label={uz.product}>
             <img src="/favicon.svg" alt="" className="size-7" />
             <span className="text-xl font-semibold tracking-tight text-ink">{uz.product}</span>
           </NavLink>
           <nav
             aria-label="Asosiy bo'limlar"
-            className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto pb-2 sm:order-none sm:w-auto sm:pb-0"
+            className="order-3 -mx-1 flex w-full gap-0.5 overflow-x-auto pb-2 lg:order-none lg:w-auto lg:pb-0"
           >
             {NAV.map((n) => (
               <NavLink
@@ -66,7 +66,7 @@ export default function Layout() {
                 to={n.to}
                 end={n.end}
                 className={({ isActive }) =>
-                  `flex h-11 items-center whitespace-nowrap rounded-md px-3 text-[15px] font-semibold ${
+                  `flex h-11 items-center whitespace-nowrap rounded-md px-2.5 text-[14px] font-semibold xl:px-3 xl:text-[15px] ${
                     isActive ? "bg-accent-soft text-accent" : "text-ink-2 hover:bg-canvas"
                   }`
                 }

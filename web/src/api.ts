@@ -267,6 +267,59 @@ export interface CommissionReport extends LotItem {
   lot_url: string;
 }
 
+export type NodeType = "supplier" | "customer" | "category" | "region";
+export type EdgeType = "contract" | "cobid" | "handoff" | "sells" | "located";
+
+export interface NetNode {
+  id: string;
+  type: NodeType;
+  label: string;
+  risk_score: number;
+  risk_level: Level;
+  cluster: number;
+  size: number;
+  pagerank: number;
+  betweenness: number;
+  stir?: string | null;
+  masked?: boolean;
+}
+
+export interface NetLink {
+  source: string;
+  target: string;
+  type: EdgeType;
+  weight: number;
+}
+
+export interface NetGraph {
+  nodes: NetNode[];
+  links: NetLink[];
+  metrics: { nodes: number; edges: number; clusters: number; density: number; total_nodes?: number; total_edges?: number };
+  center?: string;
+  source?: string;
+}
+
+export interface NetProfile extends NetNode {
+  metrics?: { pagerank?: number; betweenness?: number; degree?: number; lots?: number; contract_amount?: number; red_lots?: number };
+  radar?: { axis: string; value: number; key?: string }[];
+  partners?: { id: string; type: NodeType; label: string; weight: number; edge_type: EdgeType; risk_level?: Level }[];
+  nearest_clusters?: { cluster: number; size: number; shared_links: number }[];
+  timeline?: { month: string; amount: number; lots?: number; red?: number }[];
+  last_lots?: {
+    trade_id: number;
+    deal_id?: number;
+    lot_number: string;
+    protocol_date: string;
+    title: string;
+    contract_amount: number | null;
+    risk_score: number;
+    risk_level: Level;
+    counterparty?: string;
+    top_reason?: string;
+  }[];
+  disclaimer?: string;
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -360,6 +413,14 @@ export const api = {
     get<CommissionReport>(`/komissiya/report/${encodeURIComponent(tradeId)}`, { deal_id: dealId }, mask, s),
   komAction: (tradeId: number, action: string, comment: string) =>
     post<CommissionAction>(`/komissiya/action/${tradeId}`, { action, comment }),
+  network: (
+    p: { types?: string; risk?: string; min_weight?: number; cluster?: number; limit_nodes?: number },
+    mask: boolean,
+    s?: AbortSignal,
+  ) => get<NetGraph>("/network", p, mask, s),
+  netNode: (id: string, mask: boolean, s?: AbortSignal) => get<NetProfile>(`/network/node/${encodeURIComponent(id)}`, {}, mask, s),
+  netEgo: (id: string, depth: number, mask: boolean, s?: AbortSignal) =>
+    get<NetGraph>(`/network/ego/${encodeURIComponent(id)}`, { depth }, mask, s),
   csvUrl: (q: LotQuery, mask: boolean) => buildUrl("/export/lots.csv", { ...q, limit: 20000, offset: undefined }, mask),
   pdfUrl: (tradeId: number | string, dealId: number | null, mask: boolean) =>
     buildUrl(`/report/${tradeId}.pdf`, { deal_id: dealId }, mask),
