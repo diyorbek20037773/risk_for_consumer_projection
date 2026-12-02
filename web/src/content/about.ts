@@ -38,19 +38,19 @@ const uz: AboutContent = {
     text: "Bugun xaridlardagi kartel kelishuvlari asosan shikoyat tushgandan keyin aniqlanadi. Bu reaktiv model: shartnoma allaqachon imzolangan, mablag' sarflangan bo'ladi.",
     facts: [
       {
-        text: "2025-yilda 16 135 ta davlat xaridida 28 304 ta raqobatga qarshi harakat aniqlangan; 685 tasi ishtirokchilar o'rtasidagi affillanganlik, 61 tasi buyurtmachi va ishtirokchi o'rtasidagi affillanganlik.",
-        source: "Raqobat qo'mitasi, daryo.uz orqali",
-        url: null, // docs/sources.md #1 — URL TODO
+        text: "23 mingdan ortiq davlat xaridi tekshirilgan, ulardan 16 135 tasida 28 304 ta raqobatga zid harakat aniqlangan; 685 tasi ishtirokchilar o'rtasidagi affillanganlik, 61 tasi buyurtmachi va ishtirokchi o'rtasidagi affillanganlik.",
+        source: "Raqobat qo'mitasi, anhor.uz orqali (2026-03-10)",
+        url: "https://anhor.uz/news/v-goszakupkah-uzbekistana-vyjavili-bolee-28-tysjach-narushenij/", // docs/sources.md #1
       },
       {
-        text: "Qoraqalpog'istonda 2026-yil birinchi yarmida 345 ta tender tahlil qilinib, 842 ta qoidabuzarlik qayd etilgan: ishtirokchilar hududlarni bo'lishgan, bir xil firmalar doim birga qatnashgan va biri doim yutgan.",
-        source: "kursiv.media",
-        url: null, // docs/sources.md #2 — URL TODO
+        text: "Qoraqalpog'istonda 345 ta tender tahlil qilinib, ulardan 317 tasida 842 ta qoidabuzarlik qayd etilgan: kompaniyalar hududlarni o'zaro bo'lib olgan, ayrimlari muntazam birga qatnashib, bir xil ijrochining g'olib bo'lishiga imkon bergan.",
+        source: "kursiv.media (2026-09-30)",
+        url: "https://uz.kursiv.media/?p=2112645", // docs/sources.md #2
       },
       {
-        text: "Prezidentning PF-259-son farmoni (26.12.2025) davlat xaridlarida raqobat va shaffoflikni kuchaytiradi; xarid natijalarini maxsus portalda e'lon qilish majburiy bo'ladi.",
+        text: "Prezidentning PF-259-son farmoni (26.12.2025) davlat xaridlarida raqobat va shaffoflikni kuchaytiradi: 2030-yilgacha raqobatli usullar ulushi 80%, 2026-yil 1-martdan narxlarni AI yordamida tahlil qilish moduli.",
         source: "lex.uz",
-        url: null, // docs/sources.md #3 — URL TODO
+        url: "https://lex.uz/uz/acts/-7952218", // docs/sources.md #3
       },
     ],
     pendingLink: "havola tekshirilmoqda",
@@ -129,19 +129,19 @@ const ru: AboutContent = {
     text: "Сегодня картельные соглашения в закупках выявляются в основном после поступления жалоб. Это реактивная модель: договор уже подписан, средства потрачены.",
     facts: [
       {
-        text: "В 2025 году в 16 135 государственных закупках выявлено 28 304 антиконкурентных действия; 685 из них — аффилированность между участниками, 61 — аффилированность заказчика и участника.",
-        source: "Комитет по конкуренции, через daryo.uz",
-        url: null,
+        text: "Проверено более 23 тысяч закупок; в 16 135 торговых процедурах выявлено 28 304 антиконкурентных действия; 685 из них — аффилированность между участниками, 61 — аффилированность заказчика и участника.",
+        source: "Комитет по конкуренции, через anhor.uz (10.03.2026)",
+        url: "https://anhor.uz/news/v-goszakupkah-uzbekistana-vyjavili-bolee-28-tysjach-narushenij/",
       },
       {
-        text: "В Каракалпакстане в первом полугодии 2026 года проанализировано 345 тендеров и выявлено 842 нарушения: участники делили регионы, одни и те же фирмы всегда участвовали вместе, и одна из них всегда побеждала.",
-        source: "kursiv.media",
-        url: null,
+        text: "В Каракалпакстане проанализировано 345 тендеров, в 317 из них выявлено 842 нарушения: компании распределяли регионы между собой, а некоторые регулярно участвовали вместе, позволяя побеждать одному и тому же исполнителю.",
+        source: "kursiv.media (30.09.2026)",
+        url: "https://uz.kursiv.media/?p=2112645",
       },
       {
-        text: "Указ Президента УП-259 (26.12.2025) усиливает конкуренцию и прозрачность в государственных закупках; публикация итогов закупок на специальном портале становится обязательной.",
+        text: "Указ Президента УП-259 (26.12.2025) усиливает конкуренцию и прозрачность в госзакупках: 80% конкурентных способов к 2030 году, модуль ИИ-анализа цен с 1 марта 2026 года.",
         source: "lex.uz",
-        url: null,
+        url: "https://lex.uz/ru/acts/-7952218",
       },
     ],
     pendingLink: "ссылка проверяется",
@@ -220,19 +220,19 @@ const en: AboutContent = {
     text: "Today procurement cartels are mostly detected only after a complaint. This is a reactive model: the contract is already signed and the money spent.",
     facts: [
       {
-        text: "In 2025, 28,304 anti-competitive actions were found in 16,135 public procurements; 685 involved affiliation between bidders and 61 affiliation between the customer and a bidder.",
-        source: "Competition Committee, via daryo.uz",
-        url: null,
+        text: "Over 23,000 procurements were reviewed; 28,304 anti-competitive actions were found in 16,135 procedures, including 685 cases of affiliation between bidders and 61 between the customer and a bidder.",
+        source: "Competition Committee, via anhor.uz (10 Mar 2026)",
+        url: "https://anhor.uz/news/v-goszakupkah-uzbekistana-vyjavili-bolee-28-tysjach-narushenij/",
       },
       {
-        text: "In Karakalpakstan in H1 2026, 345 tenders were analysed and 842 violations recorded: bidders split regions, the same firms always bid together and one of them always won.",
-        source: "kursiv.media",
-        url: null,
+        text: "In Karakalpakstan, 345 tenders were analysed and 842 violations found in 317 of them: companies split regions among themselves and some regularly bid together, letting the same contractor win.",
+        source: "kursiv.media (30 Sep 2026)",
+        url: "https://uz.kursiv.media/?p=2112645",
       },
       {
-        text: "Presidential Decree PF-259 (26.12.2025) strengthens competition and transparency in public procurement; publishing procurement results on a dedicated portal becomes mandatory.",
+        text: "Presidential Decree PF-259 (26.12.2025) strengthens competition and transparency in public procurement: 80% competitive methods by 2030 and an AI price-analysis module from 1 March 2026.",
         source: "lex.uz",
-        url: null,
+        url: "https://lex.uz/uz/acts/-7952218",
       },
     ],
     pendingLink: "link being verified",
