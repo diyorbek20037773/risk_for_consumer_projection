@@ -35,7 +35,23 @@
     "№9 (soxta taklif)",
     "№11"
    ],
-   "legal": "VM-653 4-band; operator bilan ma'lumot almashish bitimi"
+   "legal": "VM-653 4-band; operator bilan ma'lumot almashish bitimi",
+   "icon_hint": "gavel",
+   "example_payload": {
+    "lot": "SL-104233",
+    "bid_id": "B-77812",
+    "bidder": "SF-3a91c2",
+    "submitted_at": "2026-12-02T22:41:07+05:00",
+    "ip": "10.x.x.17 (maskalangan)",
+    "esign_holder": "P-5c1e0a (JSHSHR maskalangan)",
+    "price": 1250000000,
+    "doc_meta": {
+     "author": "user01",
+     "app": "MS Word",
+     "created": "2026-12-02T21:58:00"
+    },
+    "is_synthetic": true
+   }
   },
   {
    "id": "icppa",
@@ -59,7 +75,20 @@
    "vm653": [
     "2-ilova №1–3"
    ],
-   "legal": "ochiq ma'lumot (manba ko'rsatiladi)"
+   "legal": "ochiq ma'lumot (manba ko'rsatiladi)",
+   "icon_hint": "cart",
+   "example_payload": {
+    "lot_id": 1882301,
+    "enkt": "42.11.10",
+    "region": "Jizzax",
+    "district": "Forish",
+    "spec_text": "…",
+    "requirements": [
+     "litsenziya",
+     "3 yillik tajriba"
+    ],
+    "source": "xarid.icppa.uz (real, ochiq)"
+   }
   },
   {
    "id": "registry",
@@ -85,7 +114,25 @@
     "1-nizom (affillanganlik: ulush, rahbarlik)",
     "2-ilova №8, №21, №23"
    ],
-   "legal": "VM-653 1-nizom; 4-band"
+   "legal": "VM-653 1-nizom; 4-band",
+   "icon_hint": "building",
+   "example_payload": {
+    "stir": "SF-3a91c2",
+    "reg_date": "2024-03-11",
+    "address": "… (maskalangan)",
+    "founders": [
+     {
+      "person": "P-91ab02",
+      "share": 0.6
+     },
+     {
+      "person": "P-0c7d4e",
+      "share": 0.4
+     }
+    ],
+    "director": "P-91ab02",
+    "is_synthetic": true
+   }
   },
   {
    "id": "fhdy",
@@ -105,7 +152,22 @@
     "1-nizom (yaqin qarindoshlik)",
     "manfaatlar to'qnashuvi"
    ],
-   "legal": "VM-653 1-nizom; shaxsga doir ma'lumotlar qonuni"
+   "legal": "VM-653 1-nizom; shaxsga doir ma'lumotlar qonuni",
+   "icon_hint": "family",
+   "example_payload": {
+    "person": "P-91ab02",
+    "relatives": [
+     {
+      "person": "P-7781fe",
+      "relation": "aka-uka"
+     },
+     {
+      "person": "P-02d9aa",
+      "relation": "turmush o'rtog'i"
+     }
+    ],
+    "is_synthetic": true
+   }
   },
   {
    "id": "labor",
@@ -127,7 +189,16 @@
     "1-nizom",
     "2-ilova №22"
    ],
-   "legal": "VM-653 1-nizom"
+   "legal": "VM-653 1-nizom",
+   "icon_hint": "badge",
+   "example_payload": {
+    "person": "P-55e0c1",
+    "employer": "SF-8b20d7",
+    "position": "bosh hisobchi",
+    "from": "2023-01-10",
+    "to": null,
+    "is_synthetic": true
+   }
   },
   {
    "id": "tax",
@@ -155,7 +226,18 @@
     "№22",
     "17-d"
    ],
-   "legal": "VM-653 4-band; Soliq kodeksi (soliq siri — faqat vakolatli organ)"
+   "legal": "VM-653 4-band; Soliq kodeksi (soliq siri — faqat vakolatli organ)",
+   "icon_hint": "receipt",
+   "example_payload": {
+    "invoice_id": "ESF-2026-0099812",
+    "seller": "SF-3a91c2",
+    "buyer": "SF-8b20d7",
+    "amount": 84000000,
+    "date": "2026-11-28",
+    "seller_staff": 0,
+    "seller_turnover_12m": 91000000,
+    "is_synthetic": true
+   }
   },
   {
    "id": "customs",
@@ -179,7 +261,17 @@
     "2-ilova №7",
     "17-d"
    ],
-   "legal": "VM-653 4-band"
+   "legal": "VM-653 4-band",
+   "icon_hint": "ship",
+   "example_payload": {
+    "declaration": "GTD-26-114502",
+    "importer": "SF-8b20d7",
+    "broker": "BR-017",
+    "foreign_supplier": "FS-2210",
+    "hs_code": "8471.30",
+    "customs_value": 21000000,
+    "is_synthetic": true
+   }
   },
   {
    "id": "depository",
@@ -197,7 +289,18 @@
    "vm653": [
     "1-nizom"
    ],
-   "legal": "VM-653 1-nizom"
+   "legal": "VM-653 1-nizom",
+   "icon_hint": "chart-pie",
+   "example_payload": {
+    "issuer": "SF-c1d2e3",
+    "shareholders": [
+     {
+      "holder": "P-91ab02",
+      "share": 0.12
+     }
+    ],
+    "is_synthetic": true
+   }
   },
   {
    "id": "beneficiary",
@@ -216,7 +319,17 @@
    "vm653": [
     "1-nizom"
    ],
-   "legal": "VM-653 1-nizom"
+   "legal": "VM-653 1-nizom",
+   "icon_hint": "key",
+   "example_payload": {
+    "company": "SF-3a91c2",
+    "ultimate_owner": "P-91ab02",
+    "chain": [
+     "SF-3a91c2",
+     "SF-c1d2e3"
+    ],
+    "is_synthetic": true
+   }
   },
   {
    "id": "mib",
@@ -235,7 +348,14 @@
    "vm653": [
     "—"
    ],
-   "legal": "ochiq/operator"
+   "legal": "ochiq/operator",
+   "icon_hint": "scale",
+   "example_payload": {
+    "stir": "SF-3a91c2",
+    "debt": 0,
+    "unfair_supplier": false,
+    "source": "bayonnoma malaka tekshiruvi (real)"
+   }
   },
   {
    "id": "banks",
@@ -255,7 +375,9 @@
    "vm653": [
     "2-ilova №9"
    ],
-   "legal": "bank siri — sud/qonun bilan"
+   "legal": "bank siri — sud/qonun bilan",
+   "icon_hint": "bank",
+   "example_payload": null
   },
   {
    "id": "committee",
@@ -276,7 +398,9 @@
    "vm653": [
     "2-nizom 11-band"
    ],
-   "legal": "qo'mita ichki"
+   "legal": "qo'mita ichki",
+   "icon_hint": "shield",
+   "example_payload": null
   }
  ],
  "feed_summary_30d": {
