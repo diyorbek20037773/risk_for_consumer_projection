@@ -88,6 +88,10 @@ export default function About() {
         </Panel>
       </div>
 
+      <Panel title={a.legal.title}>
+        <p className="max-w-4xl text-[15px] leading-relaxed">{a.legal.text}</p>
+      </Panel>
+
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title={a.routing.title}>
           <ul className="space-y-4">

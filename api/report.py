@@ -127,7 +127,7 @@ def build_pdf(lot: dict, audience: str = "committee") -> bytes:
         story.append(Paragraph(T["ss_indicator"], st["h"]))
         story.append(P(f"{ind.get('label', '—')} ({ind.get('count', 0)}/{ind.get('total', 0)})"))
         for f in ind.get("flags", []):
-            story.append(P(f"• {f['label']}"))
+            story.append(P(f"• {f['label']}" + (f" [{f['vm653']}]" if f.get("vm653") else "")))
     else:
         red = lot["risk_level"] == "qizil"
         lvl = T["level_red"](lot["risk_score"]) if red else T["level_green"](lot["risk_score"])
@@ -178,10 +178,10 @@ def build_pdf(lot: dict, audience: str = "committee") -> bytes:
 
     if not commission:
         story.append(Paragraph(T["why"], st["h"]))
-        reasons = lot.get("reasons") or []
-        if reasons:
-            for i, r in enumerate(reasons[:3], 1):
-                story.append(P(f"{i}. {r}"))
+        items = lot.get("reason_items") or [{"text": x} for x in (lot.get("reasons") or [])]
+        if items:
+            for i, r in enumerate(items[:3], 1):
+                story.append(P(f"{i}. {r['text']}" + (f" [{r['vm653']}]" if r.get("vm653") else "")))
         else:
             story.append(P(T["none"]))
         active = [r for r in lot.get("rules", []) if r["active"]]

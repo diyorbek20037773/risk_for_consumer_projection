@@ -372,6 +372,13 @@ def commission_report(trade_id: int, deal_id: int | None, mask: bool) -> dict | 
     r = row.to_dict()
     it = _commission_lot(r, mask)
     ind = ss_indicator(trade_id)
+    # legal anchor (VM-653) for each supplier–supplier flag, from route-A signals only
+    sig_a = {x.get("key"): x for x in signals(r) if x.get("route") == "A"}
+    for f in ind["flags"]:
+        x = sig_a.get(f["key"], {})
+        f["vm653"] = x.get("vm653") or ""
+        if f["label"] == f["key"] and x.get("text"):  # unknown key: fall back to the model's (Uzbek) sentence
+            f["label"] = x["text"]
     prot = bidders_table(trade_id, r, mask)
     for b in prot.get("bidders", []):
         keep = [i for i, c in enumerate(b.get("hint_codes", [])) if c in SS_HINT_CODES]

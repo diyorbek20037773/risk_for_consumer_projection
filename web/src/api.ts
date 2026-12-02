@@ -94,7 +94,7 @@ export interface LotDetail extends LotItem {
   };
   recommendation: { case: string; text: string; notes: string[] };
   verdict: string;
-  reason_items: { key: string; route: string; text: string; check: string }[];
+  reason_items: { key: string; route: string; text: string; check: string; vm653: string }[];
   /** PU review-priority rank (never a probability). */
   pu: { available: boolean; top_pct: number | null; top: boolean; reasons: string[]; checks: string[]; n_scored?: number };
   checks_all: string[];
@@ -276,7 +276,7 @@ export interface SsIndicator {
   count: number;
   total: number;
   score?: number | null;
-  flags: { key: string; label: string }[];
+  flags: { key: string; label: string; vm653?: string }[];
 }
 
 type CommissionSafe = Omit<LotItem, "risk_score" | "risk_level" | "top_reason">;

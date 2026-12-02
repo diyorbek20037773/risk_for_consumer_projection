@@ -44,6 +44,9 @@ export const uzDict = {
     hint: "Buyurtmachi komissiyasi faqat o'z lotlari bo'yicha ishtirokchilar o'rtasidagi signallarni ko'radi.",
     action: "Komissiya kabinetiga o'tish",
   },
+  legal: {
+    tooltip: "Vazirlar Mahkamasining 01.12.2026 dagi 653-son qarori xavf indikatori",
+  },
   mask: {
     label: "Niqoblash",
     hintOn: "YTT va jismoniy shaxslar nomlari yashirilgan",

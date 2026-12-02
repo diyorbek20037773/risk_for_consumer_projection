@@ -21,11 +21,16 @@ export interface AboutContent {
     attribution: string;
   };
   model: { title: string; paragraphs: string[] };
+  legal: { title: string; text: string };
   routing: { title: string; rules: { title: string; text: string }[] };
   privacy: { title: string; items: string[] };
   team: { title: string; members: { name: string; role: string }[] };
   links: { title: string; items: { label: string; url: string }[] };
 }
+
+// VM-653 (01.12.2026), 2-nizom ilovasi: 25 indicators; Risk covers 8 now and 12 more with additional data
+// (docs/vm653_mapping.md). Update the numbers here only.
+const VM653 = { indicators: 25, now: 8, withData: 12 };
 
 const GITHUB = "https://github.com/diyorbek20037773/risk_for_consumer_projection";
 const TEAM = ["Musayev Eldor", "Ubaydullayev G'iyosiddin", "Diyorbek Ibragimov"];
@@ -86,6 +91,10 @@ const uz: AboutContent = {
       "Yakuniy model real, tasdiqlangan kartel holatlari bo'yicha test ko'rsatkichlari (aniqlik va qamrov) asosida tanlanadi. Qizil daraja chegarasi ham shu ko'rsatkichlar bo'yicha belgilanadi.",
       "Natija xavf signali, ayblov emas. Yakuniy qarorni vakolatli organ qabul qiladi.",
     ],
+  },
+  legal: {
+    title: "Huquqiy asos",
+    text: `VM-653 (01.12.2026): davlat xaridlarida xavf indikatorlari bo'yicha sun'iy intellekt asosida avtomatik tahlil qiluvchi modullarni joriy etish (5-band). Risk ${VM653.indicators} ta indikatorning ${VM653.now} tasini hozir, ${VM653.withData} tasini qo'shimcha ma'lumot bilan qamrab oladi.`,
   },
   routing: {
     title: "Signallarni yo'naltirish qoidalari",
@@ -178,6 +187,10 @@ const ru: AboutContent = {
       "Результат — сигнал риска, а не обвинение. Окончательное решение принимает уполномоченный орган.",
     ],
   },
+  legal: {
+    title: "Правовая основа",
+    text: `ПКМ-653 (01.12.2026): внедрение модулей автоматического анализа на основе искусственного интеллекта по индикаторам риска в государственных закупках (пункт 5). Risk охватывает ${VM653.now} из ${VM653.indicators} индикаторов уже сейчас и ещё ${VM653.withData} — при наличии дополнительных данных.`,
+  },
   routing: {
     title: "Правила маршрутизации сигналов",
     rules: [
@@ -268,6 +281,10 @@ const en: AboutContent = {
       "The final model will be chosen on test metrics (precision and recall) using real, confirmed cartel cases. The red threshold is set from the same metrics.",
       "The result is a risk signal, not an accusation. The final decision belongs to the competent authority.",
     ],
+  },
+  legal: {
+    title: "Legal basis",
+    text: `Resolution No. 653 (01.12.2026): introduce AI-based modules that automatically analyse risk indicators in public procurement (item 5). Risk covers ${VM653.now} of the ${VM653.indicators} indicators now and ${VM653.withData} more with additional data.`,
   },
   routing: {
     title: "Signal routing rules",

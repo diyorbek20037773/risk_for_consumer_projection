@@ -273,3 +273,15 @@ def test_queue_includes_pu_tagged_items(client):
         elif seen_ai:
             assert i["risk_level"] != "qizil"
     assert f[0]["risk_level"] == "qizil" or f[0]["ai_tag"]
+
+
+def test_vm653_refs_and_unknown_key_fallback(client, red_lot):
+    from api.service import signal_text
+    from api.i18n import set_current
+
+    j = client.get(f"/api/lots/{red_lot['trade_id']}", params={"lang": "ru"}).json()
+    assert all("vm653" in x for x in j["reason_items"])
+    # unknown keys (e.g. new route-B keys) fall back to the model's Uzbek text instead of failing
+    set_current("en")
+    assert signal_text({"key": "brand_in_spec", "route": "B", "text": "Matn"}, {}) == "Matn"
+    set_current("uz")

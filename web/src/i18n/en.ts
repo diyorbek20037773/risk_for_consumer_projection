@@ -46,6 +46,9 @@ export const enDict: Dict = {
     hint: "The customer's commission sees only supplier-to-supplier signals for its own lots.",
     action: "Go to the commission desk",
   },
+  legal: {
+    tooltip: "Risk indicator under Cabinet of Ministers Resolution No. 653 of 01.12.2026",
+  },
   mask: {
     label: "Pseudonymise",
     hintOn: "Names of sole traders and individuals are hidden",

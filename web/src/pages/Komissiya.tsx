@@ -8,6 +8,7 @@ import { uz } from "../i18n/uz";
 import { useMask } from "../mask";
 import { useApi } from "../useApi";
 import { Bidders } from "./LotCard";
+import LegalRef from "../components/LegalRef";
 
 const t = uz.komissiya;
 const CURRENT_STEP = 3; // "Risk tekshiruvi" — the check happens before the protocol is finalised and the contract signed
@@ -192,7 +193,10 @@ function Report({ r, onDone }: { r: CommissionReport; onDone: () => void }) {
                 {r.ss.flags.map((f) => (
                   <li key={f.key} className="flex gap-2.5 text-[16px]">
                     <span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-accent-solid" />
-                    {f.label}
+                    <span>
+                      {f.label}
+                      <LegalRef code={f.vm653} />
+                    </span>
                   </li>
                 ))}
               </ul>

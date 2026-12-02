@@ -10,6 +10,7 @@ import { uz } from "../i18n/uz";
 import { useMask } from "../mask";
 import { useApi } from "../useApi";
 import { lotHref } from "../components/LotTable";
+import LegalRef from "../components/LegalRef";
 
 function EntityLink({ id, name, masked }: { id: string; name: string; masked?: boolean }) {
   if (!id) return <span>{name || "—"}</span>;
@@ -349,7 +350,10 @@ export default function LotCard() {
                     {i + 1}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[17px] leading-relaxed text-ink">{r.text}</span>
+                    <span className="block text-[17px] leading-relaxed text-ink">
+                      {r.text}
+                      <LegalRef code={r.vm653} />
+                    </span>
                     {r.check && (
                       <span className="mt-0.5 block text-sm text-ink-2">
                         <span className="font-semibold">{uz.lot.checkPrefix}:</span> {r.check}

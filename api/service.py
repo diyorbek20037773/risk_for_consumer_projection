@@ -124,7 +124,8 @@ def reason_items(r: dict, route: str | None = None, top: int = 3) -> list[dict]:
     if route:
         sigs = [x for x in sigs if x.get("route") == route]
     return [{"key": x.get("key", ""), "route": x.get("route", ""), "text": signal_text(x, r),
-             "check": I.uz_reason_cleanup(x.get("check", ""), None) if x.get("check") else ""} for x in sigs[:top]]
+             "check": I.uz_reason_cleanup(x.get("check", ""), None) if x.get("check") else "",
+             "vm653": x.get("vm653") or ""} for x in sigs[:top]]
 
 
 def checks_for(r: dict, route: str | None = None) -> list[str]:
@@ -572,7 +573,7 @@ def lot_detail(trade_id: int, deal_id: int | None, mask: bool) -> dict | None:
     reasons = reasons_for(r)
     item["reasons"] = reasons
     items = reason_items(r)
-    item["reason_items"] = items if items else [{"key": "", "route": "", "text": x, "check": ""} for x in reasons]
+    item["reason_items"] = items if items else [{"key": "", "route": "", "text": x, "check": "", "vm653": ""} for x in reasons]
     from .pu import pu_view
 
     item["pu"] = pu_view(trade_id)
