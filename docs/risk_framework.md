@@ -1,6 +1,6 @@
-# TenderScan AI — Risk-menejment tizimi (svetofor) va komissiya uchun risk xulosasi
+# Risk — Risk-menejment tizimi (svetofor) va komissiya uchun risk xulosasi
 
-Versiya: 2026-12-02 · Holat: **taklif, jamoa tasdig'ini kutmoqda** · Manbalar: `docs/sources.md` (#5–#12)
+Versiya: 2026-12-02 · Holat: **taklif.** Jamoa tasdiqlagan: chiqish 2 daraja (qizil/yashil). Chegaralar va ulushlar tasdiqlanmagan — ular model metrikalaridan olinadi · Manbalar: `docs/sources.md` (#5–#12)
 
 ---
 
@@ -47,7 +47,7 @@ Ball 0–100. Ikki xil qoida birga ishlaydi:
 - `relatives_link` — ishtirokchilar rahbarlari qarindosh;
 - `commission_supplier_link` — komissiya a'zosi va yetkazib beruvchi o'rtasida bog'lanish.
 
-**Chegara kalibrlanadi:** 70 boshlang'ich qiymat. Real ma'lumotda qizil zona taxminan lotlarning 2–5% ini tashkil qiladigan qilib sozlanadi, toki risk bo'limi uddalay olsin (Prozorro saboqi). Engine v1 da qizil = 3,2%. Yakuniy chegara benchmark natijasi (aniqlik/qamrov) bo'yicha `docs/benchmark.md` ga yoziladi.
+**Chegara oldindan belgilanmaydi.** Qizil/yashil chegarasi va qizil ulushi tanlangan modelning test to'plamidagi metrikalaridan (precision–recall) kelib chiqadi va jamoa bilan kelishiladi (`docs/model_plan.md`). Engine v1 dagi 70 va ~3% — vaqtinchalik percentile kalibrlash natijasi, real topilma emas.
 
 ---
 

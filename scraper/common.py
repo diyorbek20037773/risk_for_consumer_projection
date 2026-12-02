@@ -16,7 +16,7 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 LOGS = ROOT / "logs"
-USER_AGENT = "TenderScanAI-NeoTech/0.1 (hackathon research)"
+USER_AGENT = "Risk-NeoTech/0.1 (hackathon research)"
 
 
 def get_logger(name: str) -> logging.Logger:

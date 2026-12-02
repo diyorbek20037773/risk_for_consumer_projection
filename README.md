@@ -1,13 +1,13 @@
-# TenderScan AI
+# Risk
 
 **Proactive screening of public procurement for bid rigging and affiliation — explainable, privacy-aware, open source.**
 
 Team **NeoTech** · AI Competition & Consumer Protection Challenge 2026 · Track AI-10 "Detecting collusion in tenders".
 
-> TenderScan AI produces **risk signals** for human review. It does not establish violations.
+> Risk produces **risk signals** for human review. It does not establish violations.
 
 ## Problem
-Bid-rigging cartels in public procurement are typically detected only after complaints. TenderScan AI screens every completed deal on open UZEX procurement data and ranks lots and company groups by collusion risk, with a plain-language explanation for each score.
+Bid-rigging cartels in public procurement are typically detected only after complaints. Risk screens every completed deal on open UZEX procurement data and ranks lots and company groups by collusion risk, with a plain-language explanation for each score.
 
 ## Features (planned)
 - Ingestion of public completed deals from etender.uzex.uz and xarid.uzex.uz

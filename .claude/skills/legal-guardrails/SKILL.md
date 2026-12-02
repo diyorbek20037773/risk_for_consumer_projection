@@ -1,6 +1,6 @@
 ---
 name: legal-guardrails
-description: Legal and ethical guardrails for TenderScan AI — "signal, not accusation" wording, pseudonymization of individual entrepreneurs (YTT) data, source attribution for every fact. Use whenever writing UI copy, explanations, reports, pitch text, or exposing company/person data.
+description: Legal and ethical guardrails for Risk — "signal, not accusation" wording, pseudonymization of individual entrepreneurs (YTT) data, source attribution for every fact. Use whenever writing UI copy, explanations, reports, pitch text, or exposing company/person data.
 ---
 # Legal & ethical guardrails
 

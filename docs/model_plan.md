@@ -1,52 +1,57 @@
-# Model rejasi (ML yondashuvi)
+# Model rejasi (ML metodologiyasi)
 
-Versiya: 2026-12-02 · Holat: **taklif, jamoa tasdig'ini kutmoqda**
+Versiya: 2026-12-02 (qayta yozildi) · Loyiha: **Risk** · Holat: ish tartibi jamoa bilan kelishilgan, model hali tanlanmagan.
 
-## 1. Masala qanday qo'yiladi
-- **Vazifa:** har bir lotni (va ishtirokchilar juftligini) til biriktirish ehtimoli bo'yicha tartiblash va **ikki darajali qaror** chiqarish: 🔴 qizil (tekshiruvga tavsiya) / 🟢 yashil.
-- **Qiyinchilik:** haqiqiy label yo'q ("bu lot kartel edi" degan tasdiqlangan ro'yxat yo'q). Musbat sinf juda kam (taxminan 2–5%). Har bir qaror tushuntirilishi shart.
-- **Ma'lumot:** lot darajasi (91 ming bitim, hozir bor) + taklif darajasi (bayonnomalar: barcha narxlar, ballar, vaqt; ~3 ming lot yig'ilmoqda) + tarmoq (kim kim bilan qatnashadi).
+**Asosiy tamoyil (jamoa qarori):** hech narsa oldindan belgilanmaydi. Na model, na qizil ulushi, na chegara. Avval ma'lumot to'planadi va tahlil qilinadi. Model va chegara **test to'plamidagi metrikalar** bo'yicha tanlanadi.
 
-## 2. Engine v1 dagi IsolationForest — nega asosiy model bo'lishi kerak emas
-v1 da IsolationForest bayonnomalar kelguncha **tez baseline** sifatida olindi. Senior nuqtai nazardan uning cheklovlari:
-1. U "g'alati"ni topadi, "til biriktirish"ni emas. Juda katta yoki juda kichik lot ham anomaliya bo'ladi. v1 da bu faqat "narx kutilganidan kam tushgan" tomonni qo'lda filtrlash bilan yamalgan.
-2. Uni maqsadga qarab sozlab bo'lmaydi. Natijani benchmark bilan yaxshilash mexanizmi yo'q.
-3. SHAP u yerda "daraxtdagi yo'l uzunligi"ni tushuntiradi. Bu komissiya uchun tushunarli sabab emas.
-
-**Xulosa:** IsolationForest asosiy modeldan **taqqoslash uchun baseline**ga tushiriladi.
-
-## 3. Taklif etilgan asosiy yondashuv: kuchsiz nazorat (weak supervision) + gradient boosting
+## Ish tartibi
 ```
-Sxemalar (A1–B11) → labeling functions (har biri: "kartel" / "toza" / "bilmayman")
-        ↓  birlashtirish (label model: ovoz berish + ishonch)
-   ehtimoliy labellar  +  sintetik kartel stsenariylari (musbat namunalar)
-        ↓
-   LightGBM klassifikator (monotonik cheklovlar bilan)  → kalibrlangan ehtimol (isotonic)
-        ↓
-   0–100 ball → chegara → 🔴 / 🟢      SHAP TreeExplainer → "nega" (feature nomi + qiymati)
+1. Ma'lumot to'plash         etender bitimlar ✅, icppa ✅, bayonnomalar ⏳, labelli tashqi datasetlar ❓
+2. Feature EDA               har bir feature: turi (numerical / categorical), taqsimot, bo'sh qiymatlar,
+                             korrelyatsiya, target bilan bog'liqlik
+3. Target (y) aniqlash       qaysi ma'lumot "til biriktirish = 1" deyishga asos bo'ladi (pastda)
+4. Train / test bo'lish      vaqt bo'yicha + buyurtmachi/firma bo'yicha guruhlab (leakage'ga qarshi)
+5. Bir nechta modelni o'qitish va bir xil test to'plamida baholash
+6. Metrikasi eng yaxshi model tanlanadi; qaror chegarasi ham test metrikalaridan tanlanadi
 ```
-- **Labeling functions** — `docs/collusion_typology.md` dagi sxemalar kodga o'tadi. Masalan: "yutqazgan narxi = boshlang'ich narx va doim 2-o'rinda" → kartel; "5+ ishtirokchi va narx 20%+ tushgan" → toza; qolganlari → bilmayman.
-- **Nega LightGBM:** jadvalli ma'lumotda eng kuchli usul. Feature'lar orasidagi o'zaro ta'sirni o'rganadi, ya'ni qoidalarni shunchaki takrorlamaydi. Tez ishlaydi. **SHAP aniq va to'g'ri tushuntiradi.** Monotonik cheklov bilan esa mantiqsiz natija bermaydi (masalan, "takroriy g'alaba ko'paysa, risk kamaymaydi").
-- **Label leakage'dan himoya:** labeling functions bir guruh feature'lardan (bayonnoma naqshlari) quriladi, model esa kengroq to'plamda o'qitiladi. Baholash **sintetik injeksiya** ustida qilinadi, u labellarni yasashda ishlatilmaydi.
-- **Vaqt bo'yicha bo'linish:** o'qitish eski lotlarda, test yangilarida (tender paytidagi real holatga o'xshash).
 
-## 4. Qo'shimcha komponentlar (vaqt bo'lsa)
-| Komponent | G'oya | Qachon |
+## 3. Target (y) — eng muhim savol
+Supervised model va train/test metrikalari uchun **real label** kerak. Variantlar:
+
+| Manba | Nima beradi | Reallik | Holat |
+|---|---|---|---|
+| **Tashqi labelli datasetlar** — Imhof & Wallimann (Okinawa/Yaponiya, Shveytsariya, Italiya kartellari); Fazekas va boshq. (7 Yevropa davlati, 73 ta tasdiqlangan kartel ishi, 15 000+ shartnoma) | Sud yoki raqobat organi tasdiqlagan kartel takliflari va shartnomalari | ✅ real label | Mendeley Data'da ochiq; yuklab olish uchun ruxsat kutilmoqda |
+| O'zbekiston real holatlari (qo'mita e'lonlari, icppa shikoyatlari — 113 ta) | Kichik validatsiya to'plami | ✅ real, lekin juda kam | Manbalar yig'ilishi kerak |
+| Sintetik injeksiya (real ma'lumotga sun'iy kartel naqshlari qo'shiladi) | Har bir sxema bo'yicha "topdimi" testi | ⚠ sun'iy — faqat qo'shimcha stress-test, asosiy metrika emas | Bayonnomalardan keyin |
+| Qoidalardan hosil qilingan labellar (weak labels) | Ko'p label | ⚠ doiraviy: model qoidalarni qayta o'rganadi. Asosiy metrika sifatida ishlatilmaydi | Faqat zarurat bo'lsa |
+
+**Taklif:** asosiy o'qitish va metrika **tashqi real labelli datasetlarda**, bayonnomalardagiga mos feature'lar bilan qilinadi. Bular taklif narxlari bo'yicha skrininglar: CV, nisbiy masofa (RD), spread, skewness, kurtosis, 1-va 2-o'rin orasidagi farq, ishtirokchilar soni. Feature'lar ikkala tomonda bir xil hisoblangani uchun tanlangan model O'zbekiston bayonnomalariga qo'llanadi. O'zbekiston real holatlari qo'shimcha validatsiya uchun ishlatiladi.
+
+## 2. Feature turlari (dastlabki ro'yxat — EDA'dan keyin aniqlanadi)
+| Guruh | Misollar | Turi |
 |---|---|---|
-| Taklif skrining modeli (transfer) | Xorijiy **real labelli** kartel ma'lumotida (Shveytsariya, Yaponiya — Huber & Imhof) narx-skrining feature'lari (CV, RD, skewness, kurtosis, spread) bo'yicha klassifikator o'qitiladi. Uning ehtimoli bizning modelga bitta feature bo'ladi | Dataset ochiqligi tasdiqlansa |
-| Graf feature'lari | Birga qatnashish grafi: Jaccard, "doim 2-o'rin", Louvain jamoasi statistikasi → LightGBM'ga | Bayonnomalar kelgach |
-| GNN | 48 soatga sig'maydi → joriy etish rejasida | — |
+| Taklif narxlari (bayonnoma) | CV, RD, spread, skewness, kurtosis, g'olib–2-o'rin farqi, yutqazgan narxi / boshlang'ich narx | numerical |
+| Raqobat | ishtirokchilar soni, malakadan o'tmaganlar ulushi | numerical |
+| Baholash | baholash usuli (ball / narx), texnik ballar bir xilmi | categorical / binary |
+| Tarix (faqat oldingi lotlar) | g'olibning shu buyurtmachidagi ulushi, juftlik takrorlanishi, "doim 2-o'rin" | numerical |
+| Kontekst | buyurtmachi turi, hudud, tovar toifasi (icppa klassifikator kodi), oy | categorical |
+| Vaqt | takliflar orasidagi daqiqalar | numerical |
 
-## 5. Baholash (benchmark) va model tanlash
-Bir xil benchmark'da 3 ta model taqqoslanadi: **(0) faqat qoidalar, (1) IsolationForest, (2) weak-supervision LightGBM**.
-- **Sintetik injeksiya:** real ma'lumotning test qismiga har bir sxemadan (soxta taklif, navbat bilan yutish, bozorni bo'lish, "uxlab yotgan" auksion, affillangan firmalar...) yuzlab sun'iy holat qo'shiladi. O'lchanadi: recall@top-3%, precision@top-3%, PR-AUC — har bir sxema bo'yicha alohida.
-- **Real tekshiruv:** ommaviy e'lon qilingan holatlarga o'xshash naqshlar (masalan, bayonnomalarda ko'ringan "bir juftlik, bir xil narx va ballar" seriyalari) yuqorida turadimi.
-- **Tanlov qoidasi:** precision@top-3% va PR-AUC eng yuqori bo'lgan model asosiy bo'ladi. Natijalar `docs/benchmark.md` ga yoziladi.
-- **Ikki darajali chegara:** benchmark'da kerakli aniqlik (masalan, precision ≥ X) va qizil ulush 2–5% bo'ladigan nuqtada tanlanadi.
+## 5. Taqqoslanadigan modellar
+| Model | Nega ro'yxatda |
+|---|---|
+| Logistic regression | Oddiy, tushuntiriladigan baseline |
+| Random Forest | Kartel skrining adabiyotida ko'p ishlatiladi (Huber & Imhof) |
+| LightGBM / XGBoost | Jadvalli ma'lumotda odatda eng kuchli |
+| CatBoost | Categorical feature'lar (hudud, toifa, usul) ko'p bo'lsa, ularni o'zi to'g'ri ishlaydi |
+| IsolationForest | Label'siz baseline (engine v1). Taqqoslash uchun qoladi |
+| Faqat qoidalar | Ekspert baseline |
 
-## 6. Ketma-ketlik
-1. ✅ v1 baseline (qoidalar + IsolationForest) — ishlaydi, ikki darajali.
-2. ⏳ Bayonnomalar (~3,6 soat) → taklif darajasidagi feature'lar.
-3. Sintetik injeksiya + benchmark asosi.
-4. Labeling functions → LightGBM → taqqoslash → tanlash.
-5. Tanlangan model API va dashboard'ga ulanadi.
+## 6. Metrikalar va tanlash
+- Sinflar nomutanosib (kartel kam), shuning uchun accuracy emas: **PR-AUC**, **ROC-AUC**, **precision / recall / F1** tanlangan chegarada, **precision@k** (risk bo'limi ko'rib chiqa oladigan k ta lot).
+- Bo'lish: tashqi datasetlarda — kartel ishlari bo'yicha guruhlab (bir ishning lotlari train va testga bo'linib ketmasligi uchun) va mamlakatlar bo'yicha "boshqa mamlakatda test" (transfer qanchalik ishlashini ko'rsatadi).
+- **Qaror chegarasi (qizil / yashil):** oldindan berilmaydi. Test to'plamida precision–recall egri chizig'idan tanlanadi va jamoa bilan kelishiladi. Shundan keyin O'zbekiston ma'lumotida qizil ulushi qancha chiqsa, shuncha deb hisobot qilinadi.
+- Hamma natija `docs/benchmark.md` ga yoziladi: har bir model, har bir metrika, qanday qayta ishlatish mumkin.
+
+## Engine v1 haqida
+`ml/engine.py` — bayonnomalar va labellar kelguncha qurilgan **vaqtinchalik baseline** (qoidalar + IsolationForest). Undagi 0–100 ball **percentile asosida kalibrlangan**: qizil ulushi (~3%) kalibrlash tanlovidan kelib chiqadi, ma'lumotdan emas. Shuning uchun bu raqam real topilma sifatida ishlatilmaydi. Yuqoridagi jarayon natijasida tanlangan model uni almashtiradi.

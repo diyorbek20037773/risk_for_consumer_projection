@@ -1,6 +1,6 @@
 ---
 name: dashboard-ui
-description: Design rules for the TenderScan AI dashboard — neutral background, single accent colour, risk-level colours, big numbers, projector-readable typography, layout per page and an Uzbek UI glossary. Use whenever building or changing anything in web/.
+description: Design rules for the Risk dashboard — neutral background, single accent colour, risk-level colours, big numbers, projector-readable typography, layout per page and an Uzbek UI glossary. Use whenever building or changing anything in web/.
 ---
 # Dashboard UI rules
 

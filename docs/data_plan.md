@@ -1,4 +1,4 @@
-# TenderScan AI — Ma'lumot rejasi (Data Plan)
+# Risk — Ma'lumot rejasi (Data Plan)
 
 Versiya: 2026-12-02 · Jamoa: NeoTech · Holat belgilari: ✅ tekshirildi (so'rov yuborib ko'rildi) · 🟡 ochiq, lekin hali tekshirilmagan · 🔴 yopiq, faqat rasmiy integratsiya orqali
 

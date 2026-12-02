@@ -1,4 +1,4 @@
-# TenderScan AI — CLAUDE.md
+# Risk — CLAUDE.md
 
 Team **NeoTech**. Project: automatic screening of public procurement for bid rigging (collusion) and affiliation.
 Hackathon: **AI Competition & Consumer Protection Challenge 2026** (organiser: Competition Promotion and Consumer Protection Committee of Uzbekistan). Tashkent, 2–4 Dec 2026, 48h offline, prize 150M UZS.
@@ -34,7 +34,7 @@ Track: AI for Competition → **AI-10 "Detecting collusion in tenders"**.
 ### Scraping rules (mandatory)
 - Only public pages; never anything behind login.
 - 1–2 s pause between requests, concurrency ≤ 2.
-- User-Agent contains team name: `TenderScanAI-NeoTech/0.1 (hackathon research)`.
+- User-Agent contains team name: `Risk-NeoTech/0.1 (hackathon research)`.
 - Cache every raw response in `data/raw/`; never fetch the same page twice; scrapers must be resumable.
 
 ## Tech stack (change only after justifying to the user)
@@ -55,7 +55,7 @@ Track: AI for Competition → **AI-10 "Detecting collusion in tenders"**.
    - Bid rotation; market sharing by region.
    - Cover bidding (if losing prices available): OECD screens — CV, relative distance (RD), skewness, kurtosis.
    - Name/requisite similarity (company names, address/phone if available).
-3. **Model:** no labels → plan in `docs/model_plan.md`: weak supervision (labeling functions from the collusion typology) + LightGBM, compared against rules-only and IsolationForest baselines on a synthetic-injection benchmark. Final **0–100 risk score** → **binary decision: qizil (≥ 70) / yashil** (team decision 2026-12-02, no yellow). v1 baseline: `ml/engine.py`.
+3. **Model (team rule: nothing preset, everything data-driven):** collect data → feature EDA (numerical vs categorical) → define a REAL target (preferably public labelled cartel datasets; Uzbek real cases for validation; synthetic injection only as a stress test) → train/test split (grouped, leakage-free) → train several models (LogReg, RF, LightGBM/XGBoost, CatBoost, IsolationForest & rules as baselines) → pick the best by test metrics (PR-AUC, precision/recall, precision@k). The red/green threshold and red share also come from test metrics — never preset, never claim the user approved a number they did not. Output: **binary qizil / yashil** (team decision 2026-12-02) + 0–100 score. Full plan: `docs/model_plan.md`. `ml/engine.py` is only a temporary baseline.
 4. **XAI:** per lot, top-3 signals with SHAP/rule explanation, one Uzbek sentence each.
 5. **Benchmark:** inject synthetic cartel scenarios into real data → precision@k / recall; check patterns similar to publicly reported committee cases. Write to `docs/benchmark.md`.
 6. **Dashboard pages:** (1) overview — risky lots count, amount, region chart; (2) risky lots list with filters; (3) lot card — score + explanation; (4) company network graph; (5) "Send case to committee" — PDF/CSV export.

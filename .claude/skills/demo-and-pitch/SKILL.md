@@ -19,7 +19,7 @@ Target duration: 2 min 30 s.
 | Time | Section | Content |
 |---|---|---|
 | 0:00–0:40 | Muammo | Cartels found only via complaints (reactive). Facts: 2025 — 28 304 violations in 16 135 tenders; Karakalpakstan H1 2026 case. |
-| 0:40–1:00 | Yechim | TenderScan AI: proactive screening of every completed deal on open data. |
+| 0:40–1:00 | Yechim | Risk: proactive screening of every completed deal on open data. |
 | 1:00–3:30 | Jonli demo | Golden path above. |
 | 3:30–4:00 | XAI & maxfiylik | Every score explained; signal ≠ accusation; pseudonymization. |
 | 4:00–4:30 | Benchmark | precision@k / recall on injected scenarios (numbers from docs/benchmark.md). |

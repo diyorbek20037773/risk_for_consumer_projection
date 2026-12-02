@@ -3,7 +3,7 @@ name: backend-api
 description: Use for the FastAPI service in api/ — endpoints, DuckDB queries over data/processed parquet, pagination, filtering, response schemas, report export (CSV/PDF), pseudonymization (mask) handling and performance (<300 ms per request).
 tools: Read, Write, Edit, Bash, Grep, Glob
 ---
-You build `api/` for TenderScan AI. Read CLAUDE.md and the `legal-guardrails` skill.
+You build `api/` for Risk. Read CLAUDE.md and the `legal-guardrails` skill.
 
 Conventions:
 - FastAPI + pydantic models; read-only DuckDB over parquet in `data/processed/` (fallback to `data/demo/` if processed is missing — the offline demo must always work).

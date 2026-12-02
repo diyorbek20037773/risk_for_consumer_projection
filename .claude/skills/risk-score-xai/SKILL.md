@@ -1,6 +1,6 @@
 ---
 name: risk-score-xai
-description: How TenderScan AI computes and calibrates the 0–100 risk score (rules + IsolationForest + weak-label LightGBM), risk level bands, and templates that turn SHAP/rule contributions into one-sentence Uzbek explanations. Use when touching scoring, explanations or any user-facing "why is this risky" text.
+description: How Risk computes and calibrates the 0–100 risk score (rules + IsolationForest + weak-label LightGBM), risk level bands, and templates that turn SHAP/rule contributions into one-sentence Uzbek explanations. Use when touching scoring, explanations or any user-facing "why is this risky" text.
 ---
 # Risk score & XAI
 
@@ -20,7 +20,7 @@ Weak labels: positive = ≥ 2 strong red flags (e.g. single bidder + price_drop 
 | green | 0–69 | yashil (past xavf) | `risk-low` |
 | red | 70–100 | qizil (tekshiruvga tavsiya etiladi) | `risk-high` |
 
-Binary output decided by the team on 2026-12-02 (no yellow). Threshold 70 ≈ 97th percentile (red ≈ 2–5% of lots). Lots scoring ≥ 40 still get explanations for the lot card. Current implementation: `ml/engine.py` (rules 0.6 + anomaly 0.4 — model choice under review, see docs/model_plan.md).
+Binary output decided by the team on 2026-12-02 (no yellow). The threshold and the red share are NOT preset: they come from the selected model's test-set metrics (docs/model_plan.md). The current 70 / ~3% in `ml/engine.py` is a temporary percentile calibration of the v1 baseline — never present it as a finding. Lots scoring ≥ 40 still get explanations for the lot card.
 
 ## Explanations
 For each lot: SHAP values (TreeExplainer on LightGBM) + active rule flags → rank by contribution → top 3 → template.

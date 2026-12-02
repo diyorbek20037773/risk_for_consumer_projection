@@ -1,10 +1,13 @@
-"""TenderScan AI risk engine v1 (etender completed deals, lot level).
+"""Risk risk engine v1 (etender completed deals, lot level).
 
   python -m ml.engine
 
 risk = rules (interpretable red flags) + IsolationForest anomaly (unsupervised ML),
 calibrated to 0–100 and mapped to a traffic light:
-  binary output: red (qizil) >= 70, green (yashil) < 70   (70 ~ 97th percentile, red share ~3%)
+  binary output: red (qizil) >= 70, green (yashil) < 70.
+  TEMPORARY BASELINE: the score is percentile-calibrated (70 ~ 97th percentile), so the red
+  share (~3%) is a consequence of this calibration, not a finding. The real threshold comes
+  from the selected model's test metrics (docs/model_plan.md).
 Lots with score >= 40 get up to 3 Uzbek explanation sentences (rules + SHAP), so the
 lot card can explain near-threshold green lots too; the UI shows only red / green.
 Output: data/processed/lot_scores.parquet

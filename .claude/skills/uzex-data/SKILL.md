@@ -93,7 +93,7 @@ Parsed with pdfplumber (numbers: space thousands, comma decimals; "00,00" = 0). 
 ## Polite scraping rules
 - Public data only; no login, no captcha bypass.
 - Delay 1–2 s (+ jitter), concurrency ≤ 2.
-- Header `User-Agent: TenderScanAI-NeoTech/0.1 (hackathon research)`.
+- Header `User-Agent: Risk-NeoTech/0.1 (hackathon research)`.
 - Cache: `data/raw/<source>/<endpoint>/<key>.json`; check before fetching; never refetch.
 - Checkpoint file `data/raw/<source>/_state.json` for resume.
 - Backoff on 429/5xx (2, 4, 8, 16 s…); stop on repeated 403 and report.
