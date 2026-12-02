@@ -63,6 +63,27 @@ TEXT = {
 }
 
 
+# "What to check" — one concrete, lawful verification step per signal (shown to the inspector;
+# route-A items are also shown to the customer's commission).
+CHECK = {
+    "low_comp_no_drop": "Nega faqat kam ishtirokchi qatnashganini tekshiring: e'lon muddati, talablar va chetlatilganlar.",
+    "captive_customer": "Buyurtmachining shu yetkazib beruvchi bilan oxirgi shartnomalarini va komissiya tarkibini ko'rib chiqing.",
+    "repeat_pair": "G'olib va buyurtmachi o'rtasidagi bog'liqlikni (ta'sischi, rahbar, manzil) tekshiring.",
+    "winner_never_discounts": "G'olib narxlarini o'xshash tovar bo'yicha bozor narxi bilan solishtiring.",
+    "single_bidder": "Texnik topshiriq raqobatni cheklamaganini (brend, tajriba talablari) tekshiring.",
+    "drop_below_expected": "Narx pasayishini shu toifadagi o'xshash savdolar bilan solishtiring.",
+    "handoff_repeat": "Ikki firma o'rtasidagi lot o'tkazishlar tarixini va zakalat saqlab qolinganini tekshiring.",
+    "perennial_runner_up": "Doim 2-o'rinda turgan firma va g'olibning ta'sischilari va rahbarlarini solishtiring.",
+    "cover_pair": "Ikki taklif hujjatlarining muallifi, shabloni va yuborilgan IP manzilini UZEX'dan so'rang.",
+    "decorative_bidder": "Yutqazgan firma haqiqatan yutishga harakat qilganmi — uning boshqa savdolardagi takliflarini ko'ring.",
+    "fast_submissions": "Takliflar yuborilgan IP manzil va ERI imzolovchisini UZEX'dan so'rang.",
+    "vat_anomaly": "QQS hisob-kitobi qanday to'ldirilganini va taklif kim tomonidan tayyorlanganini so'rang.",
+    "commission_concentration": "Komissiya a'zolari va g'olib o'rtasida manfaatlar to'qnashuvi yo'qligini tekshiring.",
+    "subjective_decides": "Texnik ballar va ekspert izohlarining asosliligini tekshiring.",
+    "inn_history": "Firmaning INN tarixidagi oldingi hodisalarni (kompaniya profili) ko'rib chiqing.",
+}
+
+
 def norm(s: pd.Series) -> pd.Series:
     return (s.fillna("").astype(str).str.upper().str.replace(r"[\"'`«»“”]", "", regex=True)
             .str.replace(r"\s+", " ", regex=True).str.strip())
@@ -270,7 +291,8 @@ def main() -> None:
     texts, sig_json = [], []
     for r in s.itertuples():
         act = sorted([(wmap[f], f) for f in flags if getattr(r, f"f_{f}") and wmap[f] > 0], reverse=True)
-        sig_json.append(json.dumps([{"key": f, "route": ROUTE[f], "weight": w, "text": TEXT[f](r)} for w, f in act], ensure_ascii=False))
+        sig_json.append(json.dumps([{"key": f, "route": ROUTE[f], "weight": w, "text": TEXT[f](r), "check": CHECK[f]}
+                                    for w, f in act], ensure_ascii=False))
         texts.append(" | ".join(TEXT[f](r) for _, f in act[:3]))
     s["reasons"], s["signals_json"] = texts, sig_json
     # keep v1 rule-flag columns in sync for the UI (r_* names)

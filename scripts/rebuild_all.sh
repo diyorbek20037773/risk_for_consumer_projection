@@ -11,6 +11,7 @@ step "protocol profiles";      $PY -m ml.protocol_profiles
 step "refusal chains";         $PY -m ml.refusal_chains
 step "INN profiles";           $PY -m ml.inn_profile
 step "model v2";               $PY -m ml.engine_v2
+step "PU learning";            $PY -m ml.pu_model
 step "totals";                 $PY scripts/make_totals.py
 step "network graph";          $PY -m ml.graph_build
 step "EDA summary";            $PY scripts/build_eda_summary.py

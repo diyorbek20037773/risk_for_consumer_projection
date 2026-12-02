@@ -22,7 +22,8 @@ def mask_name(x):
 
 
 def main() -> None:
-    for f in ("protocol_lot_profiles.parquet", "protocol_commission_profiles.parquet", "graph_meta.json", "eda_summary.json"):
+    for f in ("protocol_lot_profiles.parquet", "protocol_commission_profiles.parquet", "graph_meta.json", "eda_summary.json",
+              "pu_scores.parquet"):
         if (P / f).exists():
             shutil.copy(P / f, D / f)
     firms = pd.read_parquet(P / "protocol_firm_profiles.parquet")
