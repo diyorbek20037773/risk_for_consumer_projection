@@ -24,13 +24,16 @@
 | Daraja | Ma'lumot | PR-AUC | ROC-AUC | Precision@k | Recall@k |
 |---|---|---|---|---|---|
 | oson | faqat ochiq data (bugun) | 0.03 [0.03–0.03] | 0.50 | 0.04 | 0.06 |
-| oson | integratsiya bilan (sintetik) | 0.98 [0.97–0.99] | 0.98 | 0.68 | 0.98 |
+| oson | minimal 4 integratsiya (sintetik) | 0.90 [0.89–0.91] | 0.93 | 0.62 | 0.90 |
+| oson | barcha integratsiyalar (sintetik) | 0.98 [0.97–0.99] | 0.98 | 0.68 | 0.98 |
 | oson | tasodifiy daraja | 0.03 | 0.50 | 0.03 | 0.05 |
 | o'rta | faqat ochiq data (bugun) | 0.03 [0.03–0.04] | 0.50 | 0.03 | 0.04 |
-| o'rta | integratsiya bilan (sintetik) | 0.82 [0.75–0.90] | 0.88 | 0.57 | 0.81 |
+| o'rta | minimal 4 integratsiya (sintetik) | 0.68 [0.64–0.70] | 0.80 | 0.47 | 0.66 |
+| o'rta | barcha integratsiyalar (sintetik) | 0.82 [0.75–0.90] | 0.88 | 0.57 | 0.81 |
 | o'rta | tasodifiy daraja | 0.03 | 0.50 | 0.03 | 0.05 |
 | qiyin | faqat ochiq data (bugun) | 0.03 [0.03–0.03] | 0.49 | 0.03 | 0.04 |
-| qiyin | integratsiya bilan (sintetik) | 0.49 [0.46–0.51] | 0.72 | 0.35 | 0.49 |
+| qiyin | minimal 4 integratsiya (sintetik) | 0.31 [0.30–0.33] | 0.62 | 0.23 | 0.32 |
+| qiyin | barcha integratsiyalar (sintetik) | 0.49 [0.46–0.51] | 0.72 | 0.35 | 0.49 |
 | qiyin | tasodifiy daraja | 0.03 | 0.50 | 0.03 | 0.05 |
 
 ## Qaysi integratsiya eng ko'p foyda beradi ('o'rta' daraja, logistik koeffitsient)
