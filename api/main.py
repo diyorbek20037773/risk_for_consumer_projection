@@ -65,6 +65,9 @@ async def _lang_dep(lang: str = Query("uz", pattern="^(uz|ru|en)$", description=
 app = FastAPI(title="Risk API", version="0.1.0", lifespan=lifespan, dependencies=[Depends(_lang_dep)],
               docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.include_router(network_router)
+from .regions import router as regions_router  # noqa: E402
+
+app.include_router(regions_router)
 try:
     from .eda import router as eda_router
 
@@ -123,10 +126,10 @@ def stats_overview(mask: int = Mask):
     return S.overview(bool(mask))
 
 
-def _filter(level, q, customer_stir, winner_stir, date_from, date_to, min_score) -> S.LotFilter:
+def _filter(level, q, customer_stir, winner_stir, date_from, date_to, min_score, region=None) -> S.LotFilter:
     return S.LotFilter(level=level or None, q=q or None, customer_stir=customer_stir or None,
                        winner_stir=winner_stir or None, date_from=date_from or None, date_to=date_to or None,
-                       min_score=min_score)
+                       min_score=min_score, region=region or None)
 
 
 @app.get("/api/lots")
@@ -138,6 +141,7 @@ def list_lots(
     date_from: str | None = Query(None, pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
     date_to: str | None = Query(None, pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
     min_score: int | None = Query(None, ge=0, le=100),
+    region: str | None = Query(None, pattern=r"^[a-z-]*$"),
     sort: str = Query("score", pattern="^(score|date|amount)$"),
     order: str = Query("desc", pattern="^(asc|desc)$"),
     limit: int = Query(25, ge=1, le=500),
@@ -145,7 +149,7 @@ def list_lots(
     mask: int = Mask,
 ):
     _need_data()
-    f = _filter(level, q, customer_stir, winner_stir, date_from, date_to, min_score)
+    f = _filter(level, q, customer_stir, winner_stir, date_from, date_to, min_score, region)
     return S.list_lots(f, sort, order, limit, offset, bool(mask))
 
 
@@ -197,13 +201,14 @@ def export_csv(
     date_from: str | None = Query(None, pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
     date_to: str | None = Query(None, pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
     min_score: int | None = Query(None, ge=0, le=100),
+    region: str | None = Query(None, pattern=r"^[a-z-]*$"),
     sort: str = Query("score", pattern="^(score|date|amount)$"),
     order: str = Query("desc", pattern="^(asc|desc)$"),
     limit: int = Query(20000, ge=1, le=100000),
     mask: int = Mask,
 ):
     _need_data()
-    f = _filter(level, q, customer_stir, winner_stir, date_from, date_to, min_score)
+    f = _filter(level, q, customer_stir, winner_stir, date_from, date_to, min_score, region)
     res = S.list_lots(f, sort, order, limit, 0, bool(mask))
     buf = io.StringIO()
     buf.write("﻿")

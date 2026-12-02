@@ -57,6 +57,7 @@ export default function Lots() {
       date_from: sp.get("date_from") || undefined,
       date_to: sp.get("date_to") || undefined,
       min_score: sp.get("min_score") || undefined,
+      region: sp.get("region") || undefined,
       sort: sp.get("sort") || "score",
       order: sp.get("order") || "desc",
       limit: LIMIT,
@@ -68,7 +69,7 @@ export default function Lots() {
   const { data, error, loading, reload } = useApi((s) => api.lots(query, mask, s), key);
 
   const hasFilters =
-    level !== "qizil" || !!q || ["customer_stir", "winner_stir", "date_from", "date_to", "min_score"].some((k) => sp.get(k));
+    level !== "qizil" || !!q || ["customer_stir", "winner_stir", "date_from", "date_to", "min_score", "region"].some((k) => sp.get(k));
 
   return (
     <div className="space-y-5">
@@ -189,6 +190,11 @@ export default function Lots() {
           {sp.get("customer_stir") && (
             <span className="inline-flex h-9 items-center gap-2 rounded-full bg-accent-soft px-3 text-sm text-accent">
               {uz.lots.customerFilter}: <span className="tnum">{sp.get("customer_stir")}</span>
+            </span>
+          )}
+          {sp.get("region") && (
+            <span className="inline-flex h-9 items-center gap-2 rounded-full bg-accent-soft px-3 text-sm text-accent">
+              {uz.lots.regionFilter}: {sp.get("region")}
             </span>
           )}
           {sp.get("winner_stir") && (

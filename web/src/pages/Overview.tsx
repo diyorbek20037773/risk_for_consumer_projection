@@ -26,6 +26,7 @@ function Kpi({ label, value, note, tone }: { label: string; value: string; note:
 }
 
 const NetworkPreview = lazy(() => import("../components/NetworkPreview"));
+const MapCard = lazy(() => import("../components/MapCard"));
 
 function Donut({ d }: { d: OverviewData }) {
   const { colors: c } = useTheme();
@@ -210,6 +211,17 @@ export default function Overview() {
           <KpiBand d={data} />
 
           <ServiceCards redLots={data.red_count} />
+
+          <Panel
+            title={uz.xarita.title}
+            note={uz.xarita.metrics.red_share}
+            bodyClassName=""
+            actions={<ButtonLink to="/xarita" variant="ghost">{uz.xarita.openMap}</ButtonLink>}
+          >
+            <Suspense fallback={<div className="p-4"><LoadingBlock rows={3} /></div>}>
+              <MapCard />
+            </Suspense>
+          </Panel>
 
           <div className="grid gap-6 lg:grid-cols-3">
             <Panel title={uz.overview.donut} note={uz.overview.donutNote}>

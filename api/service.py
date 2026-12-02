@@ -174,6 +174,7 @@ class LotFilter:
     date_from: str | None = None
     date_to: str | None = None
     min_score: int | None = None
+    region: str | None = None
 
 
 def _resolve_stir(s: str | None) -> str | None:
@@ -202,6 +203,11 @@ def apply_filter(f: LotFilter, mask: bool) -> pd.DataFrame:
         m &= (d["protocol_date"] >= pd.Timestamp(f.date_from)).to_numpy()
     if f.date_to:
         m &= (d["protocol_date"] < pd.Timestamp(f.date_to) + pd.Timedelta(days=1)).to_numpy()
+    if f.region:
+        from .regions import region_of_lots
+
+        reg = region_of_lots().to_numpy()
+        m &= (reg == "") if f.region == "unmapped" else (reg == f.region)
     if f.q and f.q.strip():
         fq = fold(f.q)
         col = "_qm" if mask else "_q"

@@ -40,7 +40,7 @@ function Card({ k, to, count, unit }: { k: string; to: string; count?: number | 
   const nav = uz.nav as unknown as Record<string, string>;
   const svc = (uz.services as unknown as Record<string, { desc: string; unit: string }>)[k];
   return (
-    <Link to={to} className="panel card-hover group flex min-h-[148px] flex-col gap-3 p-5 transition-shadow duration-150">
+    <Link to={to} className="panel card-hover group flex min-h-[148px] flex-col gap-3 p-5">
       <div className="flex items-start justify-between gap-3">
         <span aria-hidden className="flex size-12 items-center justify-center rounded-lg bg-accent-soft text-accent">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -76,6 +76,7 @@ export default function ServiceCards({ redLots }: { redLots: number }) {
         <Card k="nazorat" to="/nazorat" count={q.data ? q.data.kpis.red : null} unit={uz.services.nazorat.unit} />
         <Card k="lots" to="/lots" count={redLots} unit={uz.services.lots.unit} />
         <Card k="tarmoq" to="/tarmoq" count={n.data ? n.data.metrics.total_nodes ?? n.data.metrics.nodes : null} unit={uz.services.tarmoq.unit} />
+        <Card k="xarita" to="/xarita" count={14} unit={uz.services.xarita.unit} />
         <Card k="tahlil" to="/tahlil" count={e.data ? e.data.volumes.protocols : null} unit={uz.services.tahlil.unit} />
         <Card k="komissiya" to="/komissiya" count={k.data ? k.data.customers.length : null} unit={uz.services.komissiya.unit} />
         <Card k="about" to="/haqida" />

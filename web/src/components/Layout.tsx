@@ -26,6 +26,7 @@ const NAV: Record<Role, NavItem[]> = {
     { key: "overview", to: "/", end: true, roles: COMMITTEE },
     { key: "lots", to: "/lots", roles: COMMITTEE },
     { key: "tarmoq", to: "/tarmoq", roles: COMMITTEE },
+    { key: "xarita", to: "/xarita", roles: COMMITTEE },
     { key: "tahlil", to: "/tahlil", roles: COMMITTEE },
     { key: "komissiya", to: "/komissiya", roles: ALL },
     { key: "about", to: "/haqida", roles: ALL },
@@ -35,6 +36,7 @@ const NAV: Record<Role, NavItem[]> = {
     { key: "nazorat", to: "/nazorat", roles: COMMITTEE },
     { key: "lots", to: "/lots", roles: COMMITTEE },
     { key: "tarmoq", to: "/tarmoq", roles: COMMITTEE },
+    { key: "xarita", to: "/xarita", roles: COMMITTEE },
     { key: "tahlil", to: "/tahlil", roles: COMMITTEE },
     { key: "komissiya", to: "/komissiya", roles: ALL },
     { key: "about", to: "/haqida", roles: ALL },
@@ -116,7 +118,7 @@ function LangSelect() {
         value={lang}
         onChange={(e) => setLang(e.target.value as Lang)}
         title={uz.langs[lang]}
-        className="h-9 cursor-pointer rounded-md border-0 bg-transparent pr-1 text-sm font-semibold uppercase text-header-ink"
+        className="h-11 cursor-pointer rounded-md border-0 bg-transparent pr-1 text-sm font-semibold uppercase text-header-ink"
       >
         {LANGS.map((l) => (
           <option key={l} value={l} lang={l}>

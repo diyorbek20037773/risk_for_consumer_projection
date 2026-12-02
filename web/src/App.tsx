@@ -19,6 +19,7 @@ import About from "./pages/About";
 const Tarmoq = lazy(() => import("./pages/Tarmoq"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Tahlil = lazy(() => import("./pages/Tahlil"));
+const Xarita = lazy(() => import("./pages/Xarita"));
 const lazyFallback = <div className="p-6"><LoadingBlock rows={4} /></div>;
 
 /** "/" is the overview for Committee roles; the commission lands on its own desk. */
@@ -59,6 +60,7 @@ export default function App() {
             <Route path="graph" element={<Navigate to="/tarmoq" replace />} />
             <Route path="tarmoq" element={<Suspense fallback={lazyFallback}><Tarmoq /></Suspense>} />
             <Route path="kompaniya/:id" element={<Suspense fallback={lazyFallback}><Profile /></Suspense>} />
+            <Route path="xarita" element={<Suspense fallback={lazyFallback}><Xarita /></Suspense>} />
             <Route path="tahlil" element={<Suspense fallback={lazyFallback}><Tahlil /></Suspense>} />
             <Route path="*" element={<NotFound />} />
           </Route>

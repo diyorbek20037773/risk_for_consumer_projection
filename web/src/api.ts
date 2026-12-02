@@ -364,6 +364,20 @@ export interface EdaSummary {
 
 export type EdaProfiles = Record<string, unknown>;
 
+export interface RegionsResp {
+  regions: Record<string, { name: string; total: number; red: number; red_share: number; amount: number }>;
+  unmapped: { name: string; total: number; red: number };
+  coverage: number;
+  unmatched_region_names: string[];
+}
+
+export interface DistrictsResp {
+  code: string;
+  name: string;
+  districts: { district: string; key: string; lat: number; lng: number; lots: number }[];
+  unmatched: { district: string; lots: number }[];
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -408,6 +422,7 @@ export interface LotQuery {
   date_from?: string;
   date_to?: string;
   min_score?: string;
+  region?: string;
   sort?: string;
   order?: string;
   limit?: number;
@@ -475,5 +490,7 @@ export const api = {
     buildUrl(`/komissiya/report/${tradeId}.pdf`, { deal_id: dealId }, mask),
   eda: (mask: boolean, s?: AbortSignal) => get<EdaSummary>("/eda", {}, mask, s),
   edaProfiles: (mask: boolean, s?: AbortSignal) => get<EdaProfiles>("/eda/profiles", {}, mask, s),
+  regions: (s?: AbortSignal) => get<RegionsResp>("/regions", {}, false, s),
+  districts: (code: string, s?: AbortSignal) => get<DistrictsResp>(`/regions/${encodeURIComponent(code)}/districts`, {}, false, s),
   totals: (s?: AbortSignal) => get<{ lots_total: number; red_total: number; protocols_total: number; source: string }>("/totals", {}, false, s),
 };
