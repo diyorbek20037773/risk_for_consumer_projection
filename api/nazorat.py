@@ -204,8 +204,16 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
     capacity = int(s["staff"]) * int(s["per_day"])
     sla = int(s["sla_hours"])
     P = pre_contract()
-    W = P if not window_days else P[P["protocol_date"] >= t_now - timedelta(days=window_days)]
     items_state = state["items"]
+    # lots the customer's commission referred to the Committee ("Raqobat qo'mitasiga murojaat")
+    referred: dict[int, str] = {}
+    for k, v in items_state.items():
+        refs = [c.get("ts", "") for c in (v or {}).get("commission", []) if c.get("action") == "refer"]
+        if refs:
+            referred[int(k)] = max(refs)
+    in_window = P["protocol_date"] >= t_now - timedelta(days=window_days) if window_days else pd.Series(True, index=P.index)
+    # referred lots always enter the queue, whatever the date window
+    W = P[in_window | P["trade_id"].isin(list(referred))]
 
     def st_of(t) -> str:
         return (items_state.get(str(int(t))) or {}).get("status", "yangi")
@@ -219,12 +227,15 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
     # AI pattern: PU top decile and NOT red (red lots are already first in the queue)
     ai = np.array([bool(pu.get(int(t), {}).get("top")) for t in W["trade_id"]]) & ~red
     pu_score = np.array([pu.get(int(t), {}).get("score", 0.0) for t in W["trade_id"]])
-    flagged = red | ai
     is_open = st_series.isin(L.REVIEW_OPEN).to_numpy()
+    ref_ts = W["trade_id"].map(lambda t: referred.get(int(t), "")).to_numpy()
+    from_kom = (ref_ts != "") & is_open  # stays on top until the Committee closes it
+    flagged = red | ai | from_kom
 
-    grp = np.where(red, 0, np.where(ai, 1, 2))
-    key = np.where(grp == 1, pu_score * 100, W["risk_score"].to_numpy())
-    order = W.assign(_red=red.astype(int), _ai=ai, _grp=grp, _k=key, _h=hours).sort_values(
+    grp = np.where(from_kom, -1, np.where(red, 0, np.where(ai, 1, 2)))
+    ref_key = np.array([pd.Timestamp(x).value / 1e15 if x else 0.0 for x in ref_ts])  # newest referral first
+    key = np.where(grp == -1, ref_key, np.where(grp == 1, pu_score * 100, W["risk_score"].to_numpy()))
+    order = W.assign(_red=red.astype(int), _ai=ai, _kom=from_kom, _ref=ref_ts, _grp=grp, _k=key, _h=hours).sort_values(
         ["_grp", "_k", "_h"], ascending=[True, False, False], kind="stable")
     # capacity applies to the combined list (red + AI pattern)
     open_red_ids = order.loc[(order["_grp"] < 2) & order["trade_id"].map(st_of).isin(L.REVIEW_OPEN), "deal_id"].tolist()
@@ -241,6 +252,7 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
         "awaiting": int(len(W)),
         "red": int(red.sum()),
         "ai": int(ai.sum()),
+        "from_commission": int(from_kom.sum()),
         "open_red": len(open_red_ids),
         "queue_today": len(today_ids),
         "waiting": len(waiting_ids),
@@ -273,6 +285,8 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
         view = view[view["_grp"] < 2]
     elif level == "ai":
         view = view[view["_ai"]]
+    elif level == "commission":
+        view = view[view["_kom"]]
     if status == "open":
         view = view[view["trade_id"].map(st_of).isin(L.REVIEW_OPEN)]
     elif status in L.REVIEW_STATUSES:
@@ -280,7 +294,7 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
     total = len(view)
     page = view.iloc[offset: offset + limit]
     rows = []
-    for r in page[present(page, ROW_COLS) + ["_h", "_ai"]].to_dict("records"):
+    for r in page[present(page, ROW_COLS) + ["_h", "_ai", "_kom", "_ref"]].to_dict("records"):
         it = lot_item(r, mask)
         h = float(r["_h"])
         rv = _review_view(items_state.get(str(int(r["trade_id"]))))
@@ -289,8 +303,10 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
             "routing": routing_list(bool(r["route_ss"]), bool(r["route_cs"])),
             "review": rv,
             "slot": "today" if r["deal_id"] in today_ids else ("waiting" if r["deal_id"] in waiting_ids else None),
-            "overdue": bool((r["risk_level"] == "qizil" or r["_ai"]) and rv["status"] in L.REVIEW_OPEN and h > sla),
+            "overdue": bool((r["risk_level"] == "qizil" or r["_ai"] or r["_kom"]) and rv["status"] in L.REVIEW_OPEN and h > sla),
             "ai_tag": bool(r["_ai"]),
+            "from_commission": bool(r["_kom"]),
+            "referred_at": r["_ref"] or None,
             "pu_top_pct": (pu.get(int(r["trade_id"])) or {}).get("top_pct"),
         })
         rows.append(it)

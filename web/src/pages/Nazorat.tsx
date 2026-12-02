@@ -159,6 +159,11 @@ function StatusChip({ it }: { it: QueueItem }) {
 function SlotTag({ it }: { it: QueueItem }) {
   return (
     <div className="mt-1 flex flex-wrap gap-1.5 text-xs font-semibold">
+      {it.from_commission && (
+        <span className="rounded-full bg-accent-solid px-2 py-0.5 text-on-accent" title={it.referred_at ? t.fromCommissionHint(fmtDateTime(it.referred_at)) : undefined}>
+          {t.fromCommission}
+        </span>
+      )}
       {it.overdue && <span className="text-risk-red-ink">{t.overdue}</span>}
       {it.slot === "today" && <span className="text-accent">{t.slotToday}</span>}
       {it.slot === "waiting" && <span className="text-muted">{t.slotWaiting}</span>}
@@ -311,7 +316,7 @@ function QueueTable({ q, onDecide }: { q: Queue; onDecide: (it: QueueItem, el: H
           <tbody>
             {q.items.map((it) => (
               <Fragment key={it.deal_id}>
-                <tr className={`border-b border-line align-top ${it.overdue ? "bg-risk-red-soft/40" : ""}`}>
+                <tr className={`border-b border-line align-top ${it.from_commission ? "bg-accent-soft" : it.overdue ? "bg-risk-red-soft/40" : ""}`}>
                   <td className="py-3 pl-4 pr-2">
                     <RiskBadge level={it.risk_level} score={it.risk_score} size="sm" />
                     <SlotTag it={it} />
@@ -468,7 +473,7 @@ export default function Nazorat() {
             actions={
               <div className="flex flex-wrap gap-2">
                 <div className="flex flex-wrap rounded-md border border-line-strong bg-surface-2 p-0.5" role="group" aria-label={uz.lots.level}>
-                  {([["flagged", t.flagged], ["qizil", t.onlyRed], ["ai", t.onlyAi], ["all", t.all]] as const).map(([v, label]) => (
+                  {([["flagged", t.flagged], ["qizil", t.onlyRed], ["ai", t.onlyAi], ["commission", t.onlyCommission], ["all", t.all]] as const).map(([v, label]) => (
                     <button key={v} type="button" aria-pressed={level === v} className={seg(level === v)}
                       onClick={() => { setLevel(v); setOffset(0); }}>
                       {label}

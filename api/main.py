@@ -250,7 +250,7 @@ def report_pdf(trade_id: int, deal_id: int | None = None, mask: int = Mask, down
 @app.get("/api/nazorat")
 def nazorat_queue(
     window: int = Query(14, ge=0, le=3650, description="days since protocol; 0 = all pre-contract lots"),
-    level: str | None = Query(None, pattern="^(qizil|yashil|flagged|ai)?$"),
+    level: str | None = Query(None, pattern="^(qizil|yashil|flagged|ai|commission)?$"),
     status: str | None = Query(None),
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),

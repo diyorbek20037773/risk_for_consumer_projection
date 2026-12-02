@@ -323,3 +323,25 @@ def test_commission_bid_facts_are_neutral(client):
     txt = _json.dumps(rep, ensure_ascii=False)
     for forbidden in ("risk_score", "risk_level", "decorative_signal", '"route": "B"', "customer_supplier"):
         assert forbidden not in txt
+
+
+def test_commission_referral_goes_to_top_of_queue(client, review_tmp):
+    """'Raqobat qo'mitasiga murojaat' puts the lot first in /nazorat (any score/window) and is audit-logged."""
+    cust = client.get("/api/komissiya/customers").json()["customers"]
+    if not cust:
+        pytest.skip("no pre-contract lots")
+    lots_ = client.get("/api/komissiya/lots", params={"customer_stir": cust[-1]["customer_stir"]}).json()["lots"]
+    tid = lots_[-1]["trade_id"]
+    r = client.post(f"/api/komissiya/action/{tid}", json={"action": "refer", "comment": "test"})
+    assert r.status_code == 200
+    q = client.get("/api/nazorat", params={"window": 14, "level": "flagged", "limit": 5}).json()
+    assert q["items"][0]["trade_id"] == tid and q["items"][0]["from_commission"] is True
+    assert q["kpis"]["from_commission"] >= 1
+    only = client.get("/api/nazorat", params={"window": 0, "level": "commission"}).json()
+    assert only["total"] >= 1 and all(i["from_commission"] for i in only["items"])
+    audit = client.get("/api/review").json()["audit"]
+    assert audit[0]["trade_id"] == tid and audit[0]["action"] == "commission"
+    # once the Committee closes it, it leaves the top slot
+    client.post(f"/api/review/{tid}", json={"actor": "Inspektor 3", "status": "asossiz", "reason": "test"})
+    q2 = client.get("/api/nazorat", params={"window": 0, "level": "commission"}).json()
+    assert all(i["trade_id"] != tid for i in q2["items"])

@@ -220,6 +220,9 @@ export interface QueueItem extends LotItem {
   overdue: boolean;
   ai_tag: boolean;
   pu_top_pct: number | null;
+  /** Referred by the customer's commission ("Raqobat qo'mitasiga murojaat"); stays on top until closed. */
+  from_commission: boolean;
+  referred_at: string | null;
 }
 
 export interface AuditEntry {
@@ -245,6 +248,7 @@ export interface Queue {
     awaiting: number;
     red: number;
     ai: number;
+    from_commission: number;
     open_red: number;
     queue_today: number;
     waiting: number;
