@@ -10,6 +10,7 @@ step "parse protocols";        $PY -m pipeline.protocols --jobs 4
 step "protocol profiles";      $PY -m ml.protocol_profiles
 step "refusal chains";         $PY -m ml.refusal_chains
 step "INN profiles";           $PY -m ml.inn_profile
+step "registry parse";         $PY -m scraper.registry parse
 step "model v2";               $PY -m ml.engine_v2
 step "PU learning";            $PY -m ml.pu_model
 step "totals";                 $PY scripts/make_totals.py

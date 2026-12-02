@@ -42,7 +42,8 @@ PRICE_DEFINED = {"low_comp_no_drop", "winner_never_discounts", "drop_below_expec
 ROUTE = {"low_comp_no_drop": "B", "captive_customer": "B", "repeat_pair": "B", "winner_never_discounts": "B",
          "single_bidder": "B", "drop_below_expected": "B", "handoff_repeat": "A", "perennial_runner_up": "A",
          "cover_pair": "A", "decorative_bidder": "A", "fast_submissions": "A", "vat_anomaly": "A",
-         "commission_concentration": "B", "subjective_decides": "B", "inn_history": "A"}
+         "commission_concentration": "B", "subjective_decides": "B", "inn_history": "A",
+         "same_address": "A", "near_address": "A", "registered_same_period": "A", "new_firm_winner": "B"}
 TEXT = {
     "low_comp_no_drop": lambda r: f"Savdoda {int(r.n_participants)} ta ishtirokchi qatnashgan va narx atigi {r.price_drop:.1%} ga tushgan.",
     "captive_customer": lambda r: f"G'olib shu buyurtmachining oldingi {int(r.cust_prior_lots)} ta savdosining {r.winner_share_at_customer:.0%} ini yutgan.",
@@ -60,6 +61,10 @@ TEXT = {
     "subjective_decides": lambda r: "Eng arzon taklif yutmagan: g'olibni ekspert texnik bali hal qilgan.",
     "inn_history": lambda r: f"G'olib yoki ishtirokchilar INN tarixida shu kungacha {int(r.inn_prior_events)} ta xavf hodisasi qayd etilgan "
                              "(zaxira g'olib bo'lib yutmaslik, g'olibga yaqin narx, boshlang'ich narxdagi taklif, malaka tekshiruvi).",
+    "same_address": lambda r: "Ikki ishtirokchining yuridik manzili davlat reyestrida bir xil.",
+    "near_address": lambda r: "Ikki ishtirokchi bitta ko'chada joylashgan (uy raqami farq qiladi).",
+    "registered_same_period": lambda r: "Ikki ishtirokchi bir-biridan 30 kun ichida ro'yxatdan o'tgan.",
+    "new_firm_winner": lambda r: "G'olib firma tenderdan 6 oydan kam vaqt oldin ro'yxatdan o'tgan.",
 }
 
 
@@ -81,6 +86,10 @@ CHECK = {
     "commission_concentration": "Komissiya a'zolari va g'olib o'rtasida manfaatlar to'qnashuvi yo'qligini tekshiring.",
     "subjective_decides": "Texnik ballar va ekspert izohlarining asosliligini tekshiring.",
     "inn_history": "Firmaning INN tarixidagi oldingi hodisalarni (kompaniya profili) ko'rib chiqing.",
+    "same_address": "Bir manzildagi ishtirokchilarning ta'sischi va rahbarlarini davlat reyestridan solishtiring.",
+    "near_address": "Bir ko'chadagi ishtirokchilar o'rtasida egalik yoki qarindoshlik bog'liqligini tekshiring.",
+    "registered_same_period": "Bir vaqtda ochilgan firmalarning ta'sischilari bir xil emasligini tekshiring.",
+    "new_firm_winner": "Yangi ochilgan g'olibning tajribasi va buyurtmachi bilan bog'liqligini tekshiring.",
 }
 
 
@@ -203,7 +212,47 @@ def protocol_flags() -> pd.DataFrame:
 
 
 PROTOCOL_SIGNALS = {"perennial_runner_up", "cover_pair", "decorative_bidder", "fast_submissions", "vat_anomaly",
-                    "commission_concentration", "subjective_decides", "inn_history"}
+                    "commission_concentration", "subjective_decides", "inn_history",
+                    "same_address", "near_address", "registered_same_period", "new_firm_winner"}
+
+
+def registry_flags() -> pd.DataFrame:
+    """Per protocol lot, from the public registry (legal address, registration date) of the bidders.
+    Bidder names -> STIR via etender winner names and the protocol winner/reserve STIRs."""
+    from ml.inn_profile import norm as firm_key
+    reg_path = P / "registry.parquet"
+    if not reg_path.exists():
+        return pd.DataFrame(columns=["trade_id"])
+    reg = pd.read_parquet(reg_path).drop_duplicates("stir").set_index("stir")
+    reg["street_key"] = reg.address_key.str.replace(r"\b\d+[a-z]?\s*-?\s*(uy|уй|xonadon|kv)\b.*$", "", regex=True).str.strip()
+    bids = pd.read_parquet(P / "protocol_bids.parquet")
+    lots = pd.read_parquet(P / "protocol_lots.parquet").set_index("trade_id")
+    deals = pd.read_parquet(P / "etender_deals.parquet", columns=["winner_name", "winner_stir"])
+    deals["firm"] = firm_key(deals.winner_name).to_numpy()
+    name2stir = deals.dropna(subset=["winner_stir"]).drop_duplicates("firm").set_index("firm").winner_stir.to_dict()
+    for col_n, col_s in (("winner_name", "winner_stir"), ("reserve_name", "reserve_stir")):
+        for n, s_ in zip(firm_key(lots[col_n]), lots[col_s]):
+            if isinstance(s_, str) and n:
+                name2stir.setdefault(n, s_)
+    bids["stir"] = firm_key(bids.bidder_name).map(name2stir)
+    out = []
+    for tid, g in bids.groupby("trade_id"):
+        st = [s for s in g.stir.dropna().unique() if s in reg.index]
+        r = reg.loc[st] if st else reg.iloc[:0]
+        addr = r.address_key.dropna()
+        street = r.street_key.dropna()
+        dates = r.reg_date.dropna().sort_values()
+        lot_day = pd.to_datetime(lots.at[tid, "protocol_datetime"]) if tid in lots.index else pd.NaT
+        win_stir = g.loc[g.is_winner.fillna(False), "stir"].dropna()
+        win_date = reg.reg_date.get(win_stir.iloc[0]) if len(win_stir) and win_stir.iloc[0] in reg.index else pd.NaT
+        out.append({
+            "trade_id": tid,
+            "same_address": int(addr.duplicated().any()),
+            "near_address": int(street[street.str.len() > 10].duplicated().any() and not addr.duplicated().any()),
+            "registered_same_period": int(len(dates) >= 2 and dates.diff().dt.days.min() <= 30),
+            "new_firm_winner": int(pd.notna(win_date) and pd.notna(lot_day) and 0 <= (lot_day - win_date).days < 180),
+        })
+    return pd.DataFrame(out)
 PRICE_DEFINED = PRICE_DEFINED | {"inn_history"}  # partly built from cover/decorative events -> halved
 # These lot-level signals are (near-)definitional of the 'suspicious' selection rule (few bidders + price
 # drop < 1%), so a lift would be circular: they get a fixed, clearly labelled expert weight instead.
@@ -258,6 +307,12 @@ def main() -> None:
     for c in prot_cols:
         s[f"f_{c}"] = s[f"f_{c}"].fillna(0).astype(int)
     s["has_protocol"] = s.trade_id.isin(pf.trade_id)
+    rf = registry_flags()
+    reg_cols = ["same_address", "near_address", "registered_same_period", "new_firm_winner"]
+    s = s.merge(rf.rename(columns={c: f"f_{c}" for c in reg_cols if c in rf.columns}), on="trade_id", how="left")
+    for c in reg_cols:
+        s[f"f_{c}"] = s.get(f"f_{c}", 0)
+        s[f"f_{c}"] = s[f"f_{c}"].fillna(0).astype(int)
 
     # INN history: distinct prior risk events of the winner (all lots) + bidders (protocol lots)
     from ml.inn_profile import build_events, norm, prior_event_counts
