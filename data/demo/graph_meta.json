@@ -1,9 +1,9 @@
 {
-  "built_at": "2026-12-02T16:49:54",
+  "built_at": "2026-12-02T22:00:14",
   "sample": null,
-  "global_red_share": 0.0006183596604643318,
+  "global_red_share": 0.0006520883692169318,
   "node_red_mult": 2.0,
-  "node_red_threshold": 0.0012367193209286637,
+  "node_red_threshold": 0.0013041767384338635,
   "protocol_name_stir_match": 0.9093535572408812,
   "radar": {
     "r_low_comp": "share of the node's etender lots with n_participants <= 2",
@@ -14,13 +14,13 @@
     "r_cobid": "max Jaccard with any co-bidding partner (pairs with >= 2 joint protocol lots); customer: max over pairs bidding in its lots"
   },
   "timings": {
-    "pagerank_s": 1.04,
-    "betweenness_s": 63.89,
+    "pagerank_s": 0.97,
+    "betweenness_s": 69.61,
     "betweenness_k": 256,
     "lcc_nodes": 29463,
-    "louvain_s": 1.81,
+    "louvain_s": 2.16,
     "n_components": 548,
-    "total_s": 71.85
+    "total_s": 78.71
   },
   "counts": {
     "nodes": {
@@ -38,8 +38,8 @@
     },
     "clusters": 595,
     "qizil_nodes": {
-      "supplier": 18,
-      "customer": 14,
+      "supplier": 21,
+      "customer": 17,
       "region": 1
     },
     "person_nodes": 2478
