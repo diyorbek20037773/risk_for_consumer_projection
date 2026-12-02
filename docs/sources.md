@@ -18,6 +18,22 @@ Every number used in the UI, pitch, README or docs must be listed here (or be co
 | 11 | US DOJ PCSF (2019): data analytics, ML, network analysis; 39,000+ trained | DOJ / FBI | 2019–2025 | https://www.justice.gov/Procurement-Collusion-Strike-Force ; https://www.fbi.gov/pcsf | 2026-12-02 | search snippet |
 | 12 | Russia FAS "Big Digital Cat": IP/email matching; court overturned a case where shared IP/email alone was insufficient (A40-61835/2025) | FAS / ppt.ru | 2019–2025 | https://en.fas.gov.ru/press-center/news/detail.html?id=54378 ; https://ppt.ru/columns/cartelization/obshchie-ip-adresa-i-elektronnaya-pochta-ne-spasli-reshenie-fas-pochemu-sud-otmenil-kvalifikatsiyu-kartelya | 2026-12-02 | search snippet |
 
+### From the research session (2026-12-02) — NOT yet verified by this session
+| # | Fact | URL |
+|---|---|---|
+| R1 | 2025 Committee review: 23,000+ procurements worth 18.8 trln so'm; 28,304 violations; 1,145 coordination cases; 685 affiliated bidders; 4,708 cases opened; 714 protocols | https://daryo.uz/en/2026/03/11/uzbekistan-detects-over-28000-anti-competitive-violations-in-public-procurement/ ; https://anhor.uz/news/v-goszakupkah-uzbekistana-vyjavili-bolee-28-tysjach-narushenij/ |
+| R2 | PF-259 (2025-12-26): "Xarid nazorati" page, AI price-deviation module, link to e-anticor.uz, supplier reliability rating from 2026-09-01 | https://lex.uz/uz/acts/-7952218 |
+| R3 | Legal basis: Competition law O'RQ-850, art. 19 and 29; Administrative Liability Code art. 178 | https://lex.uz/ru/acts/6518383 |
+| R4 | YHXX museum tender (2.2 mlrd): winner and sole rival in the same holding; rival's VAT written as 267 thousand instead of 267 mln | https://anhor.uz/uzl/news/kelishilgan-tender-yhxx-tenderida-raqobatmi-yoki-ichki-kelishuv/ |
+| R5 | Unscrupulous suppliers register (weak, performance-based label) | https://www.spot.uz/ru/2025/01/17/procurement-blacklist/ |
+| R6 | Committee's own ML system in development | https://www.spot.uz/ru/2026/05/25/antitrust-ai/ |
+| R7 | World Bank ToR for a similar system: ≥10k bids in 5 min, precision ≥90%, recall ≥85%, Uzbek+Russian (wording to confirm) | https://gov.uz/en/imv/news/view/113580 |
+| R8 | US DOJ PCSF: 140+ investigations, 60+ convictions/pleas, $65M+ fines | https://www.justice.gov/Procurement-Collusion-Strike-Force |
+| R9 | Brazil CADE Cérebro: 14 firms, 50+ tenders | https://www.gov.br/cade/en/matters/news/cade-investigates-bid-rigging-in-public-works |
+| R10 | Swiss screens: all 6 flagged firms sanctioned | https://arxiv.org/pdf/2004.05629 |
+| R11 | OECD: removing bid rigging can cut prices 20%+ | https://www.oecd.org/en/publications/oecd-guidelines-for-fighting-bid-rigging-in-public-procurement-2025-update_cbe05a56-en/full-report |
+| R12 | Korea BRIAS: 80+ flags/month overwhelmed investigators; 16 sanctioned cases 2007–2021 (OECD 2022) — conflicts with #5 above (10 cases in 8 years); reconcile before use | https://one.oecd.org/document/DAF/COMP/WP3/WD(2022)31/en/pdf |
+
 ## Methodology references
 - OECD, Guidelines for Fighting Bid Rigging in Public Procurement.
 - Imhof, Karagök, Rutz (2018), Screening for bid rigging — does it work?, Journal of Competition Law & Economics.
