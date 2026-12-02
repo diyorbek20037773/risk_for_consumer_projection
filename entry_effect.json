@@ -1,0 +1,392 @@
+{
+ "generated_by": "python -m ml.entry_effect",
+ "seed": 42,
+ "bootstrap": 200,
+ "data": {
+  "etender_rows": 91494,
+  "uzs_rows": 88945,
+  "uzs_trades": 86852,
+  "dropped_bad_price_drop": 165,
+  "icppa_linked_trades": 10444,
+  "icppa_link_customer_agree": 0.9977977786288779
+ },
+ "market_choice": "main = customer_stir (icppa product group links exactly via lot_number but covers only 10,444 of 86,852 UZS trades); robustness = customer x enkt 2-level group on the linked subset",
+ "raw_drop_by_n": {
+  "1": {
+   "median": 0.023988801640955616,
+   "mean": 0.075653301781008,
+   "count": 536
+  },
+  "2": {
+   "median": 0.015838509316770187,
+   "mean": 0.0582426657478768,
+   "count": 47871
+  },
+  "3": {
+   "median": 0.042663696202531645,
+   "mean": 0.1224577553866704,
+   "count": 19591
+  },
+  "4": {
+   "median": 0.08873673909111945,
+   "mean": 0.18338503753945645,
+   "count": 9037
+  },
+  "5": {
+   "median": 0.13388985507246376,
+   "mean": 0.23096139961300372,
+   "count": 4432
+  },
+  "6": {
+   "median": 0.1935741935483871,
+   "mean": 0.27825956832830673,
+   "count": 2330
+  },
+  "7": {
+   "median": 0.2122451165775401,
+   "mean": 0.28020622895670305,
+   "count": 1216
+  },
+  "8": {
+   "median": 0.2586867055216892,
+   "mean": 0.3049825717984071,
+   "count": 1674
+  }
+ },
+ "specs": {
+  "main_dummies": {
+   "market": "customer_stir",
+   "kind": "dummies",
+   "log_start_control": false,
+   "n_lots": 85320,
+   "n_markets": 4453,
+   "coef": {
+    "n1": {
+     "est": -0.04149024731519385,
+     "lo95": -0.06679928747060022,
+     "hi95": -0.019932519885761064
+    },
+    "n3": {
+     "est": 0.04072326399645279,
+     "lo95": 0.03335529246350033,
+     "hi95": 0.04928264487850496
+    },
+    "n4p": {
+     "est": 0.11426450361480751,
+     "lo95": 0.09802096157772032,
+     "hi95": 0.13163839683608608
+    }
+   }
+  },
+  "main_linear": {
+   "market": "customer_stir",
+   "kind": "linear",
+   "log_start_control": false,
+   "n_lots": 84782,
+   "n_markets": 4443,
+   "coef": {
+    "n_linear": {
+     "est": 0.033622835170299285,
+     "lo95": 0.02917117617981376,
+     "hi95": 0.03793920632439476
+    }
+   }
+  },
+  "main_detail": {
+   "market": "customer_stir",
+   "kind": "detail",
+   "log_start_control": false,
+   "n_lots": 85320,
+   "n_markets": 4453,
+   "coef": {
+    "n1": {
+     "est": -0.03945582576456142
+    },
+    "n3": {
+     "est": 0.04117322818788979
+    },
+    "n4": {
+     "est": 0.0835571861489007
+    },
+    "n5": {
+     "est": 0.12150091091683339
+    },
+    "n6": {
+     "est": 0.1603963926838715
+    },
+    "n7": {
+     "est": 0.16605798598010574
+    },
+    "n8p": {
+     "est": 0.18934435721294074
+    }
+   }
+  },
+  "control_log_start_dummies": {
+   "market": "customer_stir",
+   "kind": "dummies",
+   "log_start_control": true,
+   "n_lots": 85320,
+   "n_markets": 4453,
+   "coef": {
+    "n1": {
+     "est": -0.044254516108524156,
+     "lo95": -0.07048679536850985,
+     "hi95": -0.022733488614597147
+    },
+    "n3": {
+     "est": 0.04265602654950056,
+     "lo95": 0.03576743616491322,
+     "hi95": 0.05092781224631799
+    },
+    "n4p": {
+     "est": 0.11840105425946441,
+     "lo95": 0.10265679289658014,
+     "hi95": 0.13480896125975375
+    },
+    "log_start": {
+     "est": -0.007466855408033615,
+     "lo95": -0.010184006570130131,
+     "hi95": -0.0051892890682385335
+    }
+   }
+  },
+  "control_log_start_linear": {
+   "market": "customer_stir",
+   "kind": "linear",
+   "log_start_control": true,
+   "n_lots": 84782,
+   "n_markets": 4443,
+   "coef": {
+    "n_linear": {
+     "est": 0.03487045801524995,
+     "lo95": 0.03046820936146587,
+     "hi95": 0.03924509603759655
+    },
+    "log_start": {
+     "est": -0.007986461469299598,
+     "lo95": -0.010532295574333994,
+     "hi95": -0.005475745329349114
+    }
+   }
+  },
+  "subset_customer_x_pgroup_dummies": {
+   "market": "cust_pg",
+   "kind": "dummies",
+   "log_start_control": false,
+   "n_lots": 7809,
+   "n_markets": 1243,
+   "coef": {
+    "n1": {
+     "est": -0.019825448015979675,
+     "lo95": -0.05354673661693022,
+     "hi95": 0.011855384971427577
+    },
+    "n3": {
+     "est": 0.06398202457732691,
+     "lo95": 0.036322289723614946,
+     "hi95": 0.09059061989253964
+    },
+    "n4p": {
+     "est": 0.19495104775219707,
+     "lo95": 0.12881456570550945,
+     "hi95": 0.24924826596446983
+    }
+   }
+  },
+  "subset_customer_x_pgroup_linear": {
+   "market": "cust_pg",
+   "kind": "linear",
+   "log_start_control": false,
+   "n_lots": 7689,
+   "n_markets": 1222,
+   "coef": {
+    "n_linear": {
+     "est": 0.06176893072431013,
+     "lo95": 0.04046855685006464,
+     "hi95": 0.07934694958086005
+    }
+   }
+  },
+  "subset_customer_only_dummies": {
+   "market": "customer_stir",
+   "kind": "dummies",
+   "log_start_control": false,
+   "n_lots": 9819,
+   "n_markets": 1016,
+   "coef": {
+    "n1": {
+     "est": -0.03548917500767879,
+     "lo95": -0.06356827954037693,
+     "hi95": -0.014532259774440157
+    },
+    "n3": {
+     "est": 0.05496051797558832,
+     "lo95": 0.03474017090369284,
+     "hi95": 0.07184347904194696
+    },
+    "n4p": {
+     "est": 0.17165629757261208,
+     "lo95": 0.12168756187699419,
+     "hi95": 0.2140152043526984
+    }
+   }
+  }
+ },
+ "headline": {
+  "plus_one_bidder_pp": {
+   "est": 0.033622835170299285,
+   "lo95": 0.02917117617981376,
+   "hi95": 0.03793920632439476
+  },
+  "two_to_four_plus_pp": {
+   "est": 0.11426450361480751,
+   "lo95": 0.09802096157772032,
+   "hi95": 0.13163839683608608
+  },
+  "units": "share of start price (0.01 = 1 percentage point)"
+ },
+ "event_study": {
+  "identifiable": "proxy",
+  "k": 3,
+  "definition": "first 3-lot winning streak of one firm per customer; entry = next lot won by a firm never seen winning at this customer; control = incumbent wins again; outcome = mean drop of 3 lots after minus 3 streak lots before (event lot excluded)",
+  "n_entry_markets": 352,
+  "n_control_markets": 588,
+  "entry_pre_drop": 0.05797625532420751,
+  "entry_post_drop": 0.078841297861914,
+  "control_pre_drop": 0.0405748580857474,
+  "control_post_drop": 0.04974681290732939,
+  "did_drop": 0.011693087716124491,
+  "did_drop_lo95": 0.000977660004406189,
+  "did_drop_hi95": 0.02325202560720779,
+  "did_n_participants": 0.09909039373325088,
+  "did_n_lo95": -0.04778122423211707,
+  "did_n_hi95": 0.2467798198824985,
+  "why_not_pure_entry": "losing bidders' identities exist only in ~1,065 protocol lots; on etender deals only the winner is known, so a never-seen LOSING bidder cannot be detected"
+ },
+ "savings_estimate": {
+  "red": {
+   "n_lots": 4214,
+   "start_amount_sum": 1974062580428.31,
+   "date_min": "2023-05-20",
+   "date_max": "2026-12-02",
+   "n_participants": {
+    "1": 350,
+    "2": 3187,
+    "3": 82,
+    "4": 328,
+    "5": 128,
+    "6": 62,
+    "7": 35,
+    "8": 14,
+    "9": 8,
+    "10": 5,
+    "11": 3,
+    "12": 1,
+    "13": 1,
+    "14": 1,
+    "15": 2,
+    "17": 3,
+    "18": 2,
+    "19": 1,
+    "31": 1
+   },
+   "contract_value_sum": 1957074786731.67,
+   "mean_actual_drop": 0.007547882074437178,
+   "lots_with_market_fe": 4163,
+   "headline_expected_minus_actual": {
+    "est": 338177367040.82916,
+    "lo95": 318081550102.0726,
+    "hi95": 361402807293.9961
+   },
+   "conservative_effect_only": {
+    "est": 238028440035.44107,
+    "lo95": 218817036154.56424,
+    "hi95": 259492920198.00745
+   }
+  },
+  "red_precontract": {
+   "n_lots": 141,
+   "start_amount_sum": 67661626509.47,
+   "date_min": "2023-09-28",
+   "date_max": "2026-12-02",
+   "n_participants": {
+    "1": 43,
+    "2": 67,
+    "3": 8,
+    "4": 15,
+    "5": 3,
+    "7": 3,
+    "8": 2
+   },
+   "contract_value_sum": 65381069168.33,
+   "mean_actual_drop": 0.03181937650648058,
+   "lots_with_market_fe": 139,
+   "headline_expected_minus_actual": {
+    "est": 12063116580.199741,
+    "lo95": 11393142787.769255,
+    "hi95": 12821680906.401659
+   },
+   "conservative_effect_only": {
+    "est": 8248649805.830649,
+    "lo95": 7566497012.6591425,
+    "hi95": 8992708556.126858
+   }
+  },
+  "low_comp_no_drop_all": {
+   "n_lots": 20016,
+   "start_amount_sum": 10618839788525.3,
+   "date_min": "2023-05-12",
+   "date_max": "2026-12-02",
+   "n_participants": {
+    "1": 213,
+    "2": 19803
+   },
+   "contract_value_sum": 10582768545414.42,
+   "mean_actual_drop": 0.0032174166461560382,
+   "lots_with_market_fe": 19697,
+   "headline_expected_minus_actual": {
+    "est": 1796163879828.1853,
+    "lo95": 1676443971099.0396,
+    "hi95": 1929845797793.7974
+   },
+   "conservative_effect_only": {
+    "est": 1243925396111.4204,
+    "lo95": 1088785147845.1948,
+    "hi95": 1417140013692.8696
+   }
+  },
+  "low_comp_no_drop_precontract": {
+   "n_lots": 296,
+   "start_amount_sum": 341378407763.89,
+   "date_min": "2023-06-16",
+   "date_max": "2026-12-02",
+   "n_participants": {
+    "1": 28,
+    "2": 268
+   },
+   "contract_value_sum": 340523304379.33997,
+   "mean_actual_drop": 0.0028085140734333915,
+   "lots_with_market_fe": 293,
+   "headline_expected_minus_actual": {
+    "est": 62905597842.26876,
+    "lo95": 59237763708.00756,
+    "hi95": 67019998364.95919
+   },
+   "conservative_effect_only": {
+    "est": 39821911415.14014,
+    "lo95": 34700096579.721504,
+    "hi95": 45452810568.70217
+   }
+  },
+  "_scored_at": "2026-12-02 23:42"
+ },
+ "lot_scores_red_count": 4214,
+ "caveats": [
+  "Observational within-market association, not a randomised effect: lots that attract more bidders may differ (size, specification); the log(start) control and the product-group subset are robustness checks.",
+  "Savings = ESTIMATE of potential savings had 4+ firms competed; not proven damage.",
+  "CIs from a cluster bootstrap over markets; in the savings range only the coefficients vary."
+ ],
+ "runtime_sec": 162.9,
+ "savings_recomputed_sec": 24.3
+}
