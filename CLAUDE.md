@@ -85,16 +85,21 @@ scripts/      # one-off helpers, EDA
 ```bash
 python -m venv .venv && source .venv/Scripts/activate   # Windows Git Bash
 pip install -r requirements.txt
-python -m scraper.etender --since 2025-12-01            # resumable, cached
-python -m scraper.xarid --since 2025-12-01
-python -m scraper.etender_protocols select              # choose ~3k target lots
+python -m scraper.etender deals                         # resumable, cached (avoid deep pagination: server load)
+python -m scraper.icppa lots --start 2025-12-01 --end 2026-12-01 --types TENDER BEST_OFFER SIMPLIFIED_LOW_VALUE_PURCHASE AUCTION
+python -m pipeline.build                                # raw -> data/processed (needed before protocol select)
+python -m scraper.etender_protocols select              # choose target lots (reads etender_deals.parquet)
 python -m scraper.etender_protocols fetch               # protocol PDFs, 4-5 s/req, latency guard
 python -m pipeline.protocols --jobs 4                   # PDFs -> protocol_bids/commission/lots parquet
-python -m pipeline.build                                # raw -> data/processed
-python -m ml.engine                                     # risk engine v1 -> lot_scores.parquet
+python -m ml.engine                                     # temporary baseline -> lot_scores.parquet
+python -m ml.protocol_profiles                          # P1-P8 -> protocol_*_profiles.parquet
+python -m ml.refusal_chains                             # -> refusal_pairs.parquet
+python -m ml.graph_build                                # -> graph_*.parquet (needs lot_scores, refusal_pairs, protocol_bids)
+python -m ml.train_benchmark                            # external labelled data -> docs/benchmark.md
+python scripts/build_eda_summary.py                     # -> data/processed/eda_summary.json
+python scripts/make_totals.py                           # full-population KPI totals -> totals.json
 python scripts/export_tables.py                         # Excel/CSV for manual EDA (data/export, gitignored)
-python -m ml.train                                      # signals + model + scores
-python -m ml.benchmark                                  # -> docs/benchmark.md
+python scripts/make_demo_snapshot.py                    # -> data/demo (pseudonymised)
 uvicorn api.main:app --reload --port 8000
 cd web && npm install && npm run dev                    # http://localhost:5173
 docker compose up --build                               # api :8000 + web :8080

@@ -33,7 +33,8 @@ cd web && npm install && npm run dev
 `scraper/` · `pipeline/` · `ml/` · `api/` · `web/` · `data/{raw,processed,demo}/` · `docs/` · `scripts/`
 
 ## Docs
-- [Architecture](docs/architecture.md) · [Benchmark](docs/benchmark.md) · [Rollout plan](docs/rollout.md) · [Sources](docs/sources.md)
+- [Architecture](docs/architecture.md) · [Benchmark](docs/benchmark.md) · [Rollout plan](docs/rollout.md) ([o'zbekcha](docs/rollout_uz.md)) · [Sources](docs/sources.md)
+- [Runbook](docs/runbook.md) · [Data plan](docs/data_plan.md) · [Model plan](docs/model_plan.md) · [Risk profiles](docs/risk_profiles.md) · [Risk framework](docs/risk_framework.md) · [World Bank ToR mapping](docs/wb_tor_mapping.md)
 
 ## Team
 Musayev Eldor (PM) · Ubaydullayev G'iyosiddin (ML) · Diyorbek Ibragimov (DevOps)
