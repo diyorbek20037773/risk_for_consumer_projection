@@ -55,6 +55,7 @@ LINK_UZ = {"same_founder": "Umumiy ta'sischi (registr)", "relative_founders": "T
            "same_phone": "Umumiy telefon (soliq/registr)", "einvoice_link": "O'zaro e-faktura savdosi (soliq)",
            "customs_link": "Umumiy bojxona brokeri (bojxona)", "official_relative": "Buyurtmachi mas'uli g'olib ta'sischisining qarindoshi"}
 SEEDS = (42, 7, 2026)
+MINIMAL = ["same_founder", "same_ip", "same_esign", "same_phone", "einvoice_link"]
 
 
 def sf(x: str) -> str:
@@ -220,7 +221,10 @@ def evaluate(d: pd.DataFrame, k_share: float) -> dict:
     cv = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=0)
     res = {}
     sets = {"faqat_ochiq_data": ["risk_score", "n_indicators"],
-            "integratsiya_bilan": ["risk_score", "n_indicators"] + LINKS}
+            "integratsiya_bilan": ["risk_score", "n_indicators"] + LINKS,
+            # minimal set (joint review 2026-12-03): UZEX logs, registry history, tax e-invoice graph + phone;
+            # kinship (FHDY), customs and official ties are left to the portal / later stages
+            "minimal_4": ["risk_score", "n_indicators"] + MINIMAL}
     for name, cols in sets.items():
         X = d[cols].to_numpy(float)
         oof = np.zeros(len(d))
@@ -252,9 +256,9 @@ def main() -> None:
             r["link_rates_pos"] = {k: float(d.loc[d.y == 1, k].mean()) for k in LINKS}
             r["link_rates_neg"] = {k: float(d.loc[d.y == 0, k].mean()) for k in LINKS}
             runs.append(r)
-            print(lvl, sd, {m: round(r[m]["pr_auc"], 3) for m in ("faqat_ochiq_data", "integratsiya_bilan")})
+            print(lvl, sd, {m: round(r[m]["pr_auc"], 3) for m in ("faqat_ochiq_data", "minimal_4", "integratsiya_bilan")})
         agg = {}
-        for m in ("faqat_ochiq_data", "integratsiya_bilan"):
+        for m in ("faqat_ochiq_data", "minimal_4", "integratsiya_bilan"):
             agg[m] = {met: {"mean": float(np.mean([r[m][met] for r in runs])), "min": float(np.min([r[m][met] for r in runs])),
                             "max": float(np.max([r[m][met] for r in runs]))} for met in runs[0][m]}
         agg["base_rate"] = float(np.mean([r["base_rate"] for r in runs]))
@@ -287,7 +291,8 @@ def write_doc(r: dict) -> None:
         md.append(f"| {lvl} | " + " | ".join(f"{v:.2f}" for v in par.values()) + " |")
     md += ["", "## Natija", "", "| Daraja | Ma'lumot | PR-AUC | ROC-AUC | Precision@k | Recall@k |", "|---|---|---|---|---|---|"]
     for lvl, a in r["results"].items():
-        for m, lab in (("faqat_ochiq_data", "faqat ochiq data (bugun)"), ("integratsiya_bilan", "integratsiya bilan (sintetik)")):
+        for m, lab in (("faqat_ochiq_data", "faqat ochiq data (bugun)"), ("minimal_4", "minimal 4 integratsiya (sintetik)"),
+                       ("integratsiya_bilan", "barcha integratsiyalar (sintetik)")):
             x = a[m]
             md.append(f"| {lvl} | {lab} | {f(x['pr_auc']['mean'])} [{f(x['pr_auc']['min'])}–{f(x['pr_auc']['max'])}] | "
                       f"{f(x['roc_auc']['mean'])} | {f(x['precision_at_k']['mean'])} | {f(x['recall_at_k']['mean'])} |")

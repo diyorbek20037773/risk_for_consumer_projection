@@ -51,7 +51,10 @@
      "created": "2026-12-02T21:58:00"
     },
     "is_synthetic": true
-   }
+   },
+   "need": "minimal",
+   "need_reason": "IP, ERI, metama'lumot — yashirin bog'lanishning eng arzon dalili (2-ilova №21, 22, 24)",
+   "need_label": "Minimal to'plam (birinchi navbat)"
   },
   {
    "id": "icppa",
@@ -88,7 +91,10 @@
      "3 yillik tajriba"
     ],
     "source": "xarid.icppa.uz (real, ochiq)"
-   }
+   },
+   "need": "minimal",
+   "need_reason": "allaqachon ochiq; bozor ta'rifi va texnik topshiriq",
+   "need_label": "Minimal to'plam (birinchi navbat)"
   },
   {
    "id": "registry",
@@ -132,7 +138,10 @@
     ],
     "director": "P-91ab02",
     "is_synthetic": true
-   }
+   },
+   "need": "minimal",
+   "need_reason": "faqat manzil, sana va O'ZGARISHLAR TARIXI (ta'sischilar almashuvi) — to'g'ridan-to'g'ri ulushni portal tekshiradi",
+   "need_label": "Minimal to'plam (birinchi navbat)"
   },
   {
    "id": "fhdy",
@@ -167,7 +176,10 @@
      }
     ],
     "is_synthetic": true
-   }
+   },
+   "need": "portal",
+   "need_reason": "qarindoshlikni VM-653 bo'yicha portal o'zi tekshiradi; Risk uchun shart emas, maxfiylik narxi eng yuqori",
+   "need_label": "Portal tekshiradi — Risk uchun shart emas"
   },
   {
    "id": "labor",
@@ -198,7 +210,10 @@
     "from": "2023-01-10",
     "to": null,
     "is_synthetic": true
-   }
+   },
+   "need": "keyinroq",
+   "need_reason": "foydali, lekin birinchi navbatda emas",
+   "need_label": "Keyinroq"
   },
   {
    "id": "tax",
@@ -237,7 +252,10 @@
     "seller_staff": 0,
     "seller_turnover_12m": 91000000,
     "is_synthetic": true
-   }
+   },
+   "need": "minimal",
+   "need_reason": "faqat e-faktura grafi va telefon (yutqazganga subpudrat, №20, 23); soliq qarzi har tenderda allaqachon tekshiriladi",
+   "need_label": "Minimal to'plam (birinchi navbat)"
   },
   {
    "id": "customs",
@@ -271,7 +289,10 @@
     "hs_code": "8471.30",
     "customs_value": 21000000,
     "is_synthetic": true
-   }
+   },
+   "need": "keyinroq",
+   "need_reason": "import narxi bilan solishtirish — keyingi bosqich",
+   "need_label": "Keyinroq"
   },
   {
    "id": "depository",
@@ -300,7 +321,10 @@
      }
     ],
     "is_synthetic": true
-   }
+   },
+   "need": "allaqachon",
+   "need_reason": "to'g'ridan-to'g'ri egalik — portal tekshiradi",
+   "need_label": "Xaridda allaqachon tekshiriladi"
   },
   {
    "id": "beneficiary",
@@ -329,7 +353,10 @@
      "SF-c1d2e3"
     ],
     "is_synthetic": true
-   }
+   },
+   "need": "allaqachon",
+   "need_reason": "to'g'ridan-to'g'ri egalik — portal tekshiradi",
+   "need_label": "Xaridda allaqachon tekshiriladi"
   },
   {
    "id": "mib",
@@ -355,7 +382,10 @@
     "debt": 0,
     "unfair_supplier": false,
     "source": "bayonnoma malaka tekshiruvi (real)"
-   }
+   },
+   "need": "allaqachon",
+   "need_reason": "har tenderda malaka tekshiruvida (1 065 / 1 065)",
+   "need_label": "Xaridda allaqachon tekshiriladi"
   },
   {
    "id": "banks",
@@ -377,7 +407,10 @@
    ],
    "legal": "bank siri — sud/qonun bilan",
    "icon_hint": "bank",
-   "example_payload": null
+   "example_payload": null,
+   "need": "keyinroq",
+   "need_reason": "bank siri — alohida qonuniy asos",
+   "need_label": "Keyinroq"
   },
   {
    "id": "committee",
@@ -400,9 +433,71 @@
    ],
    "legal": "qo'mita ichki",
    "icon_hint": "shield",
-   "example_payload": null
+   "example_payload": null,
+   "need": "minimal",
+   "need_reason": "real labellar — aniqlikni o'lchash va qayta o'qitish",
+   "need_label": "Minimal to'plam (birinchi navbat)"
+  },
+  {
+   "id": "portal_rejections",
+   "agency": "Davlat xaridlari portali — affillanganlik uchun rad etilgan takliflar jurnali",
+   "status": "rejada",
+   "status_note": "Hozir ochiq emas; label manbai sifatida pilotda ulanadi.",
+   "fields": [
+    "rad etilgan taklif, lot, firma",
+    "rad etish sababi (ulush / rahbarlik / qarindoshlik)",
+    "sana"
+   ],
+   "frequency": "real vaqt",
+   "method": "portal API",
+   "indicators": [
+    "label (y)"
+   ],
+   "vm653": [
+    "1-nizom"
+   ],
+   "legal": "VM-653 3-band (portal moslashtiriladi)",
+   "icon_hint": "ban",
+   "example_payload": null,
+   "need": "minimal",
+   "need_reason": "affillanganlik uchun rad etilgan takliflar jurnali — bepul, sifatli label manbai",
+   "need_label": "Minimal to'plam (birinchi navbat)"
+  },
+  {
+   "id": "complaints",
+   "agency": "Shikoyatlar kanali (qo'mita / portal)",
+   "status": "rejada",
+   "status_note": "Shikoyat matni va lot — signal va label manbai.",
+   "fields": [
+    "shikoyat, lot, sana, holat"
+   ],
+   "frequency": "kuniga 1 marta",
+   "method": "API",
+   "indicators": [
+    "label (y)",
+    "signal"
+   ],
+   "vm653": [
+    "2-nizom"
+   ],
+   "legal": "qo'mita ichki",
+   "icon_hint": "message",
+   "example_payload": null,
+   "need": "kerak",
+   "need_reason": "shikoyatlar kanali — signal va label manbai",
+   "need_label": "Kerak"
   }
  ],
+ "minimal_set": [
+  "uzex",
+  "icppa",
+  "registry",
+  "tax",
+  "committee",
+  "portal_rejections"
+ ],
+ "pitch_line": "Biz portal allaqachon tekshirayotgan narsani takrorlamaymiz — faqat yashirin, tarixiy va lotlararo bog'lanishlarni qo'shamiz; buning uchun 4 ta integratsiya yetarli (UZEX loglari, qo'mita ishlari va portal rad etish jurnali, Adliya reyestri tarixi, soliq e-faktura grafi).",
+ "qualification_fact": "6 ta talab (resurslar, huquqiy layoqat, soliq qarzi, MIB, bankrotlik, insofsizlar reyestri) 1 065 / 1 065 tenderda tekshiriladi, har birida 0,8–3,2% ishtirokchi o'tmaydi; affillanganlik arizasi 225 tenderda (21%) talab qilingan, 4 ta rad — hammasi rasmiy (shakl yo'q).",
  "feed_summary_30d": {
   "beneficiary": 7,
   "customs": 37,

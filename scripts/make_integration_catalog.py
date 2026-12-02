@@ -124,6 +124,44 @@ for _c in CATALOG:
     _c["icon_hint"], _c["example_payload"] = _icon, _ex
 
 
+# Is each integration really needed? (joint review with the research session, 2026-12-03; verified on
+# protocol_qualification: 6 checks run in all 1,065 tenders, 0.8-3.2% fail each; the "no affiliation" declaration is
+# required in 225 tenders (21%), 4 failures, all formal; VM-653: the portal itself checks DIRECT affiliation).
+# Risk adds INDIRECT, historical and cross-lot links and does not duplicate the portal.
+NEED = {
+    "uzex": ("minimal", "IP, ERI, metama'lumot — yashirin bog'lanishning eng arzon dalili (2-ilova №21, 22, 24)"),
+    "icppa": ("minimal", "allaqachon ochiq; bozor ta'rifi va texnik topshiriq"),
+    "registry": ("minimal", "faqat manzil, sana va O'ZGARISHLAR TARIXI (ta'sischilar almashuvi) — to'g'ridan-to'g'ri ulushni portal tekshiradi"),
+    "tax": ("minimal", "faqat e-faktura grafi va telefon (yutqazganga subpudrat, №20, 23); soliq qarzi har tenderda allaqachon tekshiriladi"),
+    "committee": ("minimal", "real labellar — aniqlikni o'lchash va qayta o'qitish"),
+    "fhdy": ("portal", "qarindoshlikni VM-653 bo'yicha portal o'zi tekshiradi; Risk uchun shart emas, maxfiylik narxi eng yuqori"),
+    "labor": ("keyinroq", "foydali, lekin birinchi navbatda emas"),
+    "customs": ("keyinroq", "import narxi bilan solishtirish — keyingi bosqich"),
+    "banks": ("keyinroq", "bank siri — alohida qonuniy asos"),
+    "depository": ("allaqachon", "to'g'ridan-to'g'ri egalik — portal tekshiradi"),
+    "beneficiary": ("allaqachon", "to'g'ridan-to'g'ri egalik — portal tekshiradi"),
+    "mib": ("allaqachon", "har tenderda malaka tekshiruvida (1 065 / 1 065)"),
+    "portal_rejections": ("minimal", "affillanganlik uchun rad etilgan takliflar jurnali — bepul, sifatli label manbai"),
+    "complaints": ("kerak", "shikoyatlar kanali — signal va label manbai"),
+}
+NEED_UZ = {"minimal": "Minimal to'plam (birinchi navbat)", "kerak": "Kerak", "keyinroq": "Keyinroq",
+           "portal": "Portal tekshiradi — Risk uchun shart emas", "allaqachon": "Xaridda allaqachon tekshiriladi"}
+CATALOG += [
+    {"id": "portal_rejections", "agency": "Davlat xaridlari portali — affillanganlik uchun rad etilgan takliflar jurnali",
+     "status": "rejada", "status_note": "Hozir ochiq emas; label manbai sifatida pilotda ulanadi.",
+     "fields": ["rad etilgan taklif, lot, firma", "rad etish sababi (ulush / rahbarlik / qarindoshlik)", "sana"],
+     "frequency": "real vaqt", "method": "portal API", "indicators": ["label (y)"], "vm653": ["1-nizom"],
+     "legal": "VM-653 3-band (portal moslashtiriladi)", "icon_hint": "ban", "example_payload": None},
+    {"id": "complaints", "agency": "Shikoyatlar kanali (qo'mita / portal)", "status": "rejada",
+     "status_note": "Shikoyat matni va lot — signal va label manbai.", "fields": ["shikoyat, lot, sana, holat"],
+     "frequency": "kuniga 1 marta", "method": "API", "indicators": ["label (y)", "signal"], "vm653": ["2-nizom"],
+     "legal": "qo'mita ichki", "icon_hint": "message", "example_payload": None},
+]
+for _c in CATALOG:
+    _c["need"], _c["need_reason"] = NEED[_c["id"]]
+    _c["need_label"] = NEED_UZ[_c["need"]]
+
+
 # event templates per synthetic source: (event_type, indicator, detail template, daily mean)
 EVENTS = {
     "uzex": [("same_ip", "same_ip", "2 ta taklif bir IP manzildan yuborildi", 3.0),
@@ -167,6 +205,13 @@ def main() -> None:
            "legend": {"real": "ochiq ma'lumotdan, bugun ishlatilmoqda", "sintetik": "SINTETIK oqim — integratsiya ssenariysi, real ma'lumot emas",
                       "real+sintetik": "bir qismi real (ochiq), bir qismi sintetik", "rejada": "rejalashtirilgan, ko'rsatilmaydi"},
            "sources": CATALOG,
+           "minimal_set": [c["id"] for c in CATALOG if c["need"] == "minimal"],
+           "pitch_line": "Biz portal allaqachon tekshirayotgan narsani takrorlamaymiz — faqat yashirin, tarixiy va lotlararo "
+                         "bog'lanishlarni qo'shamiz; buning uchun 4 ta integratsiya yetarli (UZEX loglari, qo'mita ishlari va portal "
+                         "rad etish jurnali, Adliya reyestri tarixi, soliq e-faktura grafi).",
+           "qualification_fact": "6 ta talab (resurslar, huquqiy layoqat, soliq qarzi, MIB, bankrotlik, insofsizlar reyestri) "
+                                 "1 065 / 1 065 tenderda tekshiriladi, har birida 0,8–3,2% ishtirokchi o'tmaydi; affillanganlik "
+                                 "arizasi 225 tenderda (21%) talab qilingan, 4 ta rad — hammasi rasmiy (shakl yo'q).",
            "feed_summary_30d": {s: int(n) for s, n in f.groupby("source").size().items()},
            "feed_note": "integration_feed.parquet — barcha qatorlar is_synthetic=True; SF-/SL- taxalluslar, real firma/lot emas"}
     for d in (P, D):
@@ -176,8 +221,14 @@ def main() -> None:
     md = ["# Integratsiyalar katalogi (VM-653, 4-band)", "",
           "Holat: **real** — bugun ochiq ma'lumotdan ishlatilmoqda; **sintetik** — integratsiya ssenariysi uchun SINTETIK oqim "
           "(dashboardda \"SINTETIK\" belgisi bilan); **rejada** — ko'rsatilmaydi. Sintetik oqimda faqat taxalluslar (SF-/SL-).", ""]
+    md += ["## Minimal to'plam (eng ko'p foyda, eng kam maxfiylik narxi)", "", cat["pitch_line"], "",
+           "Ma'lumotdan fakt: " + cat["qualification_fact"], "",
+           "| Manba | Zarurlik | Sabab |", "|---|---|---|"]
+    md += [f"| {c['agency']} | {c['need_label']} | {c['need_reason']} |" for c in CATALOG]
+    md += [""]
     for c in CATALOG:
         md += [f"## {c['agency']}", "", f"- **Holat:** {c['status']} — {c['status_note']}",
+               f"- **Zarurlik:** {c['need_label']} — {c['need_reason']}",
                "- **Keladigan ma'lumot:** " + "; ".join(c["fields"]),
                f"- **Chastota / usul:** {c['frequency']} · {c['method']}",
                "- **Ochiladigan indikatorlar:** " + ", ".join(c["indicators"]),
