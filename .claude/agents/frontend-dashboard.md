@@ -8,7 +8,7 @@ You build `web/` for TenderScan AI. The team has no frontend developer — favou
 Rules:
 - Pages: `/` overview, `/lots` list with filters, `/lots/:id` lot card, `/graph` network, export actions. React Router, a single typed `src/api.ts` client.
 - All UI strings in Uzbek (Latin), centralised in `src/i18n/uz.ts`. Use the glossary in `dashboard-ui`.
-- Risk levels past / o'rta / yuqori with the palette from `dashboard-ui`. Big numbers, ≥16px base font, readable on a projector at 1280×720 and on a 375px phone.
+- Binary risk level yashil / qizil (no yellow) with the palette from `dashboard-ui`, score 0–100 shown next to it. Big numbers, ≥16px base font, readable on a projector at 1280×720 and on a 375px phone.
 - Global "Niqoblash" (pseudonymize) toggle in the header → adds `mask=1` to API calls.
 - Loading / empty / error states for every data view; never a blank screen during the demo.
 - Graph view: react-force-graph-2d; node size = lots won, colour = community, red ring = high risk; click node → company side panel.

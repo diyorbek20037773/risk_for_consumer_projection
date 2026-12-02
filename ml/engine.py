@@ -4,8 +4,9 @@
 
 risk = rules (interpretable red flags) + IsolationForest anomaly (unsupervised ML),
 calibrated to 0–100 and mapped to a traffic light:
-  green < 40, yellow 40–69, red >= 70   (40 ~ 85th percentile, 70 ~ 97th percentile)
-Every yellow/red lot gets up to 3 Uzbek explanation sentences (rules + SHAP).
+  binary output: red (qizil) >= 70, green (yashil) < 70   (70 ~ 97th percentile, red share ~3%)
+Lots with score >= 40 get up to 3 Uzbek explanation sentences (rules + SHAP), so the
+lot card can explain near-threshold green lots too; the UI shows only red / green.
 Output: data/processed/lot_scores.parquet
 
 The system produces RISK SIGNALS for human review, never accusations.
@@ -25,8 +26,9 @@ ROOT = Path(__file__).resolve().parents[1]
 P = ROOT / "data" / "processed"
 SEED = 42
 W_RULES, W_ANOMALY = 0.6, 0.4
-YELLOW, RED = 40, 70
-CALIB = ([0.0, 0.85, 0.97, 1.0], [0.0, YELLOW, RED, 100.0])  # percentile -> score
+RED = 70             # single decision threshold (binary output)
+EXPLAIN_FROM = 40    # internal: generate explanations from this score up
+CALIB = ([0.0, 0.85, 0.97, 1.0], [0.0, EXPLAIN_FROM, RED, 100.0])  # percentile -> score
 
 # (key, condition, weight)
 RULES = [
@@ -81,12 +83,12 @@ def score(d: pd.DataFrame) -> pd.DataFrame:
     combined = W_RULES * d.rule_raw + W_ANOMALY * d.anomaly_gated
     pct = combined.rank(pct=True, method="max")
     d["risk_score"] = np.interp(pct, *CALIB).round().astype(int)
-    d["risk_level"] = np.select([d.risk_score >= RED, d.risk_score >= YELLOW], ["qizil", "sariq"], "yashil")
+    d["risk_level"] = np.where(d.risk_score >= RED, "qizil", "yashil")
     return d, iso
 
 
 def explain(d: pd.DataFrame, iso: IsolationForest) -> pd.DataFrame:
-    flagged = d.index[d.risk_level != "yashil"]
+    flagged = d.index[d.risk_score >= EXPLAIN_FROM]
     X = d.loc[flagged, MODEL_FEATURES].to_numpy(dtype=float)
     sv = shap.TreeExplainer(iso).shap_values(X)
     # TreeExplainer explains the path-length output: negative contribution = pushes towards anomaly.
@@ -124,7 +126,7 @@ def main() -> None:
 
     print(f"scored lots: {len(d):,}  ({d.protocol_date.min():%Y-%m-%d} .. {d.protocol_date.max():%Y-%m-%d})")
     lv = d.risk_level.value_counts()
-    for k in ("qizil", "sariq", "yashil"):
+    for k in ("qizil", "yashil"):
         sub = d[d.risk_level == k]
         print(f"  {k:7s} {len(sub):7,} ({len(sub)/len(d):5.1%})  contracts {sub.contract_amount.sum()/1e9:9,.0f} mlrd so'm")
     print("rule hit rates:", {k: f"{d['r_'+k].mean():.1%}" for k, _, _ in RULES})

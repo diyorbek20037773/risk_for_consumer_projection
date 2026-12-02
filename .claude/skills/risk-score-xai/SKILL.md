@@ -17,9 +17,10 @@ Weak labels: positive = ≥ 2 strong red flags (e.g. single bidder + price_drop 
 ## Levels (UI)
 | Level | Range | Uzbek | Colour token |
 |---|---|---|---|
-| low | 0–49 | past | `risk-low` |
-| medium | 50–79 | o'rta | `risk-mid` |
-| high | 80–100 | yuqori | `risk-high` |
+| green | 0–69 | yashil (past xavf) | `risk-low` |
+| red | 70–100 | qizil (tekshiruvga tavsiya etiladi) | `risk-high` |
+
+Binary output decided by the team on 2026-12-02 (no yellow). Threshold 70 ≈ 97th percentile (red ≈ 2–5% of lots). Lots scoring ≥ 40 still get explanations for the lot card. Current implementation: `ml/engine.py` (rules 0.6 + anomaly 0.4 — model choice under review, see docs/model_plan.md).
 
 ## Explanations
 For each lot: SHAP values (TreeExplainer on LightGBM) + active rule flags → rank by contribution → top 3 → template.

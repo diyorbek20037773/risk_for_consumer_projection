@@ -7,7 +7,7 @@ description: Design rules for the TenderScan AI dashboard — neutral background
 ## Visual system
 - Neutral background (`#F7F8FA` light / `#0F1115` dark), surfaces white / `#171A21`, 1px borders `#E3E6EB` / `#2A2F3A`. No gradients, no glassmorphism.
 - One accent colour: `#1F5FD1` (links, primary buttons, selected states).
-- Risk colours (only for risk): low `#2E9E5B`, mid `#E0A100`, high `#D64545`. Always pair colour with a text label (past / o'rta / yuqori) — colour-blind safe.
+- Risk colours (only for risk), **binary**: green `#2E9E5B` "Yashil", red `#D64545` "Qizil — tekshiruvga tavsiya etiladi". No yellow. Always pair colour with the text label — colour-blind safe. Show the 0–100 score next to the badge.
 - Font: Inter (fallback system-ui). Base 16px; KPI numbers 40–48px semibold, tabular-nums. Max 2 weights per screen.
 - Spacing on 4/8 px grid. Content max width 1280px. Must read on a projector at 1280×720 and on a 375px phone (tables become cards).
 - Numbers: thousands separator space (`1 234 567`), amounts in "mln so'm" / "mlrd so'm", percentages 0 decimals unless < 10%.
@@ -27,7 +27,7 @@ description: Design rules for the TenderScan AI dashboard — neutral background
 | Lot card | Savdo kartochkasi |
 | Company network | Kompaniyalar tarmog'i |
 | Risk score | Xavf balli |
-| Risk level low/medium/high | Xavf darajasi: past / o'rta / yuqori |
+| Risk level green/red | Xavf darajasi: yashil / qizil |
 | Recommended for review | Tekshiruvga tavsiya etiladi |
 | Why risky? | Nega shubhali? |
 | Customer | Buyurtmachi |

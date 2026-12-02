@@ -27,7 +27,9 @@ Versiya: 2026-12-02 · Holat: **taklif, jamoa tasdig'ini kutmoqda** · Manbalar:
 
 ---
 
-## 2. Svetofor: qizil / sariq / yashil
+## 2. Natija: ikki daraja — qizil / yashil
+
+**Qaror (2026-12-02, jamoa):** chiqish 3 emas, **2 daraja**: 🔴 qizil yoki 🟢 yashil. Sabab: komissiya va risk bo'limi uchun aniq "ha/yo'q" signali kerak, "sariq" esa javobgarlikni noaniq qoldiradi. Ichki 0–100 ball saqlanadi: risk bo'limi qizil ro'yxatni ball bo'yicha tartiblaydi, lot kartochkasi esa chegaraga yaqin yashil lotlar uchun ham sababni ko'rsatadi.
 
 Ball 0–100. Ikki xil qoida birga ishlaydi:
 - **Umumiy ball:** barcha signallarning og'irlikli yig'indisi (model).
@@ -35,8 +37,7 @@ Ball 0–100. Ikki xil qoida birga ishlaydi:
 
 | Daraja | Shart | Kimga | Tavsiya etilgan harakat | Muddat |
 |---|---|---|---|---|
-| 🟢 **Yashil** | ball < 40 va qattiq signal yo'q | Komissiya (hisobotda) | Odatdagi tartibda davom etish | — |
-| 🟡 **Sariq** | ball 40–69 | Komissiya + risk bo'limiga haftalik dayjest | Komissiya qarorini yozma asoslaydi; kerak bo'lsa qo'shimcha hujjat so'raladi | Qaror vaqtida |
+| 🟢 **Yashil** | ball < 70 va qattiq signal yo'q | Komissiya (hisobotda) | Odatdagi tartibda davom etish | — |
 | 🔴 **Qizil** | ball ≥ 70 **yoki** kamida bitta qattiq signal | **Risk bo'limiga darhol alert** + komissiyaga ogohlantirish | Shartnoma imzolanishidan oldin qo'shimcha tekshiruv tavsiya etiladi | Masalan, 5 ish kuni (kelishiladi) |
 
 **Qattiq signallar:**
@@ -46,7 +47,7 @@ Ball 0–100. Ikki xil qoida birga ishlaydi:
 - `relatives_link` — ishtirokchilar rahbarlari qarindosh;
 - `commission_supplier_link` — komissiya a'zosi va yetkazib beruvchi o'rtasida bog'lanish.
 
-**Chegaralar kalibrlanadi:** 40 va 70 boshlang'ich qiymatlar. Real ma'lumotda qizil zona taxminan lotlarning 2–5% ini tashkil qiladigan qilib sozlanadi, toki risk bo'limi uddalay olsin. Yakuniy qiymatlar EDA'dan keyin `docs/benchmark.md` ga yoziladi.
+**Chegara kalibrlanadi:** 70 boshlang'ich qiymat. Real ma'lumotda qizil zona taxminan lotlarning 2–5% ini tashkil qiladigan qilib sozlanadi, toki risk bo'limi uddalay olsin (Prozorro saboqi). Engine v1 da qizil = 3,2%. Yakuniy chegara benchmark natijasi (aniqlik/qamrov) bo'yicha `docs/benchmark.md` ga yoziladi.
 
 ---
 
@@ -66,7 +67,7 @@ G'olib qonun va tender hujjatlarida belgilangan baholash mezonlari (narx + texni
 | 1-o'rindagi ishtirokchi 🟢, lot 🟢 | "Baholash natijasini tasdiqlash mumkin. Sezilarli xavf signali yo'q." |
 | 1-o'rindagi 🔴 (boshqa ishtirokchi bilan bog'langan), keyingi o'rinda 🟢 ishtirokchi bor | "1-o'rindagi ishtirokchi bo'yicha shartnomadan oldin qo'shimcha tekshiruv tavsiya etiladi. Eng past riskli muqobil: 2-o'rindagi ishtirokchi (narx farqi +X%)." Zaxira g'olib mexanizmi qo'llanilishi huquqshunoslar bilan aniqlanadi |
 | Lotdagi **barcha** ishtirokchilar o'zaro bog'langan | "Haqiqiy raqobat bo'lmagan bo'lishi mumkin. Savdoni risk bo'limiga yuborish yoki qayta e'lon qilish tavsiya etiladi." |
-| 🟡 signallar bor, qattiq signal yo'q | "Qarorni yozma asoslash va [signal] bo'yicha qo'shimcha hujjat so'rash tavsiya etiladi." |
+| 🟢, lekin ball chegaraga yaqin va signallar bor | Daraja yashil qoladi; xulosada faqat "e'tibor uchun" sifatida sabablar ko'rsatiladi (harakat talab qilinmaydi) |
 
 ### Xulosa shabloni (namuna, to'qima ma'lumot bilan)
 

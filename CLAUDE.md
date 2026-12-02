@@ -55,7 +55,7 @@ Track: AI for Competition → **AI-10 "Detecting collusion in tenders"**.
    - Bid rotation; market sharing by region.
    - Cover bidding (if losing prices available): OECD screens — CV, relative distance (RD), skewness, kurtosis.
    - Name/requisite similarity (company names, address/phone if available).
-3. **Model:** no labels → (a) rule scores + (b) IsolationForest anomaly + (c) LightGBM on weak labels (clear red flags). Final **0–100 risk score**.
+3. **Model:** no labels → plan in `docs/model_plan.md`: weak supervision (labeling functions from the collusion typology) + LightGBM, compared against rules-only and IsolationForest baselines on a synthetic-injection benchmark. Final **0–100 risk score** → **binary decision: qizil (≥ 70) / yashil** (team decision 2026-12-02, no yellow). v1 baseline: `ml/engine.py`.
 4. **XAI:** per lot, top-3 signals with SHAP/rule explanation, one Uzbek sentence each.
 5. **Benchmark:** inject synthetic cartel scenarios into real data → precision@k / recall; check patterns similar to publicly reported committee cases. Write to `docs/benchmark.md`.
 6. **Dashboard pages:** (1) overview — risky lots count, amount, region chart; (2) risky lots list with filters; (3) lot card — score + explanation; (4) company network graph; (5) "Send case to committee" — PDF/CSV export.
@@ -87,7 +87,12 @@ python -m venv .venv && source .venv/Scripts/activate   # Windows Git Bash
 pip install -r requirements.txt
 python -m scraper.etender --since 2025-12-01            # resumable, cached
 python -m scraper.xarid --since 2025-12-01
+python -m scraper.etender_protocols select              # choose ~3k target lots
+python -m scraper.etender_protocols fetch               # protocol PDFs, 4-5 s/req, latency guard
+python -m pipeline.protocols --jobs 4                   # PDFs -> protocol_bids/commission/lots parquet
 python -m pipeline.build                                # raw -> data/processed
+python -m ml.engine                                     # risk engine v1 -> lot_scores.parquet
+python scripts/export_tables.py                         # Excel/CSV for manual EDA (data/export, gitignored)
 python -m ml.train                                      # signals + model + scores
 python -m ml.benchmark                                  # -> docs/benchmark.md
 uvicorn api.main:app --reload --port 8000
@@ -100,7 +105,10 @@ pytest -q
 ## Working rules
 - After every significant change, verify it actually runs.
 - **Never break the demo golden path.** Run `/demo-check` before risky merges.
-- Commit to git every 2–3 hours (small, descriptive commits).
+- Commit to git every 2–3 hours (small, descriptive commits) and **push after every commit**. `origin` has two push URLs, so a plain `git push` updates both repos:
+  - https://github.com/diyorbek20037773/risk_for_consumer_projection
+  - https://github.com/bojxonainstitu/risk_for_consumer_protection
+  Before pushing, make sure no personal data (officials' names, YTT names, PINFL) or raw data is in the diff — the repos may be public.
 - Secrets only in `.env` (gitignored); never read or commit `.env`.
 - Time is scarce: simple and working beats clever.
 - If a decision may cost >1h, or data differs from expectations → stop and give the user options.
