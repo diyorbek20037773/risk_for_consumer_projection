@@ -52,6 +52,38 @@ Headers: `Origin`/`Referer` = site origin, our User-Agent. No auth needed.
 | **Main protocol PDF** | `POST /api/Protocol/DownloadPDF/` body `{"keyword": base64(RSA_PKCS1v15(str(trade_id))), "lang": 2}` | Public RSA key is in the site bundle (see scraper). PDF contains: commission members, qualification checks per bidder (tax debt, bankruptcy, unscrupulous registry, MIB court debts) with reasons, **technical scores per bidder per criterion**, **every bidder's price (with/without VAT)**, price scores, final scores, **bid submission timestamps**, winner + reserve winner with STIR, commission votes |
 | `GET /api/common/GetProposalUsers/{id}` | alternative-energy lots only — not useful |
 
+### etender main protocol PDF ("Asosiy bayonnoma") — `scraper/etender_protocols.py` + `pipeline/protocols.py`
+Cache `data/raw/etender/protocols/<trade_id>.pdf`; targets `_targets.csv`; non-PDF answers `_skipped.csv`; run stats `_state.json`.
+Politeness for this endpoint: 1 request at a time, 4–5 s pause, guard (median of last 10 > 5 s or 3 consecutive timeout/5xx → 10 min pause, retry once, then stop; 403 → stop).
+Parsed with pdfplumber (numbers: space thousands, comma decimals; "00,00" = 0). Verified on 31 PDFs (2026-12-02): start_amount, winner total = deals contract_amount, bidder count = deals n_participants in 31/31.
+
+| PDF label (Uzbek) | Column | Table | Notes |
+|---|---|---|---|
+| Sana | protocol_datetime | protocol_lots | header line, dd.mm.yyyy hh:mm |
+| Takliflarni baholash usuli | eval_method | protocol_lots | seen: "Ball usuli" (score-based), "Eng past narx usuli" (lowest price; tech column shows "O'tgan" = passed → tech_score NaN) |
+| Min. ball | min_score | protocol_lots | min technical score; free value set by customer (seen 560 once) |
+| Boshlang'ich narx (price section) | start_amount, currency | protocol_lots | lot total; per-product tables summed as fallback |
+| Tovar (ish, xizmat) nomi tables | n_products | protocol_lots | multi-product lots have up to ~60 product tables |
+| g'olibni aniqladi: NAME / ID | winner_name, winner_stir | protocol_lots | ID = 9-digit STIR, or foreign code (e.g. 18-char Chinese USCC); YTT individuals are published WITHOUT ID → NULL |
+| zahira g'olibi: NAME ( ID ) | reserve_name, reserve_stir | protocol_lots | reserve (runner-up) winner; YTT → empty "( )" |
+| Komissiya raisi / a'zosi / mas'ul kotibi / Kuzatuvchi | role | protocol_commission | chair / member / secretary / observer. Secretary and observer do not vote |
+| F.I.Sh. | full_name | protocol_commission | personal data — pseudonymise in demo |
+| (2nd column, no header) | position | protocol_commission | job title |
+| (3rd column, no header) | workplace | protocol_commission | inferred: organisation name of the member (unlabelled in PDF) |
+| Berilgan ovoz / Ovoz berilgan sana / Izohlar | vote, vote_date, vote_comment | protocol_commission | seen only "Rozi" (agree) so far |
+| Baholash natijasi (Muvofiq/Nomuvofiq) + Sabab | qualified, disqualify_reason | protocol_bids | per qualification requirement №N; reasons grouped "№1, №2: text" |
+| Bitim summasi: Narx QQS siz / QQS / Jami | price_no_vat, vat, price_total | protocol_bids | in lot currency (converted for foreign bids); price score uses price WITHOUT VAT |
+| Taklif etilgan narx (per product) | bid_currency, bid_no_vat_orig, bid_vat_orig | protocol_bids | original bid currency (USD seen); orig sums kept only when verifiable |
+| Qo'llanilgan preferensiya | preference | protocol_bids | applied preference (always 0 so far); NaN when table not extractable |
+| Malaka qismi natijasi | qualification_result | protocol_bids | Muvofiq / empty for failed rows |
+| Texnik qism uchun umumiy ball | tech_score | protocol_bids | weighted technical score |
+| Narx qismi uchun umumiy ball | price_score | protocol_bids | |
+| Mahalliy ishlab chiqaruvchilar uchun qo'shimcha ball | local_bonus | protocol_bids | |
+| Yakuniy ball | final_score | protocol_bids | rank = order by final_score among qualified (1 = best) |
+| Taklif yuborilgan sana | submitted_at | protocol_bids | bid submission timestamp (minute precision) |
+| "O'ta olmagan" in final table | qualified = False | protocol_bids | failed rows are column-shifted in the PDF → scores NULL |
+| Maks. bal / Ishtirokchi qiymati / Ishtirokchi bali / Baholash turi / Izoh | max_score, value, score, eval_type, comment | protocol_tech_scores | per criterion №N (raw, unweighted); "Доп.критерии" column always empty so far → not stored |
+
 ### xarid.icppa.uz (national procurement information portal — aggregates xarid.uzex.uz, xt-xarid.uz, new.cooperation.uz, tender.mc.uz, ebirja.uz)
 | Purpose | Call | Notes |
 |---|---|---|
