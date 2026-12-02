@@ -26,6 +26,7 @@ const NAV: Record<Role, NavItem[]> = {
     { key: "overview", to: "/", end: true, roles: COMMITTEE },
     { key: "lots", to: "/lots", roles: COMMITTEE },
     { key: "tarmoq", to: "/tarmoq", roles: COMMITTEE },
+    { key: "tahlil", to: "/tahlil", roles: COMMITTEE },
     { key: "komissiya", to: "/komissiya", roles: ALL },
     { key: "about", to: "/haqida", roles: ALL },
   ],
@@ -34,6 +35,7 @@ const NAV: Record<Role, NavItem[]> = {
     { key: "nazorat", to: "/nazorat", roles: COMMITTEE },
     { key: "lots", to: "/lots", roles: COMMITTEE },
     { key: "tarmoq", to: "/tarmoq", roles: COMMITTEE },
+    { key: "tahlil", to: "/tahlil", roles: COMMITTEE },
     { key: "komissiya", to: "/komissiya", roles: ALL },
     { key: "about", to: "/haqida", roles: ALL },
   ],
@@ -250,7 +252,7 @@ function crumbs(pathname: string): { label: string; to?: string }[] {
     companies: { label: uz.nav.company, to: "" },
     komissiya: { label: uz.nav.komissiya, to: "/komissiya" },
     haqida: { label: uz.nav.about, to: "/haqida" },
-    tahlil: { label: (uz.nav as unknown as Record<string, string>).tahlil ?? "tahlil", to: "/tahlil" },
+    tahlil: { label: uz.nav.tahlil, to: "/tahlil" },
     xarita: { label: uz.nav.xarita, to: "/xarita" },
   };
   const first = map[seg[0]];

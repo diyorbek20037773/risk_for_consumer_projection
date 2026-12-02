@@ -4,13 +4,44 @@ description: Design rules for the Risk dashboard — neutral background, single 
 ---
 # Dashboard UI rules
 
-## Visual system
-- Neutral background (`#F7F8FA` light / `#0F1115` dark), surfaces white / `#171A21`, 1px borders `#E3E6EB` / `#2A2F3A`. No gradients, no glassmorphism.
-- One accent colour: `#1F5FD1` (links, primary buttons, selected states).
-- Risk colours (only for risk), **binary**: green `#2E9E5B` "Yashil", red `#D64545` "Qizil — tekshiruvga tavsiya etiladi". No yellow. Always pair colour with the text label — colour-blind safe. Show the 0–100 score next to the badge.
-- Font: Inter (fallback system-ui). Base 16px; KPI numbers 40–48px semibold, tabular-nums. Max 2 weights per screen.
-- Spacing on 4/8 px grid. Content max width 1280px. Must read on a projector at 1280×720 and on a 375px phone (tables become cards).
-- Numbers: thousands separator space (`1 234 567`), amounts in "mln so'm" / "mlrd so'm", percentages 0 decimals unless < 10%.
+## Visual system (government-portal visual language; tokens in `web/src/index.css`)
+Adopt the clean, airy, bordered-card look of the public services portal, but **never** its state emblem, logo, name or
+slogan: the product is "Risk" and must not look like it *is* a government portal.
+
+| Token | Light (default) | Dark |
+|---|---|---|
+| background `--color-canvas` | `#F3F4F6` (alt section `#E6EBF2`) | `#0F172A` |
+| surface / cards `--color-surface` | `#FFFFFF` | `#1E293B` |
+| border `--color-line` / strong | `#E5E7EB` / `#B6BDCC` | `#334155` / `#52627A` |
+| text `--color-ink` / body / muted | `#2D2D2D` / `#404040` / `#5A5A5A` | `#F1F5F9` / `#E2E8F0` / `#94A3B8` |
+| primary `--color-accent(-solid)` | `#0068E0` (hover `#005BC4`, tint `#0068E01A`) | links `#60A5FA`, solid buttons `#2563EB` (white text passes AA) |
+| gold highlight `--color-gold` | `#EBB134` — one key metric only, as an accent bar, never as text | same |
+| risk qizil (text / fill / chip bg) | `#B91C1C` / `#EF4444` / `#FEF2F2` | `#FCA5A5` / `#F87171` / 12% tint |
+| risk yashil (text / fill / chip bg) | `#007A38` / `#009846` / `#E8F7EE` | `#6EE7B7` / `#34D399` / 12% tint |
+
+- Theme: light by default, dark when the OS prefers dark; the header toggle remembers the choice (`localStorage`, try/catch).
+  Components use tokens only (no hex in components); Recharts and the force graph read resolved colours from `useTheme()`.
+- Risk colours are **binary** and only for risk: qizil "Tekshiruvga tavsiya etiladi" / yashil. No yellow. Always pair colour
+  with the text label and show the 0–100 score next to the badge. Network cluster palettes avoid both risk colours.
+- The commission view never shows the overall score/badge (it includes customer–supplier rules); its supplier–supplier
+  indicator uses accent tones, not red/green.
+- Type: Montserrat 600–800 for headings and figures (`.page-title`, `.figure`), Inter 400–600 for body/UI; base 16px,
+  page titles 28–32px/700, card titles 16–18px/600, `tabular-nums` for figures.
+- Shape: cards 14px radius (`rounded-lg`), inputs/buttons 10px (`rounded-md`), chips/badges pill. Borders first; soft shadow
+  only on hover (`0 4px 16px rgba(15,23,42,.06)`). Focus ring: 2px primary outline + `0 0 0 4px` 35% primary halo.
+- Layout: white header bar with a thin bottom border, nav row with a primary-blue underline on the active item, breadcrumb
+  row under the header, role badge + language switcher + theme toggle + "Niqoblash" top-right. Overview opens with
+  portal-style section cards (icon, title, one-line description, live count).
+- Spacing on a 4/8px grid, content max width 1280px on `main` only. Must read on a projector at 1280×720 and on a 375px
+  phone with no horizontal scroll (tables become cards); tap targets ≥ 44px.
+- Numbers: thousands separator space (`1 234 567`), one decimal separator everywhere (comma), amounts in mln/mlrd with
+  the language's unit (so'm / сум / UZS), percentages 0 decimals unless < 10%.
+
+## Languages
+Exactly three, switcher in the header: **O'zbekcha (lotin)**, **Русский**, **English**. Uzbek and Russian must be complete
+and proofread (World Bank ToR requires uz + ru); English complete. All UI strings live in `web/src/i18n/{uz,ru,en}.ts`
+(ru/en are typed against uz, so a missing key fails the build); server texts (explanations, recommendations, PDF labels)
+in `api/i18n.py`, selected by `?lang=`.
 
 ## Pages
 1. **Umumiy ko'rinish** (`/`): 4 KPI tiles (tahlil qilingan savdolar, yuqori xavfli savdolar, xavf ostidagi summa, tarmoq guruhlari) → risk distribution bar chart → by region/customer-type bar chart → top-10 risky lots table.

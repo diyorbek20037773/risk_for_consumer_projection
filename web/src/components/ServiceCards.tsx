@@ -68,6 +68,7 @@ export default function ServiceCards({ redLots }: { redLots: number }) {
   const q = useApi((s) => api.queue({ window: 14, limit: 1, offset: 0 }, mask, s), `sc-q-${mask}`);
   const n = useApi((s) => api.network({ limit_nodes: 10 }, mask, s), `sc-n-${mask}`);
   const k = useApi((s) => api.komCustomers(mask, s), `sc-k-${mask}`);
+  const e = useApi((s) => api.eda(true, s), "sc-eda");
   return (
     <section aria-label={uz.overview.sections}>
       <h2 className="mb-3 text-lg font-semibold">{uz.overview.sections}</h2>
@@ -75,6 +76,7 @@ export default function ServiceCards({ redLots }: { redLots: number }) {
         <Card k="nazorat" to="/nazorat" count={q.data ? q.data.kpis.red : null} unit={uz.services.nazorat.unit} />
         <Card k="lots" to="/lots" count={redLots} unit={uz.services.lots.unit} />
         <Card k="tarmoq" to="/tarmoq" count={n.data ? n.data.metrics.total_nodes ?? n.data.metrics.nodes : null} unit={uz.services.tarmoq.unit} />
+        <Card k="tahlil" to="/tahlil" count={e.data ? e.data.volumes.protocols : null} unit={uz.services.tahlil.unit} />
         <Card k="komissiya" to="/komissiya" count={k.data ? k.data.customers.length : null} unit={uz.services.komissiya.unit} />
         <Card k="about" to="/haqida" />
       </div>
