@@ -9,6 +9,9 @@ Output: data/processed/
   protocol_commission.parquet   one row per commission member per lot (+ vote)
   protocol_lots.parquet         one row per lot (eval method, winner/reserve, parse status)
   protocol_tech_scores.parquet  one row per bidder per technical criterion
+  protocol_qualification.parquet one row per (lot, qualification requirement №N, bidder)
+  protocol_products.parquet     one row per product line ("Xarid predmeti" tables)
+  protocol_extras_status.parquet one row per lot: parse checks/errors for the two tables above
 
 PDF layout (lang=2, Uzbek Latin; see .claude/skills/uzex-data/SKILL.md):
   page 1  header (Sana dd.mm.yyyy hh:mm), commission block (no ruling lines: role | F.I.Sh. |
@@ -313,6 +316,149 @@ def parse_commission_block(pdf) -> list[dict]:
              "workplace": join(m["workplace"])} for m in members]
 
 
+# ------------------------------------------------------------ qualification requirements
+# Requirement headings in the "Dastlabki malaka tanlovi qismi bo'yicha natijalar" section read
+# "№N Talab. <text>" (with a dot; technical-criterion headings have no dot). Text is Uzbek Cyrillic
+# in all 665 cached PDFs, sometimes Russian; Latin patterns are included defensively.
+_CYR_FOLD = str.maketrans({"ҳ": "х", "қ": "к", "ў": "у", "ғ": "г", "ё": "е", "ʼ": "'", "‘": "'", "’": "'",
+                           "ʻ": "'", "`": "'"})
+def _has(t: str, *pats: str) -> bool:
+    return any(p in t for p in pats)
+
+
+def requirement_type(text) -> str:
+    """Normalised category of a qualification requirement (first match wins)."""
+    t = low(text).translate(_CYR_FOLD)
+    if _has(t, "инсофсиз ижрочи", "недобросовестн", "insofsiz ijrochi"):
+        return "unscrupulous_register"
+    if _has(t, "мажбурий ижро", "принудительного исполнения", "majburiy ijro"):
+        return "mib_court_debt"
+    # tax word AND debt word: "Имтиёзли солиқ режимидаги ..." (preferential tax regime) is not tax debt
+    if _has(t, "солик", "налог", "soliq") and _has(t, "карздор", "задолж", "qarzdor"):
+        return "tax_debt"
+    if _has(t, "банкрот", "bankrot"):
+        return "bankruptcy"
+    if _has(t, "конуний хукукка эга", "правоспособн", "qonuniy huquqqa ega"):
+        return "legal_capacity"
+    if _has(t, "лицензи", "litsenziya"):
+        return "license"
+    if _has(t, "ресурс", "resurs"):
+        return "resources"
+    return "other"
+
+
+def requirement_texts(text: str) -> dict[int, str]:
+    """{requirement_no: heading text} from the qualification section of the full page text."""
+    m = re.search(r"Dastlabki malaka tanlovi", text)
+    if not m:
+        return {}
+    sec = text[m.end():]
+    end = re.search(r"Texnik qism bo.yicha|Narx qiymati:", sec)
+    if end:
+        sec = sec[:end.start()]
+    out: dict[int, str] = {}
+    for h in re.finditer(r"№(\d+)\s*Talab\.\s*(.*?)(?=\n\s*Baholash\s+Baholash|\n\s*Ishtirokchi nomi|\n№\d+\s*Talab|\Z)",
+                         sec, re.S):
+        out.setdefault(int(h.group(1)), clean_text(h.group(2)))
+    return out
+
+
+def parse_qualification(tables: list[dict], text: str, trade_id: int) -> list[dict]:
+    texts = requirement_texts(text)
+    rows = []
+    for r, t in kind_rows(tables, "qual"):
+        if len(r) < 4:
+            continue
+        res = clean_text(r[1])
+        lr = res.lower()
+        passed = False if lr.startswith("nomuvofiq") else True if lr.startswith("muvofiq") else None
+        no = t["crit"]
+        rtext = texts.get(no) if no is not None else None
+        rows.append({"trade_id": trade_id, "requirement_no": no, "requirement_text": rtext,
+                     "requirement_type": requirement_type(rtext) if rtext else "unknown",
+                     "bidder_name": clean_name(r[0]), "result": res or None, "passed": passed,
+                     "eval_type": clean_text(r[2]) or None, "reason": clean_text(r[3]) or None})
+    return rows
+
+
+# ------------------------------------------------------------ products ("Xarid predmeti")
+# Each product is a 2-column label | value table; long lots have up to ~90 of them and a table can
+# be split across a page break (the continuation is the first table on the next page, no header).
+PRODUCT_FIELDS = [  # (label prefix on lowercase cell text, column)
+    ("tovar (ish, xizmat)ning bir birlik", "unit_price"),
+    ("tovar (ish, xizmat) nomi", "product_name"),
+    ("batafsil", "details"),
+    ("tovar soni", "quantity"),
+    ("o", "unit"),  # "O'lchov birligi" (apostrophe variants) - checked after the others
+    ("boshlang", "start_amount"),
+    ("valyuta", "currency"),
+]
+_CODE_RE = re.compile(r"\b\d{2}\.\d{2}\.\d{2}\.\d{2,3}-\d{3,6}\b")
+
+
+def _product_field(label: str) -> str | None:
+    if not label:
+        return None
+    for prefix, col in PRODUCT_FIELDS:
+        if col == "unit":
+            if re.match(r"o.\s*lchov", label):
+                return col
+            continue
+        if label.startswith(prefix):
+            return col
+    return None
+
+
+def _qty(s) -> float | None:
+    """Quantities below 1 are printed without the leading zero (",05"); values are rounded to 2 decimals
+    in the PDF, so quantity x unit_price can differ slightly from start_amount."""
+    s = clean_text(s)
+    return to_num("0" + s if s.startswith(",") else s)
+
+
+def parse_products(tables: list[dict], trade_id: int) -> list[dict]:
+    lines: list[dict] = []
+    last_field = None
+    for t in tables:
+        if t["kind"] != "product":
+            continue
+        rows = t["rows"] if t["cont"] else [t["header"]] + t["rows"]
+        if not t["cont"]:
+            lines.append({})
+            last_field = None
+        if not lines:
+            lines.append({})
+        for r in rows:
+            r = [c if c is not None else "" for c in r]
+            if not any(clean_text(c) for c in r):
+                continue
+            field = _product_field(low(r[0]))
+            val = r[1] if len(r) > 1 else ""
+            cur = lines[-1]
+            if field is None:  # wrapped label tail ("ʼlumot") or empty label -> continues previous field
+                field = last_field
+                if field is None:
+                    continue
+                if clean_text(val):
+                    cur[field] = (cur.get(field, "") + "\n" + val) if cur.get(field) else val
+                continue
+            if field in cur and clean_text(cur[field]) and field == "product_name":
+                lines.append({})  # defensive: a new product without its own table
+                cur = lines[-1]
+            cur[field] = (cur.get(field, "") + "\n" + val) if cur.get(field) else val
+            last_field = field
+    out = []
+    for i, ln in enumerate([ln for ln in lines if ln], 1):
+        name, det = clean_text(ln.get("product_name")) or None, clean_text(ln.get("details")) or None
+        code = _CODE_RE.search(f"{name or ''} {det or ''}")
+        out.append({"trade_id": trade_id, "line_no": i, "product_name": name, "details": det,
+                    "product_code": code.group(0) if code else None,
+                    "quantity": _qty(ln.get("quantity")), "unit": clean_text(ln.get("unit")) or None,
+                    "unit_price": to_num(ln.get("unit_price")), "start_amount": to_num(ln.get("start_amount")),
+                    "currency": clean_text(ln.get("currency")) or None})
+    return out
+
+
 # ------------------------------------------------------------ main parser
 def parse_pdf(path: Path) -> dict:
     trade_id = int(path.stem)
@@ -544,6 +690,26 @@ def parse_pdf(path: Path) -> dict:
         if hit:
             row["bidder_name"] = hit
 
+    # ---- qualification results per requirement and product lines (new tables; failures here are
+    # recorded in `extras` and never change the existing outputs)
+    extras = {"trade_id": trade_id, "qual_error": None, "products_error": None}
+    qual: list[dict] = []
+    try:
+        qual = parse_qualification(tables, text, trade_id)
+        for row in qual:  # same bidder name as protocol_bids (joinable on trade_id + bidder_name)
+            qk = name_key(row["bidder_name"])
+            hit = next((n for k, n in bid_names if same(k, qk)), None)
+            if hit:
+                row["bidder_name"] = hit
+    except Exception as e:  # noqa: BLE001
+        extras["qual_error"] = f"{type(e).__name__}: {e}"
+    products: list[dict] = []
+    try:
+        products = parse_products(tables, trade_id)
+    except Exception as e:  # noqa: BLE001
+        extras["products_error"] = f"{type(e).__name__}: {e}"
+    extras.update(_extras_checks(qual, products, lot, len(bids)))
+
     # ---- status
     lot["n_bidders_parsed"] = len(bids)
     lot["n_commission_parsed"] = len(com_rows)
@@ -565,7 +731,51 @@ def parse_pdf(path: Path) -> dict:
     lot["parse_ok"] = not problems
     for b in bids:
         b.pop("bidder_key", None)
-    return {"lot": lot, "bids": bids, "commission": com_rows, "tech": tech}
+    return {"lot": lot, "bids": bids, "commission": com_rows, "tech": tech, "qual": qual, "products": products,
+            "extras": extras}
+
+
+def _extras_checks(qual: list[dict], products: list[dict], lot: dict, n_bids: int) -> dict:
+    """Consistency checks for the new tables -> protocol_extras_status row."""
+    n_req = len({q["requirement_no"] for q in qual})
+    n_qb = len({name_key(q["bidder_name"]) for q in qual})
+    qual_problems, qual_warn = [], []
+    if not qual:
+        qual_problems.append("no qualification rows")
+    else:
+        if any(q["requirement_no"] is None for q in qual):
+            qual_problems.append("requirement_no missing")
+        if any(q["requirement_text"] is None for q in qual):
+            qual_problems.append("requirement_text missing")
+        if any(q["passed"] is None for q in qual):
+            qual_problems.append("result not Muvofiq/Nomuvofiq")
+        # warnings only: some PDFs genuinely list fewer bidders under a requirement, and
+        # protocol_bids may contain split/duplicate bidder rows
+        if len(qual) != n_req * n_qb:
+            qual_warn.append(f"warn: rows {len(qual)} != requirements {n_req} x qual bidders {n_qb}")
+        if n_bids and n_qb != n_bids:
+            qual_warn.append(f"warn: qual bidders {n_qb} != protocol_bids rows {n_bids}")
+    s = [p["start_amount"] for p in products]
+    psum = sum(x for x in s if x is not None) if products else None
+    ref = lot.get("start_amount")
+    match = None
+    if psum is not None and ref is not None and pd.notna(ref):
+        match = abs(psum - ref) <= max(1.0, 1e-6 * abs(ref))
+    prod_problems = []
+    if not products:
+        prod_problems.append("no product lines")
+    else:
+        if any(x is None for x in s):
+            prod_problems.append("line start_amount missing")
+        if match is False:
+            prod_problems.append("sum != lot start_amount")
+        if any(not p["product_name"] or not p["currency"] for p in products):
+            prod_problems.append("line product_name/currency missing")
+    return {"n_requirements": n_req, "n_qual_rows": len(qual), "qual_ok": not qual_problems,
+            "qual_problems": "; ".join(qual_problems + qual_warn) or None,
+            "n_product_lines": len(products), "products_sum": psum, "lot_start_amount": ref,
+            "products_sum_match": match, "products_ok": not prod_problems,
+            "products_problems": "; ".join(prod_problems) or None}
 
 
 BID_COLS = ["trade_id", "bidder_name", "price_no_vat", "vat", "price_total", "bid_currency", "bid_no_vat_orig",
@@ -577,6 +787,13 @@ LOT_COLS = ["trade_id", "protocol_datetime", "eval_method", "min_score", "start_
             "winner_name", "winner_stir", "reserve_name", "reserve_stir", "n_bidders_parsed",
             "n_commission_parsed", "parse_ok", "parse_error"]
 TECH_COLS = ["trade_id", "criterion_no", "bidder_name", "max_score", "value", "score", "eval_type", "comment"]
+QUAL_COLS = ["trade_id", "requirement_no", "requirement_text", "requirement_type", "bidder_name", "result",
+             "passed", "eval_type", "reason"]
+PRODUCT_COLS = ["trade_id", "line_no", "product_name", "details", "product_code", "quantity", "unit",
+                "unit_price", "start_amount", "currency"]
+EXTRAS_COLS = ["trade_id", "qual_ok", "n_requirements", "n_qual_rows", "qual_problems", "qual_error",
+               "products_ok", "n_product_lines", "products_sum", "lot_start_amount", "products_sum_match",
+               "products_problems", "products_error"]
 
 
 def _safe_parse(f: Path) -> dict:
@@ -584,16 +801,18 @@ def _safe_parse(f: Path) -> dict:
         return parse_pdf(f)
     except Exception as e:  # noqa: BLE001 - one bad PDF must not kill the run
         tid = int(f.stem) if f.stem.isdigit() else None
-        return {"lot": {"trade_id": tid, "parse_ok": False,
-                        "parse_error": f"{type(e).__name__}: {e} | {traceback.format_exc(limit=2)[-300:]}"},
-                "bids": [], "commission": [], "tech": []}
+        err = f"{type(e).__name__}: {e} | {traceback.format_exc(limit=2)[-300:]}"
+        return {"lot": {"trade_id": tid, "parse_ok": False, "parse_error": err},
+                "bids": [], "commission": [], "tech": [], "qual": [], "products": [],
+                "extras": {"trade_id": tid, "qual_ok": False, "products_ok": False, "qual_error": err,
+                           "products_error": err}}
 
 
 def run(limit: int | None = None, jobs: int = 1) -> dict[str, pd.DataFrame]:
     files = sorted(PDF_DIR.glob("*.pdf"), key=lambda p: p.stem)
     if limit:
         files = files[:limit]
-    lots, bids, com, tech = [], [], [], []
+    lots, bids, com, tech, qual, prods, extras = [], [], [], [], [], [], []
     if jobs > 1:  # local CPU only (no network)
         from concurrent.futures import ProcessPoolExecutor
         with ProcessPoolExecutor(max_workers=jobs) as ex:
@@ -605,6 +824,9 @@ def run(limit: int | None = None, jobs: int = 1) -> dict[str, pd.DataFrame]:
         bids += res["bids"]
         com += res["commission"]
         tech += res["tech"]
+        qual += res.get("qual", [])
+        prods += res.get("products", [])
+        extras.append(res.get("extras", {"trade_id": res["lot"].get("trade_id")}))
         if i % 200 == 0:
             print(f"parsed {i}/{len(files)}")
     dfs = {
@@ -612,7 +834,18 @@ def run(limit: int | None = None, jobs: int = 1) -> dict[str, pd.DataFrame]:
         "protocol_bids": pd.DataFrame(bids).reindex(columns=BID_COLS),
         "protocol_commission": pd.DataFrame(com).reindex(columns=COM_COLS),
         "protocol_tech_scores": pd.DataFrame(tech).reindex(columns=TECH_COLS),
+        "protocol_qualification": pd.DataFrame(qual).reindex(columns=QUAL_COLS),
+        "protocol_products": pd.DataFrame(prods).reindex(columns=PRODUCT_COLS),
+        "protocol_extras_status": pd.DataFrame(extras).reindex(columns=EXTRAS_COLS),
     }
+    q = dfs["protocol_qualification"]
+    q["requirement_no"] = q["requirement_no"].astype("Int64")
+    q["passed"] = q["passed"].astype("boolean")
+    dfs["protocol_products"]["line_no"] = dfs["protocol_products"]["line_no"].astype("Int64")
+    for c in ["qual_ok", "products_ok", "products_sum_match"]:
+        dfs["protocol_extras_status"][c] = dfs["protocol_extras_status"][c].astype("boolean")
+    for c in ["n_requirements", "n_qual_rows", "n_product_lines"]:
+        dfs["protocol_extras_status"][c] = dfs["protocol_extras_status"][c].astype("Int64")
     b = dfs["protocol_bids"]
     for c in ["qualified", "is_winner", "is_reserve"]:
         b[c] = b[c].astype("boolean")
@@ -639,6 +872,12 @@ def main() -> None:
     bad = lots[~lots["parse_ok"].fillna(False)]
     for _, r in bad.head(20).iterrows():
         print(f"  {r.trade_id}: {r.parse_error}")
+    ex = dfs["protocol_extras_status"]
+    n = max(len(ex), 1)
+    for col, label in [("qual_ok", "qualification"), ("products_ok", "products"),
+                       ("products_sum_match", "product sum == lot start_amount")]:
+        k = int(ex[col].fillna(False).sum())
+        print(f"{label}: {k}/{len(ex)} ({k / n:.1%})")
 
 
 if __name__ == "__main__":

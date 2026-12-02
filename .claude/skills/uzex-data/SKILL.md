@@ -83,6 +83,20 @@ Parsed with pdfplumber (numbers: space thousands, comma decimals; "00,00" = 0). 
 | Taklif yuborilgan sana | submitted_at | protocol_bids | bid submission timestamp (minute precision) |
 | "O'ta olmagan" in final table | qualified = False | protocol_bids | failed rows are column-shifted in the PDF → scores NULL |
 | Maks. bal / Ishtirokchi qiymati / Ishtirokchi bali / Baholash turi / Izoh | max_score, value, score, eval_type, comment | protocol_tech_scores | per criterion №N (raw, unweighted); "Доп.критерии" column always empty so far → not stored |
+| "Dastlabki malaka tanlovi qismi bo'yicha natijalar" → "№N Talab. <text>" | requirement_no, requirement_text | protocol_qualification | one row per (trade_id, requirement_no, bidder). Heading has a dot after "Talab" (technical criteria have none). Text Uzbek Cyrillic (some Russian) |
+| (derived from requirement text) | requirement_type | protocol_qualification | resources / legal_capacity / tax_debt / bankruptcy / unscrupulous_register / mib_court_debt / license / other. The 6 statutory checks appear in all 665 PDFs; no heading mentioned a licence (license = 0); 896 extra customer-defined blocks → other (anti-corruption declaration, conflict of interest/affiliation, founding documents, past contract obligations, financial statements, reputation, preferential tax regime disclosure, bid security, certificates, foreign sanctions) |
+| Ishtirokchi nomi | bidder_name | protocol_qualification | mapped to the protocol_bids name (joins 100% on trade_id + bidder_name) |
+| Baholash natijasi | result, passed | protocol_qualification | only "Muvofiq" (passed) / "Nomuvofiq" (failed) seen |
+| Baholash turi | eval_type | protocol_qualification | only "Ekspert" seen |
+| Sabab | reason | protocol_qualification | free text by the commission; only filled for Nomuvofiq. Most reasons are about missing/outdated documents, not a confirmed debt |
+| Xarid predmeti: Tovar (ish, xizmat) nomi | product_name, line_no | protocol_products | one 2-column label/value table per product line; split tables continue on the next page (no header) |
+| Batafsil maʼlumot | details | protocol_products | free text by the customer |
+| (code inside text) | product_code | protocol_products | the PDF has NO classifier column; a classifier-like code (`dd.dd.dd.ddd-ddddd`) was typed into the details text in 1/665 PDFs. Real product codes: GetTrade budget_products |
+| Tovar soni | quantity | protocol_products | rounded to 2 decimals in the PDF; values < 1 printed as ",05" |
+| O'lchov birligi | unit | protocol_products | Russian unit abbreviations (шт, т, усл. ед, маш/час …) |
+| Tovar (ish, xizmat)ning bir birlik narxi | unit_price | protocol_products | |
+| Boshlang'ich narx / Valyuta | start_amount, currency | protocol_products | per line; Σ lines = protocol_lots.start_amount in 665/665 |
+| (parse checks) | qual_ok, products_ok, products_sum_match, *_problems, *_error | protocol_extras_status | per-lot status of the two tables above; `warn:` problems do not fail the check |
 
 ### xarid.icppa.uz (national procurement information portal — aggregates xarid.uzex.uz, xt-xarid.uz, new.cooperation.uz, tender.mc.uz, ebirja.uz)
 | Purpose | Call | Notes |

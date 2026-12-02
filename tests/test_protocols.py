@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from pipeline.protocols import clean_name, parse_pdf, to_num
+from pipeline.protocols import _qty, clean_name, parse_pdf, requirement_type, to_num
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "data" / "raw" / "etender" / "_samples" / "protocol_525012.pdf"
@@ -107,3 +107,70 @@ def test_tech_scores(parsed):
     assert len(tech) == 15
     k = tech[tech.bidder_name.str.contains("KOMMUNALTA")]
     assert k.score.sum() == pytest.approx(85)  # 5 + 20 + 20 + 20 + 20 (raw, before weighting)
+
+
+def test_requirement_type():
+    assert requirement_type("Шартнома тузиш учун қонуний ҳуқуққа эгалик.") == "legal_capacity"
+    assert requirement_type("Солиқлар ва йиғимларни тўлаш бўйича муддати ўтган қарздорликнинг мавжуд эмаслиги.")         == "tax_debt"
+    # preferential tax regime disclosure / audited financial statements mention tax but are not tax debt
+    assert requirement_type("Имтиёзли солиқ режимидаги молиявий операцияларни амалга оширишда") == "other"
+    assert requirement_type("Финансовая отчетность* (засвидетельственая налоговыми органами)") == "other"
+    assert requirement_type("Soliqlar va yig'imlarni to'lash bo'yicha muddati o'tgan qarzdorlikning yo'qligi")         == "tax_debt"
+    assert requirement_type("Insofsiz ijrochilarning yagona reestrida qayd etilmaganligi") == "unscrupulous_register"
+    assert requirement_type("Тегишли лицензия мавжудлиги") == "license"
+    assert requirement_type("Коррупция кўринишларига йўл қўймаслик бўйича ариза") == "other"
+
+
+def test_qty():
+    assert _qty(",05") == pytest.approx(0.05)
+    assert _qty("1,00") == 1.0
+    assert _qty("1 245,50") == pytest.approx(1245.5)
+
+
+def test_qualification(parsed):
+    q = pd.DataFrame(parsed["qual"])
+    assert len(q) == 18  # 6 requirement blocks x 3 bidders
+    blocks = q.drop_duplicates("requirement_no").set_index("requirement_no")
+    assert list(blocks.index) == [1, 2, 3, 4, 5, 6]
+    assert blocks.requirement_type.tolist() == ["resources", "legal_capacity", "tax_debt", "bankruptcy",
+                                                "unscrupulous_register", "mib_court_debt"]
+    assert blocks.requirement_text.notna().all()
+    assert (q.groupby("requirement_no").bidder_name.nunique() == 3).all()
+    assert set(q.result) == {"Muvofiq", "Nomuvofiq"}
+    assert (q.passed == (q.result == "Muvofiq")).all()
+    assert (q.eval_type == "Ekspert").all()
+    # bidder names join with protocol_bids
+    assert set(q.bidder_name) == {b["bidder_name"] for b in parsed["bids"]}
+
+    inst = q[q.bidder_name.str.contains("TOSHKENT ARXITEKTURA", regex=False)].set_index("requirement_no")
+    assert len(inst) == 6
+    assert inst.loc[[1, 2], "result"].tolist() == ["Nomuvofiq", "Nomuvofiq"]
+    assert not inst.loc[[1, 2], "passed"].any()
+    assert inst.loc[[1, 2], "reason"].str.contains("лицензия").all()
+    assert inst.loc[[3, 4, 5, 6], "passed"].all()
+    assert inst.loc[[3, 4, 5, 6], "reason"].isna().all()
+
+    checks = q[q.requirement_type.isin(["tax_debt", "bankruptcy", "unscrupulous_register", "mib_court_debt"])]
+    assert len(checks) == 12 and checks.passed.all()
+    assert q[~q.bidder_name.str.contains("TOSHKENT ARXITEKTURA", regex=False)].passed.all()
+
+
+def test_products(parsed):
+    p = pd.DataFrame(parsed["products"])
+    assert len(p) == 1
+    line = p.iloc[0]
+    assert line.line_no == 1
+    assert line.quantity == 1.0
+    assert line.unit_price == pytest.approx(11_000_000)
+    assert line.start_amount == pytest.approx(11_000_000)
+    assert line.currency == "UZS"
+    assert line.product_name and line.details and line.unit
+    assert line.product_code is None  # no classifier code printed in this PDF
+    assert p.start_amount.sum() == pytest.approx(parsed["lot"]["start_amount"])
+
+
+def test_extras_status(parsed):
+    ex = parsed["extras"]
+    assert ex["qual_ok"] and ex["products_ok"] and ex["products_sum_match"]
+    assert ex["n_requirements"] == 6 and ex["n_qual_rows"] == 18 and ex["n_product_lines"] == 1
+    assert ex["qual_error"] is None and ex["products_error"] is None
