@@ -1,0 +1,1094 @@
+{
+ "generated_from": "scripts/build_eda_summary.py",
+ "volumes": {
+  "etender_deals": 91494,
+  "etender_total_on_site": 165427,
+  "etender_from": "2023-05-12",
+  "etender_to": "2026-12-02",
+  "icppa_lots": 81698,
+  "icppa_from": "2025-11-14",
+  "icppa_to": "2026-12-01",
+  "protocols": 1065,
+  "protocol_bids": 2775
+ },
+ "participants_distribution": [
+  {
+   "n": 1,
+   "lots": 544,
+   "share": 0.0061
+  },
+  {
+   "n": 2,
+   "lots": 48941,
+   "share": 0.5502
+  },
+  {
+   "n": 3,
+   "lots": 20142,
+   "share": 0.2265
+  },
+  {
+   "n": 4,
+   "lots": 9326,
+   "share": 0.1049
+  },
+  {
+   "n": 5,
+   "lots": 4576,
+   "share": 0.0514
+  },
+  {
+   "n": "6+",
+   "lots": 5416,
+   "share": 0.0609
+  }
+ ],
+ "competition_curve": [
+  {
+   "n": 1,
+   "lots": 544,
+   "median_drop": 0.0256,
+   "share_drop_lt_1pct": 0.3915
+  },
+  {
+   "n": 2,
+   "lots": 48941,
+   "median_drop": 0.0158,
+   "share_drop_lt_1pct": 0.4046
+  },
+  {
+   "n": 3,
+   "lots": 20142,
+   "median_drop": 0.044,
+   "share_drop_lt_1pct": 0.263
+  },
+  {
+   "n": 4,
+   "lots": 9326,
+   "median_drop": 0.0909,
+   "share_drop_lt_1pct": 0.1787
+  },
+  {
+   "n": 5,
+   "lots": 4576,
+   "median_drop": 0.1379,
+   "share_drop_lt_1pct": 0.1401
+  },
+  {
+   "n": 6,
+   "lots": 2388,
+   "median_drop": 0.2,
+   "share_drop_lt_1pct": 0.1001
+  },
+  {
+   "n": 7,
+   "lots": 1267,
+   "median_drop": 0.2228,
+   "share_drop_lt_1pct": 0.1097
+  },
+  {
+   "n": "8+",
+   "lots": 1761,
+   "median_drop": 0.2666,
+   "share_drop_lt_1pct": 0.0608
+  }
+ ],
+ "monthly_deals": [
+  {
+   "month": "2023-05",
+   "lots": 2640
+  },
+  {
+   "month": "2023-06",
+   "lots": 3794
+  },
+  {
+   "month": "2023-07",
+   "lots": 3974
+  },
+  {
+   "month": "2023-08",
+   "lots": 3678
+  },
+  {
+   "month": "2023-09",
+   "lots": 3532
+  },
+  {
+   "month": "2023-10",
+   "lots": 3529
+  },
+  {
+   "month": "2023-11",
+   "lots": 3556
+  },
+  {
+   "month": "2023-12",
+   "lots": 3759
+  },
+  {
+   "month": "2024-01",
+   "lots": 1309
+  },
+  {
+   "month": "2024-02",
+   "lots": 2002
+  },
+  {
+   "month": "2024-03",
+   "lots": 1973
+  },
+  {
+   "month": "2024-04",
+   "lots": 2417
+  },
+  {
+   "month": "2024-05",
+   "lots": 3644
+  },
+  {
+   "month": "2024-06",
+   "lots": 2504
+  },
+  {
+   "month": "2024-07",
+   "lots": 2586
+  },
+  {
+   "month": "2024-08",
+   "lots": 2264
+  },
+  {
+   "month": "2024-09",
+   "lots": 2128
+  },
+  {
+   "month": "2024-10",
+   "lots": 2250
+  },
+  {
+   "month": "2024-11",
+   "lots": 2028
+  },
+  {
+   "month": "2024-12",
+   "lots": 2411
+  },
+  {
+   "month": "2025-01",
+   "lots": 1067
+  },
+  {
+   "month": "2025-02",
+   "lots": 1546
+  },
+  {
+   "month": "2025-03",
+   "lots": 1678
+  },
+  {
+   "month": "2025-04",
+   "lots": 2391
+  },
+  {
+   "month": "2025-05",
+   "lots": 1822
+  },
+  {
+   "month": "2025-06",
+   "lots": 1543
+  },
+  {
+   "month": "2025-07",
+   "lots": 1810
+  },
+  {
+   "month": "2025-08",
+   "lots": 1568
+  },
+  {
+   "month": "2025-09",
+   "lots": 1501
+  },
+  {
+   "month": "2025-10",
+   "lots": 1420
+  },
+  {
+   "month": "2025-11",
+   "lots": 1227
+  },
+  {
+   "month": "2025-12",
+   "lots": 1542
+  },
+  {
+   "month": "2026-01",
+   "lots": 525
+  },
+  {
+   "month": "2026-02",
+   "lots": 937
+  },
+  {
+   "month": "2026-03",
+   "lots": 1136
+  },
+  {
+   "month": "2026-04",
+   "lots": 1234
+  },
+  {
+   "month": "2026-05",
+   "lots": 1196
+  },
+  {
+   "month": "2026-06",
+   "lots": 1530
+  },
+  {
+   "month": "2026-07",
+   "lots": 1802
+  },
+  {
+   "month": "2026-08",
+   "lots": 1220
+  },
+  {
+   "month": "2026-09",
+   "lots": 1235
+  },
+  {
+   "month": "2026-10",
+   "lots": 1493
+  },
+  {
+   "month": "2026-11",
+   "lots": 1316
+  },
+  {
+   "month": "2026-12",
+   "lots": 228
+  }
+ ],
+ "icppa_by_type": [
+  {
+   "type": "AUCTION",
+   "lots": 24127,
+   "median_drop": 0.28,
+   "has_contract": 0.8664
+  },
+  {
+   "type": "BEST_OFFER",
+   "lots": 50338,
+   "median_drop": 0.05,
+   "has_contract": 0.634
+  },
+  {
+   "type": "SIMPLIFIED_LOW_VALUE_PURCHASE",
+   "lots": 1088,
+   "median_drop": 0.0,
+   "has_contract": 1.0
+  },
+  {
+   "type": "TENDER",
+   "lots": 6145,
+   "median_drop": 0.0975,
+   "has_contract": 0.6656
+  }
+ ],
+ "icppa_by_region": [
+  {
+   "region": "Toshkent shahri",
+   "lots": 13453
+  },
+  {
+   "region": "Samarqand viloyati",
+   "lots": 7639
+  },
+  {
+   "region": "Qoraqalpog'iston Respublikasi",
+   "lots": 6546
+  },
+  {
+   "region": "Qashqadaryo viloyati",
+   "lots": 5967
+  },
+  {
+   "region": "Toshkent viloyati",
+   "lots": 5927
+  },
+  {
+   "region": "Hudud ko'rsatilmagan",
+   "lots": 5125
+  },
+  {
+   "region": "Farg'ona viloyati",
+   "lots": 5118
+  },
+  {
+   "region": "Surxondaryo viloyati",
+   "lots": 4828
+  },
+  {
+   "region": "Jizzax viloyati",
+   "lots": 4395
+  },
+  {
+   "region": "Buxoro viloyati",
+   "lots": 4249
+  },
+  {
+   "region": "Namangan viloyati",
+   "lots": 4207
+  },
+  {
+   "region": "Navoiy viloyati",
+   "lots": 3890
+  },
+  {
+   "region": "Andijon viloyati",
+   "lots": 3838
+  },
+  {
+   "region": "Xorazm viloyati",
+   "lots": 3806
+  },
+  {
+   "region": "Sirdaryo viloyati",
+   "lots": 2710
+  }
+ ],
+ "protocol_groups": {
+  "groups": {
+   "random": 150,
+   "suspicious": 428,
+   "control": 85
+  },
+  "flags": [
+   {
+    "flag": "perennial_runner_up",
+    "random": 0.0667,
+    "suspicious": 0.257,
+    "control": 0.0118
+   },
+   {
+    "flag": "cover_pair",
+    "random": 0.0733,
+    "suspicious": 0.3528,
+    "control": 0.0353
+   },
+   {
+    "flag": "commission_concentration",
+    "random": 0.0933,
+    "suspicious": 0.236,
+    "control": 0.0941
+   },
+   {
+    "flag": "subjective_decides",
+    "random": 0.1267,
+    "suspicious": 0.1682,
+    "control": 0.0706
+   },
+   {
+    "flag": "fast_submissions",
+    "random": 0.08,
+    "suspicious": 0.0584,
+    "control": 0.0353
+   },
+   {
+    "flag": "loser_at_start",
+    "random": 0.52,
+    "suspicious": 0.8972,
+    "control": 0.2588
+   },
+   {
+    "flag": "filler_bidder",
+    "random": 0.1267,
+    "suspicious": 0.0748,
+    "control": 0.0941
+   },
+   {
+    "flag": "vat_anomaly",
+    "random": 0.0267,
+    "suspicious": 0.0234,
+    "control": 0.0118
+   }
+  ],
+  "qualified_bids": {
+   "random": {
+    "1": 0.0333,
+    "2": 0.6467,
+    "3": 0.18,
+    "4": 0.14
+   },
+   "suspicious": {
+    "2": 0.9416,
+    "3": 0.0514,
+    "4": 0.007
+   },
+   "control": {
+    "2": 0.8118,
+    "3": 0.1882
+   }
+  }
+ },
+ "protocol_profiles": {
+  "firms": 1551,
+  "perennial_runner_up_firms": 33,
+  "filler_firms": 48,
+  "pairs": 955,
+  "cover_pairs": 77,
+  "commission_compositions": 523,
+  "concentrated_commissions": 29
+ },
+ "external": {
+  "imhof": [
+   {
+    "country": "Italy",
+    "rows": 20251,
+    "cartel_share": 0.0728
+   },
+   {
+    "country": "Japan",
+    "rows": 2000,
+    "cartel_share": 0.1035
+   },
+   {
+    "country": "Switerland",
+    "rows": 1542,
+    "cartel_share": 0.5811
+   }
+  ],
+  "imhof_screens": [
+   {
+    "screen": "mean3cvbid",
+    "non_cartel": 28.9649,
+    "cartel": 4.8261
+   },
+   {
+    "screen": "mean3Spread",
+    "non_cartel": 1.0257,
+    "cartel": 0.1028
+   },
+   {
+    "screen": "mean3Diffperc",
+    "non_cartel": 50.4105,
+    "cartel": 5.2751
+   },
+   {
+    "screen": "mean3Kolmo_stat",
+    "non_cartel": 6.9825,
+    "cartel": 40.3698
+   }
+  ],
+  "gti": {
+   "rows": 15616,
+   "countries": 7,
+   "cartel_cases": 73,
+   "cartel_share": 0.4193
+  }
+ },
+ "benchmark": [
+  {
+   "title": "Imhof FULL — guruhlangan 5-fold CV",
+   "rows": [
+    {
+     "model": "LightGBM",
+     "pr_auc": 0.743,
+     "roc_auc": 0.762,
+     "precision": 0.748,
+     "recall": 0.671,
+     "f1": 0.6,
+     "fpr": 0.231,
+     "p_at_10": 0.798
+    },
+    {
+     "model": "CatBoost",
+     "pr_auc": 0.742,
+     "roc_auc": 0.766,
+     "precision": 0.733,
+     "recall": 0.735,
+     "f1": 0.629,
+     "fpr": 0.244,
+     "p_at_10": 0.802
+    },
+    {
+     "model": "XGBoost",
+     "pr_auc": 0.74,
+     "roc_auc": 0.752,
+     "precision": 0.736,
+     "recall": 0.724,
+     "f1": 0.621,
+     "fpr": 0.242,
+     "p_at_10": 0.799
+    },
+    {
+     "model": "RandomForest",
+     "pr_auc": 0.733,
+     "roc_auc": 0.765,
+     "precision": 0.735,
+     "recall": 0.64,
+     "f1": 0.547,
+     "fpr": 0.237,
+     "p_at_10": 0.8
+    },
+    {
+     "model": "LogisticRegression",
+     "pr_auc": 0.657,
+     "roc_auc": 0.67,
+     "precision": 0.608,
+     "recall": 0.669,
+     "f1": 0.541,
+     "fpr": 0.351,
+     "p_at_10": 0.76
+    },
+    {
+     "model": "Rule: mean3cvbid",
+     "pr_auc": 0.467,
+     "roc_auc": 0.509,
+     "precision": 0.381,
+     "recall": 0.682,
+     "f1": 0.399,
+     "fpr": 0.744,
+     "p_at_10": 0.357
+    },
+    {
+     "model": "IsolationForest",
+     "pr_auc": 0.301,
+     "roc_auc": 0.204,
+     "precision": 0.382,
+     "recall": 0.89,
+     "f1": 0.479,
+     "fpr": 0.986,
+     "p_at_10": 0.188
+    }
+   ]
+  },
+  {
+   "title": "Imhof FULL — boshqa davlatda test (leave-one-country-out, 3 davlat)",
+   "rows": [
+    {
+     "model": "Rule: mean3cvbid",
+     "pr_auc": 0.593,
+     "roc_auc": 0.833,
+     "precision": 0.433,
+     "recall": 0.752,
+     "f1": 0.462,
+     "fpr": 0.549,
+     "p_at_10": 0.634
+    },
+    {
+     "model": "RandomForest",
+     "pr_auc": 0.472,
+     "roc_auc": 0.754,
+     "precision": 0.413,
+     "recall": 0.612,
+     "f1": 0.159,
+     "fpr": 0.427,
+     "p_at_10": 0.503
+    },
+    {
+     "model": "LogisticRegression",
+     "pr_auc": 0.471,
+     "roc_auc": 0.813,
+     "precision": 0.428,
+     "recall": 0.573,
+     "f1": 0.165,
+     "fpr": 0.379,
+     "p_at_10": 0.539
+    },
+    {
+     "model": "CatBoost",
+     "pr_auc": 0.439,
+     "roc_auc": 0.719,
+     "precision": 0.348,
+     "recall": 0.731,
+     "f1": 0.255,
+     "fpr": 0.582,
+     "p_at_10": 0.467
+    },
+    {
+     "model": "LightGBM",
+     "pr_auc": 0.432,
+     "roc_auc": 0.713,
+     "precision": 0.345,
+     "recall": 0.711,
+     "f1": 0.256,
+     "fpr": 0.543,
+     "p_at_10": 0.465
+    },
+    {
+     "model": "XGBoost",
+     "pr_auc": 0.393,
+     "roc_auc": 0.666,
+     "precision": 0.344,
+     "recall": 0.726,
+     "f1": 0.256,
+     "fpr": 0.581,
+     "p_at_10": 0.41
+    },
+    {
+     "model": "IsolationForest",
+     "pr_auc": 0.314,
+     "roc_auc": 0.513,
+     "precision": 0.252,
+     "recall": 0.997,
+     "f1": 0.352,
+     "fpr": 0.997,
+     "p_at_10": 0.33
+    }
+   ]
+  },
+  {
+   "title": "Imhof TRANSFER — guruhlangan 5-fold CV",
+   "rows": [
+    {
+     "model": "RandomForest",
+     "pr_auc": 0.607,
+     "roc_auc": 0.643,
+     "precision": 0.579,
+     "recall": 0.667,
+     "f1": 0.528,
+     "fpr": 0.365,
+     "p_at_10": 0.678
+    },
+    {
+     "model": "XGBoost",
+     "pr_auc": 0.596,
+     "roc_auc": 0.622,
+     "precision": 0.566,
+     "recall": 0.68,
+     "f1": 0.528,
+     "fpr": 0.386,
+     "p_at_10": 0.677
+    },
+    {
+     "model": "CatBoost",
+     "pr_auc": 0.593,
+     "roc_auc": 0.628,
+     "precision": 0.57,
+     "recall": 0.69,
+     "f1": 0.533,
+     "fpr": 0.384,
+     "p_at_10": 0.688
+    },
+    {
+     "model": "LightGBM",
+     "pr_auc": 0.589,
+     "roc_auc": 0.616,
+     "precision": 0.558,
+     "recall": 0.695,
+     "f1": 0.532,
+     "fpr": 0.406,
+     "p_at_10": 0.667
+    },
+    {
+     "model": "Rule: mean3cvbid",
+     "pr_auc": 0.467,
+     "roc_auc": 0.509,
+     "precision": 0.381,
+     "recall": 0.682,
+     "f1": 0.399,
+     "fpr": 0.744,
+     "p_at_10": 0.357
+    },
+    {
+     "model": "LogisticRegression",
+     "pr_auc": 0.408,
+     "roc_auc": 0.407,
+     "precision": 0.4,
+     "recall": 0.693,
+     "f1": 0.424,
+     "fpr": 0.721,
+     "p_at_10": 0.348
+    },
+    {
+     "model": "IsolationForest",
+     "pr_auc": 0.403,
+     "roc_auc": 0.408,
+     "precision": 0.407,
+     "recall": 0.944,
+     "f1": 0.517,
+     "fpr": 0.94,
+     "p_at_10": 0.392
+    }
+   ]
+  },
+  {
+   "title": "Imhof TRANSFER — boshqa davlatda test (leave-one-country-out, 3 davlat)",
+   "rows": [
+    {
+     "model": "Rule: mean3cvbid",
+     "pr_auc": 0.593,
+     "roc_auc": 0.833,
+     "precision": 0.433,
+     "recall": 0.752,
+     "f1": 0.462,
+     "fpr": 0.549,
+     "p_at_10": 0.634
+    },
+    {
+     "model": "LogisticRegression",
+     "pr_auc": 0.551,
+     "roc_auc": 0.815,
+     "precision": 0.397,
+     "recall": 0.735,
+     "f1": 0.445,
+     "fpr": 0.516,
+     "p_at_10": 0.612
+    },
+    {
+     "model": "XGBoost",
+     "pr_auc": 0.488,
+     "roc_auc": 0.79,
+     "precision": 0.529,
+     "recall": 0.517,
+     "f1": 0.395,
+     "fpr": 0.226,
+     "p_at_10": 0.552
+    },
+    {
+     "model": "CatBoost",
+     "pr_auc": 0.484,
+     "roc_auc": 0.801,
+     "precision": 0.531,
+     "recall": 0.42,
+     "f1": 0.317,
+     "fpr": 0.211,
+     "p_at_10": 0.525
+    },
+    {
+     "model": "LightGBM",
+     "pr_auc": 0.474,
+     "roc_auc": 0.782,
+     "precision": 0.526,
+     "recall": 0.45,
+     "f1": 0.334,
+     "fpr": 0.221,
+     "p_at_10": 0.498
+    },
+    {
+     "model": "RandomForest",
+     "pr_auc": 0.459,
+     "roc_auc": 0.785,
+     "precision": 0.534,
+     "recall": 0.494,
+     "f1": 0.35,
+     "fpr": 0.234,
+     "p_at_10": 0.515
+    },
+    {
+     "model": "IsolationForest",
+     "pr_auc": 0.41,
+     "roc_auc": 0.568,
+     "precision": 0.279,
+     "recall": 0.971,
+     "f1": 0.372,
+     "fpr": 0.861,
+     "p_at_10": 0.519
+    }
+   ]
+  },
+  {
+   "title": "GTI FULL — guruhlangan 5-fold CV",
+   "rows": [
+    {
+     "model": "CatBoost",
+     "pr_auc": 0.633,
+     "roc_auc": 0.689,
+     "precision": 0.608,
+     "recall": 0.425,
+     "f1": 0.459,
+     "fpr": 0.226,
+     "p_at_10": 0.697
+    },
+    {
+     "model": "XGBoost",
+     "pr_auc": 0.624,
+     "roc_auc": 0.672,
+     "precision": 0.611,
+     "recall": 0.385,
+     "f1": 0.436,
+     "fpr": 0.196,
+     "p_at_10": 0.736
+    },
+    {
+     "model": "LightGBM",
+     "pr_auc": 0.62,
+     "roc_auc": 0.691,
+     "precision": 0.615,
+     "recall": 0.383,
+     "f1": 0.426,
+     "fpr": 0.192,
+     "p_at_10": 0.704
+    },
+    {
+     "model": "LogisticRegression",
+     "pr_auc": 0.615,
+     "roc_auc": 0.71,
+     "precision": 0.613,
+     "recall": 0.607,
+     "f1": 0.587,
+     "fpr": 0.32,
+     "p_at_10": 0.702
+    },
+    {
+     "model": "RandomForest",
+     "pr_auc": 0.591,
+     "roc_auc": 0.62,
+     "precision": 0.623,
+     "recall": 0.282,
+     "f1": 0.356,
+     "fpr": 0.116,
+     "p_at_10": 0.729
+    },
+    {
+     "model": "IsolationForest",
+     "pr_auc": 0.486,
+     "roc_auc": 0.5,
+     "precision": 0.411,
+     "recall": 0.999,
+     "f1": 0.573,
+     "fpr": 1.0,
+     "p_at_10": 0.499
+    },
+    {
+     "model": "Rule: lot_bidscount",
+     "pr_auc": 0.365,
+     "roc_auc": 0.385,
+     "precision": 0.411,
+     "recall": 1.0,
+     "f1": 0.574,
+     "fpr": 0.999,
+     "p_at_10": 0.326
+    }
+   ]
+  },
+  {
+   "title": "GTI FULL — boshqa davlatda test (leave-one-country-out, 7 davlat)",
+   "rows": [
+    {
+     "model": "LogisticRegression",
+     "pr_auc": 0.483,
+     "roc_auc": 0.608,
+     "precision": 0.406,
+     "recall": 0.525,
+     "f1": 0.385,
+     "fpr": 0.356,
+     "p_at_10": 0.461
+    },
+    {
+     "model": "CatBoost",
+     "pr_auc": 0.465,
+     "roc_auc": 0.591,
+     "precision": 0.356,
+     "recall": 0.264,
+     "f1": 0.276,
+     "fpr": 0.218,
+     "p_at_10": 0.461
+    },
+    {
+     "model": "LightGBM",
+     "pr_auc": 0.448,
+     "roc_auc": 0.57,
+     "precision": 0.372,
+     "recall": 0.298,
+     "f1": 0.286,
+     "fpr": 0.281,
+     "p_at_10": 0.487
+    },
+    {
+     "model": "XGBoost",
+     "pr_auc": 0.441,
+     "roc_auc": 0.57,
+     "precision": 0.375,
+     "recall": 0.258,
+     "f1": 0.288,
+     "fpr": 0.191,
+     "p_at_10": 0.419
+    },
+    {
+     "model": "RandomForest",
+     "pr_auc": 0.43,
+     "roc_auc": 0.538,
+     "precision": 0.428,
+     "recall": 0.17,
+     "f1": 0.206,
+     "fpr": 0.092,
+     "p_at_10": 0.428
+    },
+    {
+     "model": "IsolationForest",
+     "pr_auc": 0.39,
+     "roc_auc": 0.485,
+     "precision": 0.369,
+     "recall": 1.0,
+     "f1": 0.513,
+     "fpr": 1.0,
+     "p_at_10": 0.36
+    },
+    {
+     "model": "Rule: lot_bidscount",
+     "pr_auc": 0.357,
+     "roc_auc": 0.45,
+     "precision": 0.369,
+     "recall": 1.0,
+     "f1": 0.513,
+     "fpr": 0.999,
+     "p_at_10": 0.332
+    }
+   ]
+  },
+  {
+   "title": "GTI TRANSFER — guruhlangan 5-fold CV",
+   "rows": [
+    {
+     "model": "LogisticRegression",
+     "pr_auc": 0.508,
+     "roc_auc": 0.598,
+     "precision": 0.408,
+     "recall": 0.8,
+     "f1": 0.508,
+     "fpr": 0.808,
+     "p_at_10": 0.576
+    },
+    {
+     "model": "IsolationForest",
+     "pr_auc": 0.438,
+     "roc_auc": 0.449,
+     "precision": 0.406,
+     "recall": 0.976,
+     "f1": 0.565,
+     "fpr": 1.0,
+     "p_at_10": 0.461
+    },
+    {
+     "model": "CatBoost",
+     "pr_auc": 0.381,
+     "roc_auc": 0.381,
+     "precision": 0.375,
+     "recall": 0.505,
+     "f1": 0.409,
+     "fpr": 0.616,
+     "p_at_10": 0.297
+    },
+    {
+     "model": "RandomForest",
+     "pr_auc": 0.374,
+     "roc_auc": 0.38,
+     "precision": 0.392,
+     "recall": 0.482,
+     "f1": 0.406,
+     "fpr": 0.559,
+     "p_at_10": 0.305
+    },
+    {
+     "model": "XGBoost",
+     "pr_auc": 0.369,
+     "roc_auc": 0.379,
+     "precision": 0.388,
+     "recall": 0.512,
+     "f1": 0.416,
+     "fpr": 0.594,
+     "p_at_10": 0.267
+    },
+    {
+     "model": "LightGBM",
+     "pr_auc": 0.368,
+     "roc_auc": 0.365,
+     "precision": 0.368,
+     "recall": 0.475,
+     "f1": 0.391,
+     "fpr": 0.603,
+     "p_at_10": 0.294
+    },
+    {
+     "model": "Rule: lot_bidscount",
+     "pr_auc": 0.365,
+     "roc_auc": 0.385,
+     "precision": 0.411,
+     "recall": 1.0,
+     "f1": 0.574,
+     "fpr": 0.999,
+     "p_at_10": 0.326
+    }
+   ]
+  },
+  {
+   "title": "GTI TRANSFER — boshqa davlatda test (leave-one-country-out, 7 davlat)",
+   "rows": [
+    {
+     "model": "IsolationForest",
+     "pr_auc": 0.418,
+     "roc_auc": 0.509,
+     "precision": 0.369,
+     "recall": 0.99,
+     "f1": 0.51,
+     "fpr": 0.991,
+     "p_at_10": 0.387
+    },
+    {
+     "model": "LogisticRegression",
+     "pr_auc": 0.385,
+     "roc_auc": 0.482,
+     "precision": 0.349,
+     "recall": 0.862,
+     "f1": 0.466,
+     "fpr": 0.927,
+     "p_at_10": 0.375
+    },
+    {
+     "model": "LightGBM",
+     "pr_auc": 0.378,
+     "roc_auc": 0.432,
+     "precision": 0.343,
+     "recall": 0.453,
+     "f1": 0.339,
+     "fpr": 0.501,
+     "p_at_10": 0.334
+    },
+    {
+     "model": "CatBoost",
+     "pr_auc": 0.377,
+     "roc_auc": 0.442,
+     "precision": 0.338,
+     "recall": 0.472,
+     "f1": 0.343,
+     "fpr": 0.515,
+     "p_at_10": 0.303
+    },
+    {
+     "model": "XGBoost",
+     "pr_auc": 0.359,
+     "roc_auc": 0.407,
+     "precision": 0.335,
+     "recall": 0.467,
+     "f1": 0.335,
+     "fpr": 0.544,
+     "p_at_10": 0.292
+    },
+    {
+     "model": "Rule: lot_bidscount",
+     "pr_auc": 0.357,
+     "roc_auc": 0.45,
+     "precision": 0.369,
+     "recall": 1.0,
+     "f1": 0.513,
+     "fpr": 0.999,
+     "p_at_10": 0.332
+    },
+    {
+     "model": "RandomForest",
+     "pr_auc": 0.344,
+     "roc_auc": 0.401,
+     "precision": 0.314,
+     "recall": 0.402,
+     "f1": 0.31,
+     "fpr": 0.509,
+     "p_at_10": 0.312
+    }
+   ]
+  }
+ ]
+}
