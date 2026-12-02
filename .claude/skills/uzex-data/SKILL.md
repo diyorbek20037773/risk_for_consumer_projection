@@ -40,8 +40,23 @@ Both are SPAs. Internal JSON endpoints: **TO BE FILLED after discovery** (sectio
 | Tovar toifasi | category | xarid |
 | Hudud | region | if present |
 
-## Endpoints
-_(fill after discovery: method, URL, params, pagination, sample file path)_
+## Endpoints (verified 2026-12-02, samples in data/raw/*/_samples/)
+Headers: `Origin`/`Referer` = site origin, our User-Agent. No auth needed.
+
+### etender.uzex.uz → API host `https://apietender.uzex.uz`
+| Purpose | Call | Notes |
+|---|---|---|
+| Completed deals list | `POST /api/common/DealsList` body `{"From":1,"To":100,"System_Id":0}` | 1-based row range; `total_count` in each row (165,387 on 2026-12-02). Do NOT send `currencyId:0` (returns []). Optional `TypeId`, `RegionId`, `CategoryId`. Fields: deal_id, trade_id, display_no, deal_date, start_cost, deal_cost, currency_name, participants_count, customer_name/inn, customer_type_name, provider_name/inn (winner), category_name (actually lot title), deal_status_name, founder, beneficiary |
+| Lot detail | `GET /api/common/GetTrade/{trade_id}/0` | type_name (method), valuation (ball/price), start/end dates, customer region/district/address/phone, delivering_region, financing_source, budget_products (JSON: product codes, qty, price), tech/cost coefficients |
+| Participants (names) | `GET /api/Common/GetCriteriaFiles/{trade_id}` | list of criteria → `bids[]` with bid_id + provider_name (no STIR, no price) |
+| **Main protocol PDF** | `POST /api/Protocol/DownloadPDF/` body `{"keyword": base64(RSA_PKCS1v15(str(trade_id))), "lang": 2}` | Public RSA key is in the site bundle (see scraper). PDF contains: commission members, qualification checks per bidder (tax debt, bankruptcy, unscrupulous registry, MIB court debts) with reasons, **technical scores per bidder per criterion**, **every bidder's price (with/without VAT)**, price scores, final scores, **bid submission timestamps**, winner + reserve winner with STIR, commission votes |
+| `GET /api/common/GetProposalUsers/{id}` | alternative-energy lots only — not useful |
+
+### xarid.icppa.uz (national procurement information portal — aggregates xarid.uzex.uz, xt-xarid.uz, new.cooperation.uz, tender.mc.uz, ebirja.uz)
+| Purpose | Call | Notes |
+|---|---|---|
+| Contracts search | `POST /api/v1/lot/searchlots?page=0&size=100` body `{}` | ~1.69M rows. Fields: lotId, organ/organInn, vendor/vendorInn (winner only), enktCodes/enktNames (product classifier), organizationType, startSumma/contractSumma (check units — user reports tiyin, verify), date, platformName, purchaseType, regionName, districtName, contractStatus, lotStatus |
+| **Attribution required**: any use of materials must link to xarid.icppa.uz (show in dashboard footer and pitch). |
 
 ## Polite scraping rules
 - Public data only; no login, no captcha bypass.
