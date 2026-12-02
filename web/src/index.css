@@ -1,0 +1,88 @@
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/600.css";
+@import "tailwindcss";
+
+/* Design tokens — dashboard-ui skill. Red/green are reserved for risk only. */
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-canvas: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-line: #e3e6eb;
+  --color-line-strong: #cdd2da;
+  --color-ink: #161a21;
+  --color-ink-2: #3b4250;
+  --color-muted: #5b6472;
+  --color-faint: #8a92a0;
+  --color-accent: #1f5fd1;
+  --color-accent-hover: #1a50b3;
+  --color-accent-soft: #eaf1fc;
+  --color-risk-red: #d64545;
+  --color-risk-red-ink: #b02f2f;
+  --color-risk-red-soft: #fbeded;
+  --color-risk-green: #2e9e5b;
+  --color-risk-green-ink: #237a46;
+  --color-risk-green-soft: #eaf6ef;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visible keyboard focus everywhere, never on mouse click. */
+:where(a, button, input, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Loaders: hidden for the first 100 ms (no flicker on fast responses), then an opacity-only pulse. */
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pulse-soft {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.skeleton {
+  background: #eceef2;
+  border-radius: 6px;
+  opacity: 0;
+  animation:
+    appear 0ms linear 100ms forwards,
+    pulse-soft 1.6s ease-in-out 100ms infinite;
+}
+
+.loader-delay {
+  opacity: 0;
+  animation: appear 0ms linear 100ms forwards;
+}

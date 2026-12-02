@@ -38,3 +38,7 @@ data/export/
 demo/backup/
 *.mp4
 data/external/
+
+# Review workflow state (inspector comments)
+data/review_state.json
+data/review_state.tmp
