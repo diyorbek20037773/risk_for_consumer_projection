@@ -1,5 +1,7 @@
 # PU learning — joriy lot naqshlari
 
+> **Asosiy ta'rif (jamoa qarori, 2026-12-02):** PU learning amaliyotda **"kimni birinchi tekshirish kerak?"** degan savolga javob beradi. **"Kim aybdor?"** degan savolga javob bermaydi. UI'da, PDF'da va pitch'da uni faqat shunday taqdim etamiz: tekshiruv navbatini tartiblash vositasi, ehtimol yoki ayblov emas.
+
 Avtomatik: `python -m ml.pu_model`. Elkan & Noto (2008).
 
 - Lotlar: 1,041; P (tarixdan musbat): 206 (19.8%); U (noma'lum): 835.

@@ -26,6 +26,11 @@ Target duration: 2 min 30 s.
 | 4:30–4:50 | Joriy etish | Pilot with Committee → API integration with UZEX / procurement portal (PF-259) → regional dashboards. |
 | 4:50–5:00 | Jamoa | NeoTech: Eldor (PM), G'iyosiddin (ML), Diyorbek (DevOps). |
 
+## How to sell the AI (team decision 2026-12-02)
+- PU learning / "AI naqsh tahlili" answers **"kimni birinchi tekshirish kerak?"**, not **"kim aybdor?"**.
+- Pitch line: "Qo'mitada 9–10 xodim bor. AI ularning vaqtini eng ko'p foyda beradigan lotlarga yo'naltiradi — qaror esa har doim inson tomonidan qabul qilinadi."
+- Never present a PU score as a probability or as evidence of guilt.
+
 ## Judging criteria → moment
 | Criterion | Where shown |
 |---|---|

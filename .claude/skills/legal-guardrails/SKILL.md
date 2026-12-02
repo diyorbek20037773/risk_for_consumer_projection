@@ -11,6 +11,11 @@ description: Legal and ethical guardrails for Risk — "signal, not accusation" 
   > "Ushbu natija avtomatik skrining asosida olingan xavf signali bo'lib, qonunbuzarlik faktini tasdiqlamaydi. Yakuniy xulosa vakolatli organ tomonidan tekshiruv natijasida chiqariladi."
 - In the demo, never call a real company a cartel; synthetic/injected examples may be labelled "sintetik stsenariy".
 
+### PU learning / AI pattern score framing (team decision 2026-12-02)
+- The PU model answers **"who should be checked first?"** — never **"who is guilty?"**.
+- Show it only as a review-priority rank ("Birinchi navbatda tekshirish: eng yuqori X%"), never as a probability, percentage of guilt, or label. It never sets qizil/yashil on its own.
+- Pitch wording: "AI xodimlarning cheklangan vaqtini eng ko'p foyda beradigan lotlarga yo'naltiradi".
+
 ## 2. Personal data (YTT / individuals)
 - Individual entrepreneurs' names and 14-digit PINFL are personal data.
 - Detection: legal form contains "YTT", "yakka tartibdagi tadbirkor", "ИП", or identifier length == 14, or name looks like a person (F.I.O. pattern).
