@@ -12,6 +12,10 @@ DATA_DIR at data/demo):
                             - filtered to the selected trade_ids (if present).
                               Free-text columns of tech scores are dropped.
   * icppa_lots.parquet      - xarid lots (region data), pseudonymised.
+  * graph_nodes / graph_edges / graph_clusters / graph_timeline.parquet
+                            - network from `python -m ml.graph_build` (if present),
+                              full graph; individual nodes get id "<s|c>:YTT-xxxxxx"
+                              and name/STIR = alias (see snapshot_graph).
 What is NOT included:
   * protocol_commission.parquet - commission members' names are personal data.
 
@@ -33,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -170,6 +175,71 @@ def verify(fname: str, df: pd.DataFrame) -> list[str]:
     return problems
 
 
+GRAPH_FILES = ("graph_nodes", "graph_edges", "graph_clusters", "graph_timeline")
+
+
+def snapshot_graph(src: Path, out: Path, masker: "Masker") -> tuple[list, list[str]]:
+    """Copy graph_*.parquet (ml/graph_build.py) with individuals pseudonymised.
+
+    A supplier/customer node is an individual by the same rules as above (identifier or
+    name); its name and STIR become the Masker alias and its id becomes "<prefix>:<alias>"
+    (ids embed the STIR). Edge endpoints, timeline node ids and cluster top-member lists are
+    remapped to the new ids. Returns (summary rows, problems).
+    """
+    if any(not (src / f"{n}.parquet").exists() for n in GRAPH_FILES):
+        return [], []
+    nodes = pd.read_parquet(src / "graph_nodes.parquet")
+    core = nodes["type"].isin(["supplier", "customer"])
+    names, stirs = nodes["name"].map(_s), nodes["stir"].map(_s)
+    flags = nodes["is_person"] if "is_person" in nodes else pd.Series(False, index=nodes.index)
+    hit = core & pd.Series([
+        (is_individual_id(st) if st else False) or is_individual_name(nm) or (bool(r) if pd.notna(r) else False)
+        for nm, st, r in zip(names, stirs, flags)
+    ], index=nodes.index)
+    remap: dict[str, str] = {}
+    before = masker.masked_cells
+    for i in nodes.index[hit]:
+        nm, st = names[i], stirs[i]
+        a = masker._alias_for(nm, st)
+        if nm:
+            masker.masked_names.add(norm_name(nm))
+        new_id = nodes.at[i, "id"][:2] + a
+        remap[nodes.at[i, "id"]] = new_id
+        nodes.at[i, "id"] = new_id
+        nodes.at[i, "name"] = a
+        nodes.at[i, "stir"] = a
+        masker.masked_cells += 1
+    if "is_person" in nodes:
+        nodes["is_person"] = nodes["is_person"].astype(bool) | hit
+    frames = {"graph_nodes": nodes}
+    edges = pd.read_parquet(src / "graph_edges.parquet")
+    edges["source"] = edges["source"].map(lambda x: remap.get(x, x))
+    edges["target"] = edges["target"].map(lambda x: remap.get(x, x))
+    frames["graph_edges"] = edges
+    tl = pd.read_parquet(src / "graph_timeline.parquet")
+    tl["node_id"] = tl["node_id"].map(lambda x: remap.get(x, x))
+    frames["graph_timeline"] = tl
+    cl = pd.read_parquet(src / "graph_clusters.parquet")
+    cl["top_members"] = cl["top_members"].map(
+        lambda s: json.dumps([remap.get(x, x) for x in json.loads(s or "[]")]))
+    frames["graph_clusters"] = cl
+
+    problems = []
+    n2 = nodes[core]
+    if n2["name"].map(_s).map(is_individual_name).any():
+        problems.append("graph_nodes.name: unmasked individual names")
+    if n2["stir"].map(_s).map(is_individual_id).any():
+        problems.append("graph_nodes.stir: unmasked individual ids")
+    if n2["id"].str[2:].map(is_individual_id).any():
+        problems.append("graph_nodes.id: unmasked individual ids")
+    summary = []
+    for name, df in frames.items():
+        path = out / f"{name}.parquet"
+        df.to_parquet(path, index=False, compression="zstd")
+        summary.append((name, len(df), path.stat().st_size, masker.masked_cells - before if name == "graph_nodes" else 0))
+    return summary, problems
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--green", type=int, default=3000, help="number of green lots to sample")
@@ -232,7 +302,11 @@ def main() -> None:
         out_df.to_parquet(path, index=False, compression="zstd")
         summary.append((name, len(out_df), path.stat().st_size, masker.masked_cells - before))
 
-    total = sum(s[2] for s in summary)
+    g_summary, g_problems = snapshot_graph(args.src, args.out, masker)
+    summary += g_summary
+    problems += g_problems
+
+    total =sum(s[2] for s in summary)
     print(f"Demo snapshot -> {args.out}")
     print(f"  lots: {len(red)} red + {len(green_s)} green sample (seed {args.seed}) "
           f"+ {len(with_proto)} with protocols -> {len(lots)} unique")
