@@ -36,6 +36,9 @@ def targets() -> None:
     stir = deals.dropna(subset=["winner_stir"]).drop_duplicates("firm").set_index("firm").winner_stir
     lots = pd.read_parquet(P / "protocol_lots.parquet")
     st = {stir.get(f) for f in set(norm(bids.bidder_name))} | set(lots.winner_stir.dropna()) | set(lots.reserve_stir.dropna())
+    # customers of protocol lots too (VM-653 indicator 23: customer and bidder share an address)
+    cust = pd.read_parquet(P / "etender_deals.parquet", columns=["trade_id", "customer_stir"])
+    st |= set(cust[cust.trade_id.isin(lots.trade_id)].customer_stir.dropna().astype(str))
     st = sorted(s for s in st if isinstance(s, str) and s.isdigit() and len(s) == 9 and s[0] in "23")
     OUT.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"stir": st}).to_csv(TARGETS, index=False)

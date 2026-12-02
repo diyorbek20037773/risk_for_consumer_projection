@@ -43,7 +43,25 @@ ROUTE = {"low_comp_no_drop": "B", "captive_customer": "B", "repeat_pair": "B", "
          "single_bidder": "B", "drop_below_expected": "B", "handoff_repeat": "A", "perennial_runner_up": "A",
          "cover_pair": "A", "decorative_bidder": "A", "fast_submissions": "A", "vat_anomaly": "A",
          "commission_concentration": "B", "subjective_decides": "B", "inn_history": "A",
-         "same_address": "A", "near_address": "A", "registered_same_period": "A", "new_firm_winner": "B"}
+         "same_address": "A", "near_address": "A", "registered_same_period": "A", "new_firm_winner": "B",
+         "customer_supplier_address": "B", "brand_in_spec": "B"}
+
+# Cabinet of Ministers resolution No. 653 (01.12.2026): which official risk indicator each signal matches.
+# "2-ilova, №N" = annex of the regulation on anti-competitive actions (25 indicators); "17-d" = clause 17(d) signs.
+VM653 = {
+    "low_comp_no_drop": "VM-653, 2-ilova, №7", "single_bidder": "VM-653, 2-ilova, №7",
+    "captive_customer": "VM-653, 2-ilova, №8", "repeat_pair": "VM-653, 2-ilova, №8",
+    "commission_concentration": "VM-653, 2-ilova, №8", "registered_same_period": "VM-653, 2-ilova, №8",
+    "new_firm_winner": "VM-653, 2-ilova, №8",
+    "perennial_runner_up": "VM-653, 2-ilova, №9", "cover_pair": "VM-653, 2-ilova, №9",
+    "decorative_bidder": "VM-653, 2-ilova, №9",
+    "subjective_decides": "VM-653, 2-ilova, №5", "vat_anomaly": "VM-653, 2-ilova, №11",
+    "same_address": "VM-653, 2-ilova, №21", "near_address": "VM-653, 2-ilova, №21",
+    "fast_submissions": "VM-653, 2-ilova, №22 (bilvosita)", "customer_supplier_address": "VM-653, 2-ilova, №23",
+    "handoff_repeat": "VM-653, 2-ilova, №25", "brand_in_spec": "VM-653, 2-ilova, №1",
+    "winner_never_discounts": "VM-653, 2-nizom 17-d", "drop_below_expected": "VM-653, 2-nizom 17-d",
+    "inn_history": "VM-653, 2-nizom 17-d",
+}
 TEXT = {
     "low_comp_no_drop": lambda r: f"Savdoda {int(r.n_participants)} ta ishtirokchi qatnashgan va narx atigi {r.price_drop:.1%} ga tushgan.",
     "captive_customer": lambda r: f"G'olib shu buyurtmachining oldingi {int(r.cust_prior_lots)} ta savdosining {r.winner_share_at_customer:.0%} ini yutgan.",
@@ -65,6 +83,8 @@ TEXT = {
     "near_address": lambda r: "Ikki ishtirokchi bitta ko'chada joylashgan (uy raqami farq qiladi).",
     "registered_same_period": lambda r: "Ikki ishtirokchi bir-biridan 30 kun ichida ro'yxatdan o'tgan.",
     "new_firm_winner": lambda r: "G'olib firma tenderdan 6 oydan kam vaqt oldin ro'yxatdan o'tgan.",
+    "customer_supplier_address": lambda r: "Buyurtmachi va g'olibning yuridik manzili davlat reyestrida bir xil.",
+    "brand_in_spec": lambda r: "Xarid predmetida aniq brend yoki model ko'rsatilgan, \"ekvivalent\" so'zi yo'q.",
 }
 
 
@@ -90,6 +110,8 @@ CHECK = {
     "near_address": "Bir ko'chadagi ishtirokchilar o'rtasida egalik yoki qarindoshlik bog'liqligini tekshiring.",
     "registered_same_period": "Bir vaqtda ochilgan firmalarning ta'sischilari bir xil emasligini tekshiring.",
     "new_firm_winner": "Yangi ochilgan g'olibning tajribasi va buyurtmachi bilan bog'liqligini tekshiring.",
+    "customer_supplier_address": "Buyurtmachi va g'olib bir manzilda: ular o'rtasida bog'liqlik yoki manfaatlar to'qnashuvi yo'qligini tekshiring.",
+    "brand_in_spec": "Hujjatda aniq brend/model ko'rsatilishi qonuniy istisnoga (mavjud uskunaga xizmat) kiradimi — tekshiring.",
 }
 
 
@@ -213,7 +235,10 @@ def protocol_flags() -> pd.DataFrame:
 
 PROTOCOL_SIGNALS = {"perennial_runner_up", "cover_pair", "decorative_bidder", "fast_submissions", "vat_anomaly",
                     "commission_concentration", "subjective_decides", "inn_history",
-                    "same_address", "near_address", "registered_same_period", "new_firm_winner"}
+                    "same_address", "near_address", "registered_same_period", "new_firm_winner",
+                    "customer_supplier_address", "brand_in_spec"}
+BRAND_RE = (r"(?:марки|марка|модели|модель|бренд|brend|brand|производства|фирмы|model)\s*[:«\"'(]?\s*[a-z][a-z0-9\-]{1,}")
+EQUIV_RE = r"эквивал|ekvival|аналог|analog|равноценн|yoki unga teng"
 
 
 def registry_flags() -> pd.DataFrame:
@@ -235,6 +260,14 @@ def registry_flags() -> pd.DataFrame:
             if isinstance(s_, str) and n:
                 name2stir.setdefault(n, s_)
     bids["stir"] = firm_key(bids.bidder_name).map(name2stir)
+    deals_c = pd.read_parquet(P / "etender_deals.parquet", columns=["trade_id", "customer_stir"]).drop_duplicates("trade_id")
+    cust_of = deals_c.set_index("trade_id").customer_stir.astype(str).to_dict()
+    brand_lots = set()
+    pp = P / "protocol_products.parquet"
+    if pp.exists():
+        pr = pd.read_parquet(pp)
+        txt = (pr.product_name.fillna("") + " " + pr.details.fillna("")).str.lower()
+        brand_lots = set(pr[txt.str.contains(BRAND_RE, regex=True) & ~txt.str.contains(EQUIV_RE, regex=True)].trade_id)
     out = []
     for tid, g in bids.groupby("trade_id"):
         st = [s for s in g.stir.dropna().unique() if s in reg.index]
@@ -251,6 +284,10 @@ def registry_flags() -> pd.DataFrame:
             "near_address": int(street[street.str.len() > 10].duplicated().any() and not addr.duplicated().any()),
             "registered_same_period": int(len(dates) >= 2 and dates.diff().dt.days.min() <= 30),
             "new_firm_winner": int(pd.notna(win_date) and pd.notna(lot_day) and 0 <= (lot_day - win_date).days < 180),
+            "customer_supplier_address": int(bool(len(win_stir)) and win_stir.iloc[0] in reg.index and cust_of.get(tid) in reg.index
+                                             and pd.notna(reg.address_key.get(win_stir.iloc[0]))
+                                             and reg.address_key.get(win_stir.iloc[0]) == reg.address_key.get(cust_of.get(tid))),
+            "brand_in_spec": int(tid in brand_lots),
         })
     return pd.DataFrame(out)
 PRICE_DEFINED = PRICE_DEFINED | {"inn_history"}  # partly built from cover/decorative events -> halved
@@ -308,7 +345,8 @@ def main() -> None:
         s[f"f_{c}"] = s[f"f_{c}"].fillna(0).astype(int)
     s["has_protocol"] = s.trade_id.isin(pf.trade_id)
     rf = registry_flags()
-    reg_cols = ["same_address", "near_address", "registered_same_period", "new_firm_winner"]
+    reg_cols = ["same_address", "near_address", "registered_same_period", "new_firm_winner",
+                "customer_supplier_address", "brand_in_spec"]
     s = s.merge(rf.rename(columns={c: f"f_{c}" for c in reg_cols if c in rf.columns}), on="trade_id", how="left")
     for c in reg_cols:
         s[f"f_{c}"] = s.get(f"f_{c}", 0)
@@ -346,7 +384,7 @@ def main() -> None:
     texts, sig_json = [], []
     for r in s.itertuples():
         act = sorted([(wmap[f], f) for f in flags if getattr(r, f"f_{f}") and wmap[f] > 0], reverse=True)
-        sig_json.append(json.dumps([{"key": f, "route": ROUTE[f], "weight": w, "text": TEXT[f](r), "check": CHECK[f]}
+        sig_json.append(json.dumps([{"key": f, "route": ROUTE[f], "weight": w, "text": TEXT[f](r), "check": CHECK[f], "vm653": VM653.get(f)}
                                     for w, f in act], ensure_ascii=False))
         texts.append(" | ".join(TEXT[f](r) for _, f in act[:3]))
     s["reasons"], s["signals_json"] = texts, sig_json
