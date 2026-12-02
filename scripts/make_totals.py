@@ -31,7 +31,10 @@ def main() -> None:
         "protocols_total": int(len(pd.read_parquet(P / "protocol_lots.parquet"))),
         "date_from": str(pd.to_datetime(s.protocol_date).min().date()),
         "date_to": str(pd.to_datetime(s.protocol_date).max().date()),
-        "model": "vaqtinchalik baseline (ml/engine.py, percentile kalibrlash: qizil ~ eng yuqori 3%)",
+        "model": (f"model {s.model_version.iloc[0]} (ml/engine_v2.py): O'zbekiston signallari, faqat oldingi ma'lumot, "
+                  "og'irliklar ma'lumotdan; chegara 70 vaqtinchalik (pilotda kalibrlanadi)")
+                 if "model_version" in s and s.model_version.iloc[0] == "v2"
+                 else "vaqtinchalik baseline (ml/engine.py, percentile kalibrlash: qizil ~ eng yuqori 3%)",
     }
     for d in (P, ROOT / "data" / "demo"):
         (d / "totals.json").write_text(json.dumps(totals, ensure_ascii=False, indent=1), encoding="utf-8")
