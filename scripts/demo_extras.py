@@ -34,6 +34,14 @@ def main() -> None:
         pairs["pair"] = pairs.pair.map(lambda p: " | ".join(mask_name(x) for x in p.split(" | ")))
         pairs["winner"] = pairs.winner.map(mask_name)
     pairs.to_parquet(D / "protocol_pair_profiles.parquet", index=False)
+    rp = P / "refusal_pairs.parquet"
+    if rp.exists():  # /guruhlar (refusal-chain groups) needs it offline; individuals masked
+        r = pd.read_parquet(rp)
+        for a, b in (("refuser", "refuser_name"), ("taker", "taker_name")):
+            person = [is_person(n, s) for n, s in zip(r[b], r[a])]
+            r.loc[person, b] = [alias_for(s if pd.notna(s) else n) for s, n in zip(r.loc[person, a], r.loc[person, b])]
+            r.loc[person, a] = r.loc[person, b]
+        r.to_parquet(D / "refusal_pairs.parquet", index=False)
     inn = P / "inn_profiles.parquet"
     if inn.exists():
         prof = pd.read_parquet(inn)

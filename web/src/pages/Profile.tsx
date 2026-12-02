@@ -24,6 +24,7 @@ import { fmtDate, fmtDec, fmtInt, fmtMoney, fmtMonth } from "../format";
 import { uz } from "../i18n/uz";
 import { useMask } from "../mask";
 import { useApi } from "../useApi";
+import GroupLink from "../components/GroupLink";
 import { useTheme } from "../theme";
 import { ShapeIcon } from "./Tarmoq";
 
@@ -140,6 +141,7 @@ export default function Profile() {
         </div>
         <div className="flex flex-wrap gap-2">
           <ButtonLink to="/tarmoq">{t.toNetwork}</ButtonLink>
+          <GroupLink firm={p.stir || p.id} />
           {p.stir && <ButtonLink to={`/companies/${encodeURIComponent(p.stir)}`}>{t.detailed}</ButtonLink>}
         </div>
       </div>

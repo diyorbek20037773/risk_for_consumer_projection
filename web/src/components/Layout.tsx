@@ -256,6 +256,8 @@ function crumbs(pathname: string): { label: string; to?: string }[] {
     haqida: { label: uz.nav.about, to: "/haqida" },
     tahlil: { label: uz.nav.tahlil, to: "/tahlil" },
     xarita: { label: uz.nav.xarita, to: "/xarita" },
+    guruhlar: { label: uz.nav.guruhlar, to: "/guruhlar" },
+    guruh: { label: uz.nav.guruhlar, to: "/guruhlar" },
   };
   const first = map[seg[0]];
   if (!first) return [];
@@ -263,6 +265,7 @@ function crumbs(pathname: string): { label: string; to?: string }[] {
   if (seg.length > 1) {
     if (seg[0] === "lots") out.push({ label: uz.nav.lot });
     else if (seg[0] === "kompaniya") out.push({ label: uz.nav.profile });
+    else if (seg[0] === "guruh") out.push({ label: seg[1] });
   }
   return out;
 }

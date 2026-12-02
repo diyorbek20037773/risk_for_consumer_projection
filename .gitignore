@@ -43,3 +43,4 @@ data/external/
 data/review_state.json
 data/review_state.tmp
 catboost_info/
+data/share/

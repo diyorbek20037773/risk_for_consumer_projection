@@ -9,7 +9,7 @@ import { useTheme } from "../theme";
 
 type Tone = "committee" | "commission";
 
-function useWidth<T extends HTMLElement>(initial = 520) {
+export function useWidth<T extends HTMLElement>(initial = 520) {
   const ref = useRef<T>(null);
   const [w, setW] = useState(initial);
   useEffect(() => {

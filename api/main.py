@@ -68,6 +68,9 @@ app.include_router(network_router)
 from .regions import router as regions_router  # noqa: E402
 
 app.include_router(regions_router)
+from .groups import router as groups_router  # noqa: E402
+
+app.include_router(groups_router)
 try:
     from .eda import router as eda_router
 

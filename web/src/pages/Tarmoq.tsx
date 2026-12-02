@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, LoadingBlock } from "../components/States";
 import { fmtDec, fmtInt, fmtMoney } from "../format";
 import { uz } from "../i18n/uz";
 import { useMask } from "../mask";
+import GroupLink from "../components/GroupLink";
 import { useApi } from "../useApi";
 
 const t = uz.tarmoq;
@@ -84,6 +85,7 @@ function NodePanel({ id, mask, onClose }: { id: string; mask: boolean; onClose: 
         className="flex h-11 w-full items-center justify-center rounded-md bg-accent-solid px-4 text-[15px] font-semibold text-on-accent hover:bg-accent-solid-hover">
         {t.openProfile}
       </Link>
+      <GroupLink firm={p.stir || p.id} block />
       {(p.partners ?? []).length > 0 && (
         <div>
           <h3 className="mb-1 text-[15px] font-semibold">{t.partners}</h3>
@@ -149,6 +151,9 @@ export default function Tarmoq() {
       {/* Left panel: filters + metrics */}
       <aside aria-label={t.filters} className="max-h-[40%] shrink-0 overflow-y-auto border-b border-line bg-surface lg:max-h-none lg:w-[300px] lg:border-b-0 lg:border-r">
         <div className="space-y-5 p-5">
+          <Link to="/guruhlar" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-accent hover:underline">
+            {uz.guruh.openList}
+          </Link>
           <div>
             <h1 className="text-xl font-semibold leading-tight">{t.title}</h1>
             <p className="mt-1 text-sm text-muted">{t.lead}</p>

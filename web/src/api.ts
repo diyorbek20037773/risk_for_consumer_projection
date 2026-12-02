@@ -406,6 +406,36 @@ export interface PairHistory {
   as_of?: string | null;
 }
 
+export interface GroupSummary {
+  id: string;
+  members: number;
+  lots: number;
+  handoffs: number;
+  value: number;
+  reciprocal: number;
+  loops: number;
+  top: string[];
+}
+
+export interface GroupDetail {
+  id: string;
+  nodes: { id: string; name: string; stir: string | null; refused: number; taken: number; masked: boolean }[];
+  edges: { source: string; target: string; weight: number; reciprocal: boolean }[];
+  lots: {
+    trade_id: number;
+    lot_number: string;
+    refuser: string;
+    refuser_name: string;
+    taker: string;
+    taker_name: string;
+    refused_at: string | null;
+    taken_at: string | null;
+    value: number | null;
+  }[];
+  stats: { members: number; lots: number; handoffs: number; value: number; reciprocal: number; loops: number };
+  disclaimer: string;
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -518,6 +548,11 @@ export const api = {
     buildUrl(`/komissiya/report/${tradeId}.pdf`, { deal_id: dealId }, mask),
   eda: (mask: boolean, s?: AbortSignal) => get<EdaSummary>("/eda", {}, mask, s),
   edaProfiles: (mask: boolean, s?: AbortSignal) => get<EdaProfiles>("/eda/profiles", {}, mask, s),
+  groups: (mask: boolean, s?: AbortSignal) =>
+    get<{ groups: GroupSummary[]; total: number; lots: number; value: number; disclaimer: string }>("/groups", { limit: 200 }, mask, s),
+  group: (id: string, mask: boolean, s?: AbortSignal) => get<GroupDetail>(`/groups/${encodeURIComponent(id)}`, {}, mask, s),
+  groupOfFirm: (firm: string, s?: AbortSignal) =>
+    get<{ group_id: string | null }>(`/groups/by-firm/${encodeURIComponent(firm)}`, {}, false, s),
   regions: (s?: AbortSignal) => get<RegionsResp>("/regions", {}, false, s),
   districts: (code: string, s?: AbortSignal) => get<DistrictsResp>(`/regions/${encodeURIComponent(code)}/districts`, {}, false, s),
   totals: (s?: AbortSignal) => get<{ lots_total: number; red_total: number; protocols_total: number; source: string }>("/totals", {}, false, s),
