@@ -1,6 +1,6 @@
 # PU learning — joriy lot naqshlari
 
-> **Asosiy ta'rif (jamoa qarori, 2026-12-02):** PU learning amaliyotda **"kimni birinchi tekshirish kerak?"** degan savolga javob beradi. **"Kim aybdor?"** degan savolga javob bermaydi. UI'da, PDF'da va pitch'da uni faqat shunday taqdim etamiz: tekshiruv navbatini tartiblash vositasi, ehtimol yoki ayblov emas.
+> **Asosiy ta'rif (jamoa qarori, 2026-12-02):** PU learning amaliyotda **"kimni birinchi tekshirish kerak?"** degan savolga javob beradi. **"Kim aybdor?"** degan savolga javob bermaydi. UI'da, PDF'da va pitch'da faqat tekshiruv navbatini tartiblash vositasi sifatida taqdim etiladi — ehtimol yoki ayblov emas. `pu_score` = g(x), faqat tartib uchun (kalibrlanmagan).
 
 Avtomatik: `python -m ml.pu_model`. Elkan & Noto (2008).
 
@@ -34,10 +34,10 @@ Tasodifiy daraja (P ulushi): 0.198. c = 0.316. PR-AUC bu yerda P va U ni ajratis
 
 | Guruh | Lotlar | O'rtacha ball | Ball ≥ 0.5 |
 |---|---|---|---|
-| anchor | 2 | 0.580 | 50.0% |
-| control | 85 | 0.476 | 42.4% |
-| precontract | 376 | 0.538 | 50.8% |
-| random | 150 | 0.576 | 54.7% |
-| suspicious | 428 | 0.533 | 44.2% |
+| anchor | 2 | 0.321 | 50.0% |
+| control | 85 | 0.190 | 5.9% |
+| precontract | 376 | 0.250 | 17.3% |
+| random | 150 | 0.237 | 15.3% |
+| suspicious | 428 | 0.207 | 7.5% |
 
 Cheklov: P tarixiy signallardan olingan (haqiqiy label emas). Real aniqlik qo'mitaning tasdiqlangan ishlari bilan pilotda o'lchanadi.

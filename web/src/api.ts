@@ -94,6 +94,10 @@ export interface LotDetail extends LotItem {
   };
   recommendation: { case: string; text: string; notes: string[] };
   verdict: string;
+  reason_items: { key: string; route: string; text: string; check: string }[];
+  /** PU review-priority rank (never a probability). */
+  pu: { available: boolean; top_pct: number | null; top: boolean; reasons: string[]; checks: string[]; n_scored?: number };
+  checks_all: string[];
   red_threshold: number;
   model_version: string;
   review: { status: string; status_label: string; commission_last: CommissionAction | null };
@@ -211,6 +215,8 @@ export interface QueueItem extends LotItem {
   review: ReviewView;
   slot: "today" | "waiting" | null;
   overdue: boolean;
+  ai_tag: boolean;
+  pu_top_pct: number | null;
 }
 
 export interface AuditEntry {
@@ -235,6 +241,7 @@ export interface Queue {
   kpis: {
     awaiting: number;
     red: number;
+    ai: number;
     open_red: number;
     queue_today: number;
     waiting: number;
@@ -280,6 +287,8 @@ export interface CommissionLot extends CommissionSafe {
 
 export interface CommissionReport extends CommissionSafe {
   ss: SsIndicator;
+  /** Route A (supplier–supplier) check steps only. */
+  checks: string[];
   protocol: LotDetail["protocol"];
   recommendation: { case: string; text: string; notes: string[]; primary_action: "refer" | "explain" | null };
   commission_actions: CommissionAction[];

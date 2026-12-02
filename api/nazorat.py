@@ -19,7 +19,7 @@ import pandas as pd
 from . import i18n as I
 from . import labels as L
 from . import review
-from .service import LIST_COLS, bidders_table, clean, entity, lot_item, present, signals
+from .service import LIST_COLS, bidders_table, checks_for, clean, entity, lot_item, present, signals
 from .store import cache, lots, protocols
 from .store import population_totals as totals
 
@@ -209,17 +209,27 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
     def st_of(t) -> str:
         return (items_state.get(str(int(t))) or {}).get("status", "yangi")
 
+    from .pu import pu_map
+
+    pu = pu_map()
     st_series = W["trade_id"].map(st_of)
     hours = ((t_now - W["protocol_date"]).dt.total_seconds() / 3600.0).clip(lower=0)
     red = (W["risk_level"] == "qizil").to_numpy()
+    # AI pattern: PU top decile and NOT red (red lots are already first in the queue)
+    ai = np.array([bool(pu.get(int(t), {}).get("top")) for t in W["trade_id"]]) & ~red
+    pu_score = np.array([pu.get(int(t), {}).get("score", 0.0) for t in W["trade_id"]])
+    flagged = red | ai
     is_open = st_series.isin(L.REVIEW_OPEN).to_numpy()
 
-    order = W.assign(_red=red.astype(int), _h=hours).sort_values(
-        ["_red", "risk_score", "_h"], ascending=[False, False, False], kind="stable")
-    open_red_ids = order.loc[(order["_red"] == 1) & order["trade_id"].map(st_of).isin(L.REVIEW_OPEN), "deal_id"].tolist()
+    grp = np.where(red, 0, np.where(ai, 1, 2))
+    key = np.where(grp == 1, pu_score * 100, W["risk_score"].to_numpy())
+    order = W.assign(_red=red.astype(int), _ai=ai, _grp=grp, _k=key, _h=hours).sort_values(
+        ["_grp", "_k", "_h"], ascending=[True, False, False], kind="stable")
+    # capacity applies to the combined list (red + AI pattern)
+    open_red_ids = order.loc[(order["_grp"] < 2) & order["trade_id"].map(st_of).isin(L.REVIEW_OPEN), "deal_id"].tolist()
     today_ids = set(open_red_ids[:capacity])
     waiting_ids = set(open_red_ids[capacity:])
-    overdue_mask = red & is_open & (hours.to_numpy() > sla)
+    overdue_mask = flagged & is_open & (hours.to_numpy() > sla)
 
     allst = P["trade_id"].map(st_of)
     amt = P["contract_amount"].fillna(0.0)
@@ -229,6 +239,7 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
     kpis = {
         "awaiting": int(len(W)),
         "red": int(red.sum()),
+        "ai": int(ai.sum()),
         "open_red": len(open_red_ids),
         "queue_today": len(today_ids),
         "waiting": len(waiting_ids),
@@ -257,6 +268,10 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
     view = order
     if level in ("qizil", "yashil"):
         view = view[view["risk_level"] == level]
+    elif level == "flagged":
+        view = view[view["_grp"] < 2]
+    elif level == "ai":
+        view = view[view["_ai"]]
     if status == "open":
         view = view[view["trade_id"].map(st_of).isin(L.REVIEW_OPEN)]
     elif status in L.REVIEW_STATUSES:
@@ -264,7 +279,7 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
     total = len(view)
     page = view.iloc[offset: offset + limit]
     rows = []
-    for r in page[present(page, ROW_COLS) + ["_h"]].to_dict("records"):
+    for r in page[present(page, ROW_COLS) + ["_h", "_ai"]].to_dict("records"):
         it = lot_item(r, mask)
         h = float(r["_h"])
         rv = _review_view(items_state.get(str(int(r["trade_id"]))))
@@ -273,7 +288,9 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
             "routing": routing_list(bool(r["route_ss"]), bool(r["route_cs"])),
             "review": rv,
             "slot": "today" if r["deal_id"] in today_ids else ("waiting" if r["deal_id"] in waiting_ids else None),
-            "overdue": bool(r["risk_level"] == "qizil" and rv["status"] in L.REVIEW_OPEN and h > sla),
+            "overdue": bool((r["risk_level"] == "qizil" or r["_ai"]) and rv["status"] in L.REVIEW_OPEN and h > sla),
+            "ai_tag": bool(r["_ai"]),
+            "pu_top_pct": (pu.get(int(r["trade_id"])) or {}).get("top_pct"),
         })
         rows.append(it)
     audit = [review.audit_view(e) for e in reversed(state["audit"][-40:])]
@@ -364,6 +381,8 @@ def commission_report(trade_id: int, deal_id: int | None, mask: bool) -> dict | 
     st = review.load()["items"].get(str(trade_id)) or {}
     it.update({
         "ss": ind,
+        # supplier–supplier (route A) check steps only; route B checks never reach the commission
+        "checks": checks_for(r, route="A"),
         "protocol": prot,
         "recommendation": _ss_recommendation(ind),
         "commission_actions": [review.commission_view(c) for c in st.get("commission", [])],

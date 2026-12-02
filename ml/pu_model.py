@@ -125,7 +125,11 @@ def main() -> None:
     final = CatBoostClassifier(iterations=400, depth=4, learning_rate=0.05, auto_class_weights="Balanced",
                                random_seed=SEED, verbose=False).fit(X, y)
     shap = final.get_feature_importance(Pool(X, y), type="ShapValues")[:, :-1]
-    d["pu_score"] = np.clip(g_oof / c, 0, 1)  # out-of-fold, so a lot is never scored by a model that saw it
+    # Out-of-fold, so a lot is never scored by a model that saw it. pu_score = g(x) is rank-equivalent to the
+    # Elkan-Noto PU probability g/c but is NOT clipped (clipping g/c at 1 tied 27% of lots and broke the
+    # "top 10%" ranking). Only ranks are shown in the UI ("who to check first", never "who is guilty").
+    d["pu_score"] = g_oof
+    d["pu_prob_uncalibrated"] = np.clip(g_oof / c, 0, 1)
     reasons, checks = [], []
     for i in range(len(d)):
         top = [j for j in np.argsort(-shap[i]) if shap[i, j] > 0][:3]
@@ -142,13 +146,18 @@ def main() -> None:
         checks.append(" | ".join(dict.fromkeys(ck)))
     d["pu_reasons"], d["pu_checks"] = reasons, checks
     imp = pd.Series(np.abs(shap).mean(axis=0), index=feats).sort_values(ascending=False)
-    d[["trade_id", "pu_score", "pu_reasons", "pu_checks", "label"]].to_parquet(P / "pu_scores.parquet", index=False)
+    d[["trade_id", "pu_score", "pu_prob_uncalibrated", "pu_reasons", "pu_checks", "label"]].to_parquet(P / "pu_scores.parquet", index=False)
 
     tg = pd.read_csv(ROOT / "data/raw/etender/protocols/_targets.csv").set_index("trade_id").group
     d["group"] = d.trade_id.map(tg).fillna("other")
     grp = d.groupby("group").agg(lots=("trade_id", "size"), mean_score=("pu_score", "mean"),
                                  share_ge_05=("pu_score", lambda x: (x >= 0.5).mean()))
-    md = ["# PU learning — joriy lot naqshlari", "", "Avtomatik: `python -m ml.pu_model`. Elkan & Noto (2008).", "",
+    md = ["# PU learning — joriy lot naqshlari", "",
+          "> **Asosiy ta'rif (jamoa qarori, 2026-12-02):** PU learning amaliyotda **\"kimni birinchi tekshirish kerak?\"** degan "
+          "savolga javob beradi. **\"Kim aybdor?\"** degan savolga javob bermaydi. UI'da, PDF'da va pitch'da faqat tekshiruv "
+          "navbatini tartiblash vositasi sifatida taqdim etiladi — ehtimol yoki ayblov emas. `pu_score` = g(x), faqat tartib uchun "
+          "(kalibrlanmagan).", "",
+          "Avtomatik: `python -m ml.pu_model`. Elkan & Noto (2008).", "",
           f"- Lotlar: {len(d):,}; P (tarixdan musbat): {int(y.sum())} ({y.mean():.1%}); U (noma'lum): {int((y == 0).sum())}.",
           f"- Model faqat JORIY lot belgilaridan o'rganadi ({len(feats)} ta): narxlar, vaqt, ishtirokchilar, malaka, baholash usuli.",
           "- Bo'linish: StratifiedGroupKFold (buyurtmachi bo'yicha) — bitta buyurtmachining partiyasi train va testga bo'linmaydi.", "",

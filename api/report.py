@@ -191,6 +191,13 @@ def build_pdf(lot: dict, audience: str = "committee") -> bytes:
         if lot.get("top_anomaly_feature"):
             story.append(P(f"{T['anomaly']}: {lot['top_anomaly_feature']['label']}.", "small"))
 
+    # Checklist: Committee = all routes + AI pattern checks; commission = route A (supplier–supplier) only
+    checks = lot.get("checks") if commission else lot.get("checks_all")
+    if checks:
+        story.append(Paragraph(T["checks"], st["h"]))
+        for c in checks:
+            story.append(P(f"☐ {c}"))
+
     story.append(Paragraph(T["rec"], st["h"]))
     rec = lot.get("recommendation") or {}
     story.append(P("• " + rec.get("text", "")))

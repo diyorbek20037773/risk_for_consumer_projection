@@ -118,6 +118,27 @@ def signal_text(sig: dict, r: dict) -> str:
     return I.uz_reason_cleanup(sig.get("text", key), None)
 
 
+def reason_items(r: dict, route: str | None = None, top: int = 3) -> list[dict]:
+    """Top signals as {key, route, text, check}; `check` is the model's "what to check" step (Uzbek source text)."""
+    sigs = signals(r)
+    if route:
+        sigs = [x for x in sigs if x.get("route") == route]
+    return [{"key": x.get("key", ""), "route": x.get("route", ""), "text": signal_text(x, r),
+             "check": I.uz_reason_cleanup(x.get("check", ""), None) if x.get("check") else ""} for x in sigs[:top]]
+
+
+def checks_for(r: dict, route: str | None = None) -> list[str]:
+    """All distinct check steps of the lot's signals (optionally one route only), strongest first."""
+    out: list[str] = []
+    for x in signals(r):
+        if route and x.get("route") != route:
+            continue
+        c = (x.get("check") or "").strip()
+        if c and c not in out:
+            out.append(I.uz_reason_cleanup(c, None))
+    return out
+
+
 def reasons_for(r: dict, route: str | None = None) -> list[str]:
     sigs = signals(r)
     if sigs:
@@ -550,6 +571,17 @@ def lot_detail(trade_id: int, deal_id: int | None, mask: bool) -> dict | None:
     item = lot_item(r, mask)
     reasons = reasons_for(r)
     item["reasons"] = reasons
+    items = reason_items(r)
+    item["reason_items"] = items if items else [{"key": "", "route": "", "text": x, "check": ""} for x in reasons]
+    from .pu import pu_view
+
+    item["pu"] = pu_view(trade_id)
+    # Committee checklist: every route's checks plus the AI pattern checks (deduplicated)
+    allc = checks_for(r)
+    for c in item["pu"]["checks"]:
+        if c not in allc:
+            allc.append(c)
+    item["checks_all"] = allc
     RL = I.t("rules")
     item["rules"] = [
         {"key": k, "label": RL[k][0], "description": RL[k][1], "active": bool(r.get(f"r_{k}", 0))}

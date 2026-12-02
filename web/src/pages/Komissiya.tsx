@@ -124,6 +124,26 @@ function SsChip({ ss }: { ss: SsIndicator }) {
   );
 }
 
+/** Route A (supplier–supplier) check steps; ticks are local to this browser view. */
+function Checklist({ items }: { items: string[] }) {
+  const [done, setDone] = useState<Record<number, boolean>>({});
+  return (
+    <Panel title={t.checksTitle} note={t.checksNote}>
+      <ul className="space-y-1">
+        {items.map((c, i) => (
+          <li key={c}>
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1.5 text-[15px]">
+              <input type="checkbox" checked={!!done[i]} onChange={(e) => setDone({ ...done, [i]: e.target.checked })}
+                className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent-solid)]" />
+              <span className={done[i] ? "text-muted line-through" : ""}>{c}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 function Report({ r, onDone }: { r: CommissionReport; onDone: () => void }) {
   const { mask } = useMask();
   const last = r.commission_actions[r.commission_actions.length - 1];
@@ -191,6 +211,8 @@ function Report({ r, onDone }: { r: CommissionReport; onDone: () => void }) {
           ))}
         </div>
       </Panel>
+
+      {r.checks.length > 0 && <Checklist items={r.checks} />}
 
       <Panel title={uz.lot.bidders} note={uz.lot.biddersNote}>
         <Bidders protocol={r.protocol} linkCompanies={false} />

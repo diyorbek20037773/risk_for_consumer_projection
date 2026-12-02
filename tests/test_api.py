@@ -200,3 +200,76 @@ def test_languages(client, red_lot):
         assert j["disclaimer"] and j["verdict"]
     ru = client.get(f"/api/lots/{red_lot['trade_id']}", params={"lang": "ru"}).json()
     assert "Рекомендуется" in ru["level_label"] or "рекомендуется" in ru["level_label"]
+
+
+# ---------------------------------------------------------------- PU review priority + checks
+def _pu_trade():
+    from api.pu import pu_map
+
+    m = pu_map()
+    if not m:
+        pytest.skip("pu_scores not available")
+    from api.store import lots
+
+    have = set(lots().df["trade_id"].tolist())
+    for tid in m:
+        if tid in have:
+            return tid
+    pytest.skip("no scored lot with a PU score")
+
+
+def test_pu_fields_rank_only(client):
+    tid = _pu_trade()
+    j = client.get(f"/api/lots/{tid}").json()
+    pu = j["pu"]
+    assert pu["available"] is True
+    assert 1 <= pu["top_pct"] <= 100
+    assert "score" not in pu  # the uncalibrated score is never exposed, only its rank
+    assert isinstance(pu["reasons"], list) and isinstance(pu["checks"], list)
+    assert all("check" in x for x in j["reason_items"])
+
+
+def test_commission_has_no_route_b_checks(client):
+    import json as _json
+
+    from api.service import signals
+    from api.store import lots
+
+    d = lots().df
+    if "signals_json" not in d.columns:
+        pytest.skip("v1 model file")
+    cust = client.get("/api/komissiya/customers").json()["customers"]
+    if not cust:
+        pytest.skip("no pre-contract lots")
+    checked = 0
+    for c in cust[:5]:
+        for lot in client.get("/api/komissiya/lots", params={"customer_stir": c["customer_stir"]}).json()["lots"][:5]:
+            rep = client.get(f"/api/komissiya/report/{lot['trade_id']}").json()
+            txt = _json.dumps(rep, ensure_ascii=False)
+            rows = d[d["trade_id"] == lot["trade_id"]]
+            b_checks = {x.get("check") for sj in rows["signals_json"] for x in signals({"signals_json": sj})
+                        if x.get("route") == "B" and x.get("check")}
+            a_checks = {x.get("check") for sj in rows["signals_json"] for x in signals({"signals_json": sj})
+                        if x.get("route") == "A" and x.get("check")}
+            for bc in b_checks - a_checks:
+                assert bc.replace(".", ",") not in txt and bc not in txt
+            assert "pu" not in rep
+            checked += 1
+    assert checked > 0
+
+
+def test_queue_includes_pu_tagged_items(client):
+    j = client.get("/api/nazorat", params={"window": 0, "level": "ai", "limit": 20}).json()
+    from api.pu import pu_stats
+
+    if pu_stats()["top"] == 0:
+        pytest.skip("no PU top lots")
+    assert j["total"] > 0 and all(i["ai_tag"] and i["risk_level"] != "qizil" for i in j["items"])
+    f = client.get("/api/nazorat", params={"window": 0, "level": "flagged", "limit": 500}).json()["items"]
+    seen_ai = False
+    for i in f:  # red first, then AI-tagged
+        if i["ai_tag"]:
+            seen_ai = True
+        elif seen_ai:
+            assert i["risk_level"] != "qizil"
+    assert f[0]["risk_level"] == "qizil" or f[0]["ai_tag"]

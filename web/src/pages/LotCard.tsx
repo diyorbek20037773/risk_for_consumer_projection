@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError, type Bidder, type LotDetail } from "../api";
 import { ButtonLink, ExternalButton } from "../components/Buttons";
@@ -195,6 +195,58 @@ function Rules({ d }: { d: LotDetail }) {
   );
 }
 
+/** PU review-priority block: a rank among scored protocol lots, never a probability or a verdict. */
+function AiPriority({ pu }: { pu: LotDetail["pu"] }) {
+  const [done, setDone] = useState<Record<number, boolean>>({});
+  return (
+    <Panel title={uz.lot.aiTitle}>
+      {!pu.available ? (
+        <p className="text-muted">{uz.lot.aiNoProtocol}</p>
+      ) : (
+        <div className="space-y-4">
+          <div>
+            <span className="inline-flex items-center rounded-full bg-accent-soft px-3 py-1 text-sm font-semibold text-accent">
+              {uz.lot.aiBadge(pu.top_pct ?? 100)}
+            </span>
+            <p className="mt-2 text-sm text-muted">{uz.lot.aiNote}</p>
+          </div>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <h3 className="mb-2 text-[15px] font-semibold">{uz.lot.aiWhy}</h3>
+              <ul className="space-y-1.5">
+                {pu.reasons.map((r) => (
+                  <li key={r} className="flex gap-2 text-[15px]">
+                    <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-accent-solid" />
+                    {r}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <fieldset>
+              <legend className="mb-2 text-[15px] font-semibold">{uz.lot.aiChecks}</legend>
+              <ul className="space-y-1">
+                {pu.checks.map((c, i) => (
+                  <li key={c}>
+                    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1.5 text-[15px]">
+                      <input
+                        type="checkbox"
+                        checked={!!done[i]}
+                        onChange={(e) => setDone({ ...done, [i]: e.target.checked })}
+                        className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent-solid)]"
+                      />
+                      <span className={done[i] ? "text-muted line-through" : ""}>{c}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          </div>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
 export default function LotCard() {
   const { tradeId = "" } = useParams();
   const [sp] = useSearchParams();
@@ -284,19 +336,26 @@ export default function LotCard() {
 
       <div className="grid gap-6 lg:grid-cols-5">
         <Panel title={uz.lot.why} className="lg:col-span-3">
-          {d.reasons.length ? (
+          {d.reason_items.length ? (
             <ol className="space-y-3">
-              {d.reasons.map((r, i) => (
-                <li key={r} className="flex gap-3">
+              {d.reason_items.map((r, i) => (
+                <li key={`${r.key}-${i}`} className="flex gap-3">
                   <span
                     aria-hidden
                     className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold tnum ${
-                      red ? "bg-risk-red-soft text-risk-red-ink" : "bg-canvas text-ink-2"
+                      red ? "bg-risk-red-soft text-risk-red-ink" : "bg-surface-2 text-ink-2"
                     }`}
                   >
                     {i + 1}
                   </span>
-                  <span className="text-[17px] leading-relaxed text-ink">{r}</span>
+                  <span className="min-w-0">
+                    <span className="block text-[17px] leading-relaxed text-ink">{r.text}</span>
+                    {r.check && (
+                      <span className="mt-0.5 block text-sm text-ink-2">
+                        <span className="font-semibold">{uz.lot.checkPrefix}:</span> {r.check}
+                      </span>
+                    )}
+                  </span>
                 </li>
               ))}
             </ol>
@@ -330,6 +389,8 @@ export default function LotCard() {
           </a>
         </Panel>
       </div>
+
+      <AiPriority pu={d.pu} />
 
       <Panel title={uz.lot.bidders} note={uz.lot.biddersNote}>
         <Bidders protocol={d.protocol} />

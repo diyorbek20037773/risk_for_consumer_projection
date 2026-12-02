@@ -163,6 +163,7 @@ function SlotTag({ it }: { it: QueueItem }) {
       {it.slot === "today" && <span className="text-accent">{t.slotToday}</span>}
       {it.slot === "waiting" && <span className="text-muted">{t.slotWaiting}</span>}
       {it.review.urgent && <span className="text-ink-2">{t.urgent}</span>}
+      {it.ai_tag && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-accent">{t.aiTag}</span>}
     </div>
   );
 }
@@ -406,7 +407,7 @@ export default function Nazorat() {
   const actor = ROLE_ACTOR[role];
   const roleName = uz.roles[role].name;
   const [win, setWin] = useState(14);
-  const [level, setLevel] = useState<string>("qizil");
+  const [level, setLevel] = useState<string>("flagged");
   const [offset, setOffset] = useState(0);
   const [drawer, setDrawer] = useState<QueueItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -466,9 +467,13 @@ export default function Nazorat() {
             bodyClassName=""
             actions={
               <div className="flex flex-wrap gap-2">
-                <div className="flex rounded-md border border-line-strong bg-surface-2 p-0.5" role="group" aria-label={uz.lots.level}>
-                  <button type="button" aria-pressed={level === "qizil"} className={seg(level === "qizil")} onClick={() => { setLevel("qizil"); setOffset(0); }}>{t.onlyRed}</button>
-                  <button type="button" aria-pressed={level === "all"} className={seg(level === "all")} onClick={() => { setLevel("all"); setOffset(0); }}>{t.all}</button>
+                <div className="flex flex-wrap rounded-md border border-line-strong bg-surface-2 p-0.5" role="group" aria-label={uz.lots.level}>
+                  {([["flagged", t.flagged], ["qizil", t.onlyRed], ["ai", t.onlyAi], ["all", t.all]] as const).map(([v, label]) => (
+                    <button key={v} type="button" aria-pressed={level === v} className={seg(level === v)}
+                      onClick={() => { setLevel(v); setOffset(0); }}>
+                      {label}
+                    </button>
+                  ))}
                 </div>
                 <div className="flex rounded-md border border-line-strong bg-surface-2 p-0.5" role="group" aria-label={t.hours}>
                   <button type="button" aria-pressed={win === 14} className={seg(win === 14)} onClick={() => { setWin(14); setOffset(0); }}>{t.window14}</button>
