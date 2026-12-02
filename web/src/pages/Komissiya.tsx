@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api, type CommissionReport } from "../api";
+import { api, type CommissionReport, type SsIndicator } from "../api";
 import { Panel } from "../components/Panel";
-import { RiskBadge } from "../components/Risk";
 import { EmptyState, ErrorState, LoadingBlock, Skeleton } from "../components/States";
 import { fmtDateTime, fmtInt, fmtMoneyExact, fmtPct } from "../format";
 import { uz } from "../i18n/uz";
@@ -16,7 +15,7 @@ const select = "h-11 w-full rounded-md border border-line-strong bg-surface px-3
 
 function Stepper() {
   return (
-    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label="Xarid jarayoni">
+    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" aria-label={t.process}>
       {t.steps.map((s, i) => {
         const done = i < CURRENT_STEP;
         const cur = i === CURRENT_STEP;
@@ -28,7 +27,7 @@ function Stepper() {
               cur ? "border-accent bg-accent-soft" : done ? "border-line bg-surface" : "border-dashed border-line-strong bg-canvas"
             }`}
           >
-            <span className={`text-sm tnum ${cur ? "text-accent" : "text-muted"}`}>{i + 1}-bosqich</span>
+            <span className={`text-sm tnum ${cur ? "text-accent" : "text-muted"}`}>{t.stepN(i + 1)}</span>
             <p className={`text-[15px] font-semibold leading-snug ${cur ? "text-accent" : done ? "text-ink" : "text-muted"}`}>
               {s}
               {i === CURRENT_STEP && <span className="font-normal"> (Risk)</span>}
@@ -64,21 +63,30 @@ function Actions({ r, onDone }: { r: CommissionReport; onDone: () => void }) {
     }
   };
   const btn = "inline-flex h-11 items-center justify-center rounded-md px-4 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-50";
+  const primary = `${btn} bg-accent-solid text-on-accent hover:bg-accent-solid-hover`;
+  const secondary = `${btn} border border-line-strong bg-surface hover:bg-surface-hover`;
+  // When bidder signals are strong, asking the bidders first could tip them off: refer to the Committee instead.
+  const referFirst = r.recommendation.primary_action === "refer";
+  const explainBtn = (
+    <button key="explain" type="button" disabled={busy} onClick={() => run("explain")} className={referFirst ? secondary : primary}>
+      {t.actExplain}
+    </button>
+  );
+  const referBtn = (
+    <button key="refer" type="button" disabled={busy} onClick={() => run("refer")} className={referFirst ? primary : secondary}>
+      {t.actRefer}
+    </button>
+  );
   return (
     <Panel title={t.actions}>
       <label htmlFor="k-comment" className="mb-1 block text-sm font-semibold text-ink-2">{t.commentLabel}</label>
       <textarea id="k-comment" rows={3} maxLength={2000} value={comment} onChange={(e) => setComment(e.target.value)}
         aria-describedby="k-comment-hint"
-        className="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-[15px] hover:border-faint" />
+        className="w-full rounded-md border border-line-strong px-3 py-2 text-[15px] hover:border-faint" />
       <p id="k-comment-hint" className="mt-1 text-sm text-muted">{t.commentHint}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" disabled={busy} onClick={() => run("explain")} className={`${btn} bg-accent text-white hover:bg-accent-hover`}>
-          {t.actExplain}
-        </button>
-        <button type="button" disabled={busy} onClick={() => run("refer")} className={`${btn} border border-line-strong bg-surface hover:bg-canvas`}>
-          {t.actRefer}
-        </button>
-        <button type="button" disabled={busy || !comment.trim()} onClick={() => run("no_risk")} className={`${btn} border border-line-strong bg-surface hover:bg-canvas`}>
+        {referFirst ? [referBtn, explainBtn] : [explainBtn, referBtn]}
+        <button type="button" disabled={busy || !comment.trim()} onClick={() => run("no_risk")} className={secondary}>
           {t.actNoRisk}
         </button>
       </div>
@@ -90,7 +98,7 @@ function Actions({ r, onDone }: { r: CommissionReport; onDone: () => void }) {
           <p className="text-sm font-semibold text-ink-2">{t.history}</p>
           <ul className="mt-1 space-y-1 text-sm">
             {r.commission_actions.map((c) => (
-              <li key={c.ts + c.action}>
+              <li key={c.ts + c.action} className="break-words">
                 <span className="tnum text-muted">{fmtDateTime(c.ts)}</span> {c.label}
                 {c.comment && <span className="text-muted">: {c.comment}</span>}
               </li>
@@ -102,16 +110,43 @@ function Actions({ r, onDone }: { r: CommissionReport; onDone: () => void }) {
   );
 }
 
+/** Supplier–supplier indicator. Deliberately not red/green: it is not the binary risk level. */
+function SsChip({ ss }: { ss: SsIndicator }) {
+  const strong = ss.level === "strong";
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${
+        strong ? "bg-accent-solid text-on-accent" : ss.level === "some" ? "bg-accent-soft text-accent" : "bg-surface-2 text-muted"
+      }`}
+    >
+      {ss.level === "noprot" ? t.noProtocol : `${t.ssTitle}: ${ss.label}`}
+    </span>
+  );
+}
+
 function Report({ r, onDone }: { r: CommissionReport; onDone: () => void }) {
-  const red = r.risk_level === "qizil";
+  const { mask } = useMask();
+  const last = r.commission_actions[r.commission_actions.length - 1];
   return (
     <div className="space-y-6">
-      <section className={`rounded-lg border bg-surface p-5 ${red ? "border-risk-red/50" : "border-line"}`}>
+      <section className="panel p-5">
         <p className="text-sm text-muted">{uz.fields.lotNumber} <span className="tnum">{r.lot_number}</span></p>
         <h2 className="mt-0.5 text-xl font-semibold leading-snug">{r.title}</h2>
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <RiskBadge level={r.risk_level} score={r.risk_score} size="lg" />
-          <span className="text-[15px] font-semibold text-ink-2">{red ? uz.risk.redLong : uz.risk.greenLong}</span>
+          <SsChip ss={r.ss} />
+          {last && (
+            <span className="inline-flex items-center rounded-full border border-line px-3 py-1 text-sm text-ink-2">
+              {t.lastAction}: {last.label}
+            </span>
+          )}
+          <a
+            href={api.komPdfUrl(r.trade_id, r.deal_id, mask)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-11 items-center rounded-md border border-line-strong bg-surface px-4 text-[15px] font-semibold hover:bg-surface-hover sm:ml-auto"
+          >
+            {t.pdf}
+          </a>
         </div>
         <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-[15px] sm:grid-cols-4">
           <div><dt className="text-sm text-muted">{uz.fields.startPrice}</dt><dd className="tnum">{fmtMoneyExact(r.start_amount)}</dd></div>
@@ -121,37 +156,45 @@ function Report({ r, onDone }: { r: CommissionReport; onDone: () => void }) {
         </dl>
       </section>
 
-      {r.mode === "committee_review" ? (
-        <div className="rounded-lg border border-line bg-surface p-5">
-          <p className="text-lg font-semibold">{t.committeeReview}</p>
-          <p className="mt-1 text-muted">{t.committeeReviewHint}</p>
-        </div>
-      ) : (
-        <>
-          <Panel title={t.signals} note={t.signalsNote}>
-            {r.reasons.length ? (
-              <ol className="space-y-3">
-                {r.reasons.map((x, i) => (
-                  <li key={x} className="flex gap-3">
-                    <span aria-hidden className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${red ? "bg-risk-red-soft text-risk-red-ink" : "bg-canvas text-ink-2"}`}>{i + 1}</span>
-                    <span className="text-[17px] leading-relaxed">{x}</span>
+      <Panel title={t.ssTitle} note={t.ssNote}>
+        {r.ss.available ? (
+          <>
+            <p className="text-[15px] text-ink-2">
+              {t.ssFlags(r.ss.count, r.ss.total)}
+              {r.ss.score !== undefined && r.ss.score !== null && (
+                <span className="ml-3 text-muted">
+                  {t.ssScore}: <span className="figure font-semibold text-ink">{r.ss.score}/100</span>
+                </span>
+              )}
+            </p>
+            {r.ss.flags.length ? (
+              <ul className="mt-3 space-y-2">
+                {r.ss.flags.map((f) => (
+                  <li key={f.key} className="flex gap-2.5 text-[16px]">
+                    <span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-accent-solid" />
+                    {f.label}
                   </li>
                 ))}
-              </ol>
+              </ul>
             ) : (
-              <p className="text-muted">{t.noSignals}</p>
+              <p className="mt-2 text-muted">{t.noSignals}</p>
             )}
-            <div className={`mt-5 rounded-md border-l-4 bg-canvas px-4 py-3 ${red ? "border-risk-red" : "border-risk-green"}`}>
-              <p className="text-sm font-semibold text-ink-2">{uz.lot.recommendation}</p>
-              <p className="mt-0.5 text-[15px]">{r.recommendation.text}</p>
-              {r.recommendation.notes.map((n) => <p key={n} className="mt-1 text-sm text-muted">{n}</p>)}
-            </div>
-          </Panel>
-          <Panel title={uz.lot.bidders} note={uz.lot.biddersNote}>
-            <Bidders protocol={r.protocol} linkCompanies={false} />
-          </Panel>
-        </>
-      )}
+          </>
+        ) : (
+          <p className="text-muted">{t.noProtocol}</p>
+        )}
+        <div className="mt-5 rounded-md border-l-4 border-accent-solid bg-surface-2 px-4 py-3">
+          <p className="text-sm font-semibold text-ink-2">{uz.lot.recommendation}</p>
+          <p className="mt-0.5 text-[15px]">{r.recommendation.text}</p>
+          {r.recommendation.notes.map((n) => (
+            <p key={n} className="mt-1 text-sm text-muted">{n}</p>
+          ))}
+        </div>
+      </Panel>
+
+      <Panel title={uz.lot.bidders} note={uz.lot.biddersNote}>
+        <Bidders protocol={r.protocol} linkCompanies={false} />
+      </Panel>
 
       <Actions r={r} onDone={onDone} />
       <p className="rounded-md border border-line bg-surface px-4 py-3 text-sm text-muted">{r.disclaimer} {uz.footer.sources}.</p>
@@ -181,7 +224,7 @@ export default function Komissiya() {
   return (
     <div className="space-y-6">
       <div className="max-w-3xl">
-        <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">{t.title}</h1>
+        <h1 className="page-title">{t.title}</h1>
         <p className="mt-1 text-muted">{t.lead}</p>
       </div>
       <Stepper />
@@ -200,7 +243,7 @@ export default function Komissiya() {
               <select id="k-cust" className={select} value={customer} onChange={(e) => set({ customer: e.target.value, lot: null })}>
                 {customers.data.customers.map((c) => (
                   <option key={c.customer_stir} value={c.customer_stir}>
-                    {c.customer_name.slice(0, 70)} ({t.lotsCount(c.lots, c.red)})
+                    {c.customer_name.slice(0, 70)} ({t.lotsCount2(c.lots, c.ss_lots)})
                   </option>
                 ))}
               </select>
@@ -210,7 +253,7 @@ export default function Komissiya() {
               <select id="k-lot" className={select} value={lotKey} disabled={!lots.length} onChange={(e) => set({ lot: e.target.value })}>
                 {lots.map((l) => (
                   <option key={l.deal_id} value={`${l.trade_id}:${l.deal_id}`}>
-                    {l.risk_level === "qizil" ? uz.risk.red : uz.risk.green} {l.risk_score} — {l.lot_number} — {l.title.slice(0, 60)}
+                    {l.lot_number} — {l.ss.level === "noprot" ? t.noProtocol : l.ss.label} — {l.title.slice(0, 60)}
                   </option>
                 ))}
               </select>

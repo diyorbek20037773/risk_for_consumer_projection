@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 const base =
   "inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-[15px] font-semibold";
 const styles = {
-  primary: `${base} bg-accent text-white hover:bg-accent-hover`,
+  primary: `${base} bg-accent-solid text-on-accent hover:bg-accent-solid-hover`,
   secondary: `${base} border border-line-strong bg-surface text-ink hover:bg-canvas`,
   ghost: `${base} text-accent hover:bg-accent-soft`,
 };

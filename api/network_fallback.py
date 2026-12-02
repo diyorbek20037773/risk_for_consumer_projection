@@ -15,7 +15,8 @@ import numpy as np
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Query
 
-from . import labels as L
+from . import i18n as I
+from . import labels as L  # noqa: F401
 from .masking import alias_for, is_person
 from .service import clean, split_reasons
 from .store import RULE_KEYS, cache, lots, protocols
@@ -261,7 +262,7 @@ def node(nid: str, mask: int = Query(1, ge=0, le=1)):
     col = "winner_stir" if a["type"] == "supplier" else "customer_stir"
     mine = d[d[col] == a["stir"]] if a.get("stir") else d.iloc[0:0]
     radar = [
-        {"axis": L.RULES[k]["label"], "key": k, "value": float(mine[f"r_{k}"].mean()) if len(mine) else 0.0}
+        {"axis": I.t("rules")[k][0], "key": k, "value": float(mine[f"r_{k}"].mean()) if len(mine) else 0.0}
         for k in RULE_KEYS if f"r_{k}" in d
     ]
     partners = []
@@ -298,6 +299,6 @@ def node(nid: str, mask: int = Query(1, ge=0, le=1)):
         "nearest_clusters": nearest,
         "timeline": tl,
         "last_lots": last,
-        "disclaimer": L.DISCLAIMER,
+        "disclaimer": I.t("disclaimer"),
     })
     return base

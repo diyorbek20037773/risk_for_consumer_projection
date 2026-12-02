@@ -24,6 +24,7 @@ import { fmtDate, fmtDec, fmtInt, fmtMoney, fmtMonth } from "../format";
 import { uz } from "../i18n/uz";
 import { useMask } from "../mask";
 import { useApi } from "../useApi";
+import { useTheme } from "../theme";
 import { ShapeIcon } from "./Tarmoq";
 
 const t = uz.profile;
@@ -33,7 +34,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "re
   return (
     <div className="px-4 py-3">
       <p className="text-sm text-muted">{label}</p>
-      <p className={`mt-0.5 text-2xl font-semibold tnum ${tone === "red" ? "text-risk-red-ink" : ""}`}>{value}</p>
+      <p className={`mt-0.5 figure text-2xl font-bold ${tone === "red" ? "text-risk-red-ink" : ""}`}>{value}</p>
     </div>
   );
 }
@@ -41,6 +42,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "re
 /** Radar axis label wrapped onto at most two lines so long Uzbek labels are not clipped. */
 function AxisTick(props: { x?: number; y?: number; payload?: { value: string }; textAnchor?: string }) {
   const { x = 0, y = 0, payload, textAnchor = "middle" } = props;
+  const { colors: c } = useTheme();
   const words = String(payload?.value ?? "").split(" ");
   const lines: string[] = [];
   let cur = "";
@@ -54,7 +56,7 @@ function AxisTick(props: { x?: number; y?: number; payload?: { value: string }; 
   const shown = lines.slice(0, 2);
   if (lines.length > 2) shown[1] = `${shown[1]}…`;
   return (
-    <text x={x} y={y} textAnchor={textAnchor as "start" | "middle" | "end"} fontSize={12} fill="#3B4250">
+    <text x={x} y={y} textAnchor={textAnchor as "start" | "middle" | "end"} fontSize={12} fill={c.ink2}>
       {shown.map((l, i) => (
         <tspan key={i} x={x} dy={i === 0 ? (y < 150 ? -4 : 4) : 14}>{l}</tspan>
       ))}
@@ -100,6 +102,7 @@ export default function Profile() {
   const { id = "" } = useParams();
   const { mask } = useMask();
   const { data: p, error, loading, reload } = useApi((s) => api.netNode(id, mask, s), `prof-${id}-${mask}`);
+  const { colors: c } = useTheme();
 
   if (error && !p) {
     if (error instanceof ApiError && error.status === 404) {
@@ -128,7 +131,7 @@ export default function Profile() {
           <p className="flex items-center gap-2 text-sm text-muted">
             <ShapeIcon type={p.type} /> {tt.typeLabels[p.type] ?? p.type}
           </p>
-          <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">{p.label}</h1>
+          <h1 className="page-title">{p.label}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <RiskBadge level={p.risk_level} score={p.risk_score} size="lg" />
             <span className="text-sm text-muted">{tt.nodeScore}</span>
@@ -158,11 +161,11 @@ export default function Profile() {
             <div className="h-[380px]">
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart data={radar} outerRadius="58%" margin={{ top: 16, right: 24, bottom: 16, left: 24 }}>
-                  <PolarGrid stroke="#E3E6EB" />
+                  <PolarGrid stroke={c.line} />
                   <PolarAngleAxis dataKey="axis" tick={<AxisTick />} />
-                  <PolarRadiusAxis domain={[0, 100]} tick={{ fontSize: 12, fill: "#8A92A0" }} tickCount={5} angle={90} />
-                  <Tooltip formatter={(v: number) => [`${v}%`, t.radar]} contentStyle={{ borderRadius: 6, borderColor: "#E3E6EB", fontSize: 14 }} />
-                  <Radar dataKey="pct" stroke="#1F5FD1" fill="#1F5FD1" fillOpacity={0.18} strokeWidth={2} isAnimationActive={false} />
+                  <PolarRadiusAxis domain={[0, 100]} tick={{ fontSize: 12, fill: c.faint }} tickCount={5} angle={90} />
+                  <Tooltip formatter={(v: number) => [`${v}%`, t.radar]} contentStyle={{ borderRadius: 10, borderColor: c.line, background: c.surface, color: c.ink, fontSize: 14 }} labelStyle={{ color: c.ink }} itemStyle={{ color: c.ink2 }} />
+                  <Radar dataKey="pct" stroke={c.accent} fill={c.accent} fillOpacity={0.18} strokeWidth={2} isAnimationActive={false} />
                 </RadarChart>
               </ResponsiveContainer>
             </div>
@@ -177,14 +180,14 @@ export default function Profile() {
           <div className="h-[260px]">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={timeline} margin={{ top: 8, right: 12, bottom: 0, left: 8 }}>
-                <CartesianGrid vertical={false} stroke="#E3E6EB" />
-                <XAxis dataKey="month" tickFormatter={fmtMonth} tick={{ fontSize: 13, fill: "#5B6472" }} tickLine={false}
-                  axisLine={{ stroke: "#CDD2DA" }} minTickGap={24} />
-                <YAxis tickFormatter={(v: number) => fmtMoney(v, false)} tick={{ fontSize: 13, fill: "#5B6472" }} tickLine={false}
+                <CartesianGrid vertical={false} stroke={c.line} />
+                <XAxis dataKey="month" tickFormatter={fmtMonth} tick={{ fontSize: 13, fill: c.muted }} tickLine={false}
+                  axisLine={{ stroke: c.lineStrong }} minTickGap={24} />
+                <YAxis tickFormatter={(v: number) => fmtMoney(v, false)} tick={{ fontSize: 13, fill: c.muted }} tickLine={false}
                   axisLine={false} width={72} />
                 <Tooltip formatter={(v: number) => [fmtMoney(v), tt.amount]} labelFormatter={(l: string) => fmtMonth(l)}
-                  contentStyle={{ borderRadius: 6, borderColor: "#E3E6EB", fontSize: 14 }} />
-                <Line dataKey="amount" stroke="#1F5FD1" strokeWidth={2} dot={timeline.length < 3 ? { r: 4 } : false} isAnimationActive={false} />
+                  contentStyle={{ borderRadius: 10, borderColor: c.line, background: c.surface, color: c.ink, fontSize: 14 }} labelStyle={{ color: c.ink }} itemStyle={{ color: c.ink2 }} />
+                <Line dataKey="amount" stroke={c.accent} strokeWidth={2} dot={timeline.length < 3 ? { r: 4 } : false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>

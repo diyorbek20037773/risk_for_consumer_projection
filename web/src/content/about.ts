@@ -1,5 +1,7 @@
-// Content and numbers for the "Loyiha haqida" page. Edit here only.
+// Content for the "Loyiha haqida" page in uz / ru / en. Edit here only.
 // Every fact must match docs/sources.md. Leave `url: null` until a verified link exists — never invent one.
+// Volume figures are read live from /api/eda (volumes) when available; the values below are fallbacks.
+import { getLang, type Lang } from "../i18n/uz";
 
 export interface Fact {
   text: string;
@@ -7,10 +9,30 @@ export interface Fact {
   url: string | null;
 }
 
-export const about = {
+export interface AboutContent {
+  title: string;
+  lead: string;
+  problem: { title: string; text: string; facts: Fact[]; pendingLink: string; sourceLabel: string };
+  steps: { title: string; items: { title: string; text: string }[] };
+  data: {
+    title: string;
+    sources: { name: string; text: string; url: string | null }[];
+    volumes: { key: "etender_deals" | "icppa_lots" | "protocols"; fallback: number; label: string }[];
+    attribution: string;
+  };
+  model: { title: string; paragraphs: string[] };
+  routing: { title: string; rules: { title: string; text: string }[] };
+  privacy: { title: string; items: string[] };
+  team: { title: string; members: { name: string; role: string }[] };
+  links: { title: string; items: { label: string; url: string }[] };
+}
+
+const GITHUB = "https://github.com/diyorbek20037773/risk_for_consumer_projection";
+const TEAM = ["Musayev Eldor", "Ubaydullayev G'iyosiddin", "Diyorbek Ibragimov"];
+
+const uz: AboutContent = {
   title: "Loyiha haqida",
   lead: "Risk davlat xaridlarida til biriktirish (kartel) xavfini shartnoma imzolanishidan oldin aniqlashga yordam beruvchi skrining tizimi.",
-
   problem: {
     title: "Muammo",
     text: "Bugun xaridlardagi kartel kelishuvlari asosan shikoyat tushgandan keyin aniqlanadi. Bu reaktiv model: shartnoma allaqachon imzolangan, mablag' sarflangan bo'ladi.",
@@ -30,20 +52,19 @@ export const about = {
         source: "lex.uz",
         url: null, // docs/sources.md #3 — URL TODO
       },
-    ] as Fact[],
+    ],
     pendingLink: "havola tekshirilmoqda",
+    sourceLabel: "Manba",
   },
-
   steps: {
     title: "Risk nima qiladi",
     items: [
       { title: "Ma'lumot yig'adi", text: "Ochiq portallardan amalga oshgan bitimlar va bayonnomalardagi barcha takliflarni oladi." },
       { title: "Signallarni hisoblaydi", text: "Kam raqobat, narx tushmasligi, doimiy g'olib, doim 2-o'rindagi ishtirokchi, bir xil texnik ball, takliflar orasidagi qisqa vaqt kabi belgilarni tekshiradi." },
       { title: "Ball va daraja beradi", text: "Har bir savdoga 0–100 xavf balli va ikki daraja: qizil (tekshiruvga tavsiya etiladi) yoki yashil. Har bir ball sabablar bilan izohlanadi." },
-      { title: "Shartnomadan oldin yo'naltiradi", text: "Qizil savdolar shartnoma imzolanishidan oldin Raqobat qo'mitasi navbatiga va buyurtmachi komissiyasiga tushadi." },
+      { title: "Shartnomadan oldin yo'naltiradi", text: "Qizil savdolar shartnoma imzolanishidan oldin Raqobat qo'mitasi navbatiga tushadi; komissiyaga faqat ishtirokchilar o'rtasidagi belgilar ko'rsatiladi." },
     ],
   },
-
   data: {
     title: "Ma'lumot manbalari",
     sources: [
@@ -52,58 +73,238 @@ export const about = {
       { name: "Bayonnomalar", text: "etender.uzex.uz dagi asosiy bayonnoma fayllari: barcha takliflar narxi, texnik ball, yuborilgan vaqt", url: null },
     ],
     volumes: [
-      { value: "91 494", label: "etender bitimlari" },
-      { value: "81 698", label: "xarid.icppa.uz lotlari" },
-      { value: "~650", label: "tahlil qilingan bayonnomalar" },
+      { key: "etender_deals", fallback: 91494, label: "etender bitimlari" },
+      { key: "icppa_lots", fallback: 81698, label: "xarid.icppa.uz lotlari" },
+      { key: "protocols", fallback: 665, label: "tahlil qilingan bayonnomalar" },
     ],
     attribution: "Manba: etender.uzex.uz, xarid.icppa.uz. Faqat ochiq e'lon qilingan ma'lumotlar ishlatiladi.",
   },
-
   model: {
     title: "Model qanday ishlaydi",
     paragraphs: [
-      "Hozirgi versiya vaqtinchalik bazaviy model: oshkora qoidalar (skrining signallari) va anomaliya modeli birikmasi. U har bir savdo uchun sabablarni o'zbek tilida ko'rsatadi.",
+      "Hozirgi versiya vaqtinchalik bazaviy model: oshkora qoidalar (skrining signallari) va anomaliya modeli birikmasi. U har bir savdo uchun sabablarni ko'rsatadi.",
       "Yakuniy model real, tasdiqlangan kartel holatlari bo'yicha test ko'rsatkichlari (aniqlik va qamrov) asosida tanlanadi. Qizil daraja chegarasi ham shu ko'rsatkichlar bo'yicha belgilanadi.",
       "Natija xavf signali, ayblov emas. Yakuniy qarorni vakolatli organ qabul qiladi.",
     ],
   },
-
   routing: {
     title: "Signallarni yo'naltirish qoidalari",
     rules: [
       {
         title: "Ishtirokchilar o'rtasida",
-        text: "Ishtirokchi va ishtirokchi o'rtasidagi signallar (kam raqobat, g'olib narxni tushirmasligi, doim 2-o'rindagi ishtirokchi, bir xil texnik ball) buyurtmachi komissiyasiga va Raqobat qo'mitasiga ko'rsatiladi.",
+        text: "Faqat takliflar darajasidagi belgilar (doim 2-o'rindagi yoki doim yutqazadigan ishtirokchi, boshlang'ich narxga yaqin yutqazgan taklif, 10 daqiqadan kam farq, bir xil texnik ball, soxta taklif juftligi) buyurtmachi komissiyasiga ko'rsatiladi.",
       },
       {
         title: "Buyurtmachi–ishtirokchi",
-        text: "Buyurtmachi va ishtirokchi o'rtasidagi signallar (doimiy g'olib, takroriy juftlik, g'olibning buyurtmachidagi ulushi) faqat Raqobat qo'mitasiga boradi. Komissiyaga faqat \"qo'shimcha tekshiruv o'tkazilmoqda\" degan xabar ko'rinadi.",
+        text: "Lot darajasidagi barcha qoidalar va umumiy xavf balli faqat Raqobat qo'mitasiga boradi. Komissiya ko'rinishida ular ko'rsatilmaydi, shuning uchun bunday lot boshqa lotlardan farq qilmaydi.",
       },
     ],
   },
-
   privacy: {
     title: "Maxfiylik va huquqiy chegaralar",
     items: [
       "Tizim hech kimni ayblamaydi: faqat \"tekshiruvga tavsiya etiladi\" degan signal beradi.",
       "Yakka tartibdagi tadbirkorlar va jismoniy shaxslar nomlari \"Niqoblash\" rejimida taxallus bilan almashtiriladi.",
       "Komissiya a'zolarining ismlari ko'rsatilmaydi, faqat umumiy son.",
-      "Faqat ochiq e'lon qilingan ma'lumotlar ishlatiladi; har bir raqamning manbasi ko'rsatiladi.",
-      "Har bir harakat (holat, biriktirish, izoh) harakatlar jurnaliga yoziladi.",
+      "Tizim muqobil g'olibni nomlamaydi va reytingni o'zgartirmaydi.",
+      "Har bir harakat (holat, biriktirish, sabab) harakatlar jurnaliga yoziladi.",
     ],
   },
-
   team: {
     title: "Jamoa NeoTech",
     members: [
-      { name: "Musayev Eldor", role: "Loyiha rahbari" },
-      { name: "Ubaydullayev G'iyosiddin", role: "ML muhandisi" },
-      { name: "Diyorbek Ibragimov", role: "DevOps" },
+      { name: TEAM[0], role: "Loyiha rahbari" },
+      { name: TEAM[1], role: "ML muhandisi" },
+      { name: TEAM[2], role: "DevOps" },
     ],
   },
-
-  links: {
-    title: "Havolalar",
-    items: [{ label: "GitHub repozitoriyasi", url: "https://github.com/diyorbek20037773/risk_for_consumer_projection" }],
-  },
+  links: { title: "Havolalar", items: [{ label: "GitHub repozitoriyasi", url: GITHUB }] },
 };
+
+const ru: AboutContent = {
+  title: "О проекте",
+  lead: "Risk — система скрининга, которая помогает выявлять риск сговора (картеля) в государственных закупках до подписания договора.",
+  problem: {
+    title: "Проблема",
+    text: "Сегодня картельные соглашения в закупках выявляются в основном после поступления жалоб. Это реактивная модель: договор уже подписан, средства потрачены.",
+    facts: [
+      {
+        text: "В 2025 году в 16 135 государственных закупках выявлено 28 304 антиконкурентных действия; 685 из них — аффилированность между участниками, 61 — аффилированность заказчика и участника.",
+        source: "Комитет по конкуренции, через daryo.uz",
+        url: null,
+      },
+      {
+        text: "В Каракалпакстане в первом полугодии 2026 года проанализировано 345 тендеров и выявлено 842 нарушения: участники делили регионы, одни и те же фирмы всегда участвовали вместе, и одна из них всегда побеждала.",
+        source: "kursiv.media",
+        url: null,
+      },
+      {
+        text: "Указ Президента УП-259 (26.12.2025) усиливает конкуренцию и прозрачность в государственных закупках; публикация итогов закупок на специальном портале становится обязательной.",
+        source: "lex.uz",
+        url: null,
+      },
+    ],
+    pendingLink: "ссылка проверяется",
+    sourceLabel: "Источник",
+  },
+  steps: {
+    title: "Что делает Risk",
+    items: [
+      { title: "Собирает данные", text: "Получает с открытых порталов завершённые сделки и все предложения из протоколов." },
+      { title: "Считает сигналы", text: "Проверяет признаки: низкая конкуренция, отсутствие снижения цены, постоянный победитель, участник всегда на 2-м месте, одинаковые технические баллы, малый интервал между предложениями." },
+      { title: "Выставляет балл и уровень", text: "Каждый лот получает балл риска 0–100 и один из двух уровней: красный (рекомендуется к проверке) или зелёный. Каждый балл объясняется причинами." },
+      { title: "Направляет до договора", text: "Красные лоты попадают в очередь Комитета по конкуренции до подписания договора; комиссии показываются только признаки между участниками." },
+    ],
+  },
+  data: {
+    title: "Источники данных",
+    sources: [
+      { name: "etender.uzex.uz", text: "Завершённые сделки (конкурсы и тендеры)", url: "https://etender.uzex.uz/deals-list" },
+      { name: "xarid.icppa.uz", text: "Открытые данные по лотам закупок", url: "https://xarid.icppa.uz" },
+      { name: "Протоколы", text: "Основные протоколы на etender.uzex.uz: цены всех предложений, технические баллы, время подачи", url: null },
+    ],
+    volumes: [
+      { key: "etender_deals", fallback: 91494, label: "сделки etender" },
+      { key: "icppa_lots", fallback: 81698, label: "лоты xarid.icppa.uz" },
+      { key: "protocols", fallback: 665, label: "проанализированные протоколы" },
+    ],
+    attribution: "Источник: etender.uzex.uz, xarid.icppa.uz. Используются только открыто опубликованные данные.",
+  },
+  model: {
+    title: "Как работает модель",
+    paragraphs: [
+      "Текущая версия — временная базовая модель: сочетание прозрачных правил (сигналов скрининга) и модели аномалий. Для каждого лота она показывает причины.",
+      "Итоговая модель будет выбрана по тестовым метрикам (точность и полнота) на реальных подтверждённых случаях картелей. Порог красного уровня также определяется по этим метрикам.",
+      "Результат — сигнал риска, а не обвинение. Окончательное решение принимает уполномоченный орган.",
+    ],
+  },
+  routing: {
+    title: "Правила маршрутизации сигналов",
+    rules: [
+      {
+        title: "Между участниками",
+        text: "Комиссии заказчика показываются только признаки уровня предложений (участник всегда на 2-м месте или всегда проигрывает, проигравшее предложение около стартовой цены, разница менее 10 минут, одинаковые технические баллы, пара прикрывающих предложений).",
+      },
+      {
+        title: "Заказчик–участник",
+        text: "Все правила уровня лота и общий балл риска направляются только в Комитет по конкуренции. В кабинете комиссии они не показываются, поэтому такой лот ничем не отличается от других.",
+      },
+    ],
+  },
+  privacy: {
+    title: "Конфиденциальность и правовые рамки",
+    items: [
+      "Система никого не обвиняет: она выдаёт только сигнал «рекомендуется к проверке».",
+      "Имена индивидуальных предпринимателей и физических лиц в режиме «Маскирование» заменяются псевдонимами.",
+      "Имена членов комиссий не показываются, только их общее число.",
+      "Система не называет альтернативного победителя и не меняет рейтинг.",
+      "Каждое действие (статус, назначение, причина) записывается в журнал действий.",
+    ],
+  },
+  team: {
+    title: "Команда NeoTech",
+    members: [
+      { name: TEAM[0], role: "Руководитель проекта" },
+      { name: TEAM[1], role: "ML-инженер" },
+      { name: TEAM[2], role: "DevOps" },
+    ],
+  },
+  links: { title: "Ссылки", items: [{ label: "Репозиторий на GitHub", url: GITHUB }] },
+};
+
+const en: AboutContent = {
+  title: "About",
+  lead: "Risk is a screening system that helps detect collusion (cartel) risk in public procurement before the contract is signed.",
+  problem: {
+    title: "The problem",
+    text: "Today procurement cartels are mostly detected only after a complaint. This is a reactive model: the contract is already signed and the money spent.",
+    facts: [
+      {
+        text: "In 2025, 28,304 anti-competitive actions were found in 16,135 public procurements; 685 involved affiliation between bidders and 61 affiliation between the customer and a bidder.",
+        source: "Competition Committee, via daryo.uz",
+        url: null,
+      },
+      {
+        text: "In Karakalpakstan in H1 2026, 345 tenders were analysed and 842 violations recorded: bidders split regions, the same firms always bid together and one of them always won.",
+        source: "kursiv.media",
+        url: null,
+      },
+      {
+        text: "Presidential Decree PF-259 (26.12.2025) strengthens competition and transparency in public procurement; publishing procurement results on a dedicated portal becomes mandatory.",
+        source: "lex.uz",
+        url: null,
+      },
+    ],
+    pendingLink: "link being verified",
+    sourceLabel: "Source",
+  },
+  steps: {
+    title: "What Risk does",
+    items: [
+      { title: "Collects data", text: "Takes completed deals and every bid from the protocols published on open portals." },
+      { title: "Computes signals", text: "Checks signs such as low competition, no price drop, a regular winner, a bidder that is always second, identical technical scores and bids submitted minutes apart." },
+      { title: "Scores and grades", text: "Every lot gets a 0–100 risk score and one of two levels: red (recommended for review) or green. Every score comes with its reasons." },
+      { title: "Routes before the contract", text: "Red lots enter the Competition Committee's queue before the contract is signed; the commission sees only signs between bidders." },
+    ],
+  },
+  data: {
+    title: "Data sources",
+    sources: [
+      { name: "etender.uzex.uz", text: "Completed deals (tenders and competitions)", url: "https://etender.uzex.uz/deals-list" },
+      { name: "xarid.icppa.uz", text: "Open data on procurement lots", url: "https://xarid.icppa.uz" },
+      { name: "Protocols", text: "Main protocol files on etender.uzex.uz: all bid prices, technical scores, submission times", url: null },
+    ],
+    volumes: [
+      { key: "etender_deals", fallback: 91494, label: "etender deals" },
+      { key: "icppa_lots", fallback: 81698, label: "xarid.icppa.uz lots" },
+      { key: "protocols", fallback: 665, label: "protocols analysed" },
+    ],
+    attribution: "Source: etender.uzex.uz, xarid.icppa.uz. Only openly published data is used.",
+  },
+  model: {
+    title: "How the model works",
+    paragraphs: [
+      "The current version is an interim baseline: transparent rules (screening signals) combined with an anomaly model. It shows the reasons for every lot.",
+      "The final model will be chosen on test metrics (precision and recall) using real, confirmed cartel cases. The red threshold is set from the same metrics.",
+      "The result is a risk signal, not an accusation. The final decision belongs to the competent authority.",
+    ],
+  },
+  routing: {
+    title: "Signal routing rules",
+    rules: [
+      {
+        title: "Between bidders",
+        text: "Only bid-level signs (a bidder that is always second or always loses, a losing bid close to the starting price, bids less than 10 minutes apart, identical technical scores, a cover-bid pair) are shown to the customer's commission.",
+      },
+      {
+        title: "Customer–bidder",
+        text: "All lot-level rules and the overall risk score go to the Competition Committee only. They are not shown in the commission desk, so such a lot looks no different from any other.",
+      },
+    ],
+  },
+  privacy: {
+    title: "Privacy and legal limits",
+    items: [
+      "The system accuses no one: it only gives a \"recommended for review\" signal.",
+      "Names of sole traders and individuals are replaced by aliases in \"Pseudonymise\" mode.",
+      "Commission members' names are never shown, only their number.",
+      "The system never names an alternative winner and never changes the ranking.",
+      "Every action (status, assignment, reason) is written to the activity log.",
+    ],
+  },
+  team: {
+    title: "Team NeoTech",
+    members: [
+      { name: TEAM[0], role: "Project lead" },
+      { name: TEAM[1], role: "ML engineer" },
+      { name: TEAM[2], role: "DevOps" },
+    ],
+  },
+  links: { title: "Links", items: [{ label: "GitHub repository", url: GITHUB }] },
+};
+
+const BY_LANG: Record<Lang, AboutContent> = { uz, ru, en };
+
+export function getAbout(): AboutContent {
+  return BY_LANG[getLang()];
+}

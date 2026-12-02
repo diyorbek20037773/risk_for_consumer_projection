@@ -1,4 +1,5 @@
 // Typed client for the Risk API. Relative URLs only (Vite proxy in dev, nginx in prod).
+import { getLang } from "./i18n/uz";
 
 export type Level = "qizil" | "yashil";
 
@@ -49,6 +50,9 @@ export interface Overview {
   top_red_lots: LotItem[];
   protocol_lots: number;
   protocol_bids: number;
+  totals_source: "totals.json" | "computed";
+  model_note: string;
+  baseline: boolean;
 }
 
 export interface Bidder {
@@ -89,6 +93,10 @@ export interface LotDetail extends LotItem {
     commission_size?: number | null;
   };
   recommendation: { case: string; text: string; notes: string[] };
+  verdict: string;
+  red_threshold: number;
+  model_version: string;
+  review: { status: string; status_label: string; commission_last: CommissionAction | null };
   disclaimer: string;
   sources: string[];
   lot_url: string;
@@ -239,6 +247,9 @@ export interface Queue {
     pre_contract_total: number;
     unscored: number;
     new_today: number;
+    totals_source?: string;
+    sample?: boolean;
+    pre_contract_red?: number;
   };
   chart: { date: string; red: number; total: number; capacity: number }[];
   total: number;
@@ -250,17 +261,27 @@ export interface Queue {
   state_path: string;
 }
 
-export interface CommissionLot extends LotItem {
-  committee_review: boolean;
+/** Supplier–supplier indicator (bid-level only). The commission never receives the overall risk score. */
+export interface SsIndicator {
+  available: boolean;
+  level: "strong" | "some" | "none" | "noprot";
+  label: string;
+  count: number;
+  total: number;
+  score?: number | null;
+  flags: { key: string; label: string }[];
 }
 
-export interface CommissionReport extends LotItem {
-  mode: "signals" | "committee_review" | "green";
-  reasons: string[];
-  rules: { key: string; label: string; description: string; active: boolean }[];
+type CommissionSafe = Omit<LotItem, "risk_score" | "risk_level" | "top_reason">;
+
+export interface CommissionLot extends CommissionSafe {
+  ss: SsIndicator;
+}
+
+export interface CommissionReport extends CommissionSafe {
+  ss: SsIndicator;
   protocol: LotDetail["protocol"];
-  recommendation: { text: string; notes: string[] };
-  routing: Routing[];
+  recommendation: { case: string; text: string; notes: string[]; primary_action: "refer" | "explain" | null };
   commission_actions: CommissionAction[];
   disclaimer: string;
   sources: string[];
@@ -320,6 +341,29 @@ export interface NetProfile extends NetNode {
   disclaimer?: string;
 }
 
+export interface EdaSummary {
+  volumes: { etender_deals: number; etender_total_on_site: number; icppa_lots: number; protocols: number; protocol_bids: number; [k: string]: number | string };
+  participants_distribution: { n: number | string; lots: number; share: number }[];
+  competition_curve: { n: number | string; lots: number; median_drop: number; share_drop_lt_1pct: number }[];
+  monthly_deals: { month: string; lots: number }[];
+  icppa_by_type: { type: string; lots: number; median_drop: number; has_contract: number }[];
+  icppa_by_region: { region: string; lots: number }[];
+  protocol_groups: {
+    groups: Record<string, number>;
+    flags: { flag: string; random: number; suspicious: number; control: number }[];
+    qualified_bids?: Record<string, Record<string, number>>;
+  };
+  protocol_profiles: Record<string, number>;
+  external: {
+    imhof: { country: string; rows: number; cartel_share: number }[];
+    imhof_screens: { screen: string; non_cartel: number; cartel: number }[];
+    gti: { rows: number; countries: number; cartel_cases: number; cartel_share: number };
+  };
+  benchmark: { title: string; rows: { model: string; pr_auc: number; roc_auc: number; precision: number; recall: number; f1: number; fpr: number; p_at_10: number }[] }[];
+}
+
+export type EdaProfiles = Record<string, unknown>;
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -332,6 +376,7 @@ type Params = Record<string, string | number | undefined | null>;
 
 export function buildUrl(path: string, params: Params = {}, mask?: boolean): string {
   const sp = new URLSearchParams();
+  sp.set("lang", getLang());
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined && v !== null && v !== "") sp.set(k, String(v));
   }
@@ -370,7 +415,7 @@ export interface LotQuery {
 }
 
 async function post<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`/api${path}${path.includes("?") ? "&" : "?"}lang=${getLang()}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(body),
@@ -403,10 +448,10 @@ export const api = {
   saveReview: (
     tradeId: number,
     actor: string,
-    patch: { status?: string; assignee?: string | null; urgent?: boolean; comment?: string; clear_assignee?: boolean },
+    patch: { status?: string; assignee?: string | null; urgent?: boolean; comment?: string; reason?: string; clear_assignee?: boolean },
   ) => post<unknown>(`/review/${tradeId}`, { actor, ...patch }),
   komCustomers: (mask: boolean, s?: AbortSignal) =>
-    get<{ customers: { customer_stir: string; customer_name: string; lots: number; red: number }[] }>("/komissiya/customers", {}, mask, s),
+    get<{ customers: { customer_stir: string; customer_name: string; lots: number; ss_lots: number }[] }>("/komissiya/customers", {}, mask, s),
   komLots: (stir: string, mask: boolean, s?: AbortSignal) =>
     get<{ lots: CommissionLot[] }>("/komissiya/lots", { customer_stir: stir }, mask, s),
   komReport: (tradeId: string, dealId: string | null, mask: boolean, s?: AbortSignal) =>
@@ -422,6 +467,13 @@ export const api = {
   netEgo: (id: string, depth: number, mask: boolean, s?: AbortSignal) =>
     get<NetGraph>(`/network/ego/${encodeURIComponent(id)}`, { depth }, mask, s),
   csvUrl: (q: LotQuery, mask: boolean) => buildUrl("/export/lots.csv", { ...q, limit: 20000, offset: undefined }, mask),
+  /** Full report for the Committee (Committee views only). */
   pdfUrl: (tradeId: number | string, dealId: number | null, mask: boolean) =>
     buildUrl(`/report/${tradeId}.pdf`, { deal_id: dealId }, mask),
+  /** Commission report: built from the commission-filtered data (no score, no customer–supplier reasons). */
+  komPdfUrl: (tradeId: number | string, dealId: number | null, mask: boolean) =>
+    buildUrl(`/komissiya/report/${tradeId}.pdf`, { deal_id: dealId }, mask),
+  eda: (mask: boolean, s?: AbortSignal) => get<EdaSummary>("/eda", {}, mask, s),
+  edaProfiles: (mask: boolean, s?: AbortSignal) => get<EdaProfiles>("/eda/profiles", {}, mask, s),
+  totals: (s?: AbortSignal) => get<{ lots_total: number; red_total: number; protocols_total: number; source: string }>("/totals", {}, false, s),
 };

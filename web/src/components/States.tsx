@@ -35,7 +35,7 @@ export function ErrorState({ error, onRetry }: { error: Error | null; onRetry?: 
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex h-11 items-center rounded-md bg-accent px-4 font-semibold text-white hover:bg-accent-hover"
+            className="inline-flex h-11 items-center rounded-md bg-accent-solid px-4 font-semibold text-on-accent hover:bg-accent-solid-hover"
           >
             {uz.common.retry}
           </button>

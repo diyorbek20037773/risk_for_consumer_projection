@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useEffect, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, ApiError, type Bidder, type LotDetail } from "../api";
 import { ButtonLink, ExternalButton } from "../components/Buttons";
 import { Panel } from "../components/Panel";
@@ -201,8 +201,12 @@ export default function LotCard() {
   const dealId = sp.get("deal");
   const { mask } = useMask();
   const { data: d, error, loading, reload } = useApi((s) => api.lot(tradeId, dealId, mask, s), `${tradeId}-${dealId}-${mask}`);
-  const ov = useApi((s) => api.overview(mask, s), `ov-${mask}`);
-  const threshold = ov.data?.red_threshold ?? null;
+  const navigate = useNavigate();
+  // Opened by full lot number (or another alias): move to the canonical /lots/<trade_id> URL.
+  useEffect(() => {
+    if (d && String(d.trade_id) !== tradeId) navigate(`/lots/${d.trade_id}?deal=${d.deal_id}`, { replace: true });
+  }, [d, tradeId, navigate]);
+  const threshold = d?.red_threshold ?? null;
 
   if (error && !d) {
     if (error instanceof ApiError && error.status === 404) {
@@ -240,7 +244,7 @@ export default function LotCard() {
         <p className="text-sm text-muted">
           {uz.lot.title}, {uz.fields.lotNumber.toLowerCase()} <span className="tnum">{d.lot_number}</span>
         </p>
-        <h1 className="mt-1 max-w-4xl text-2xl font-semibold leading-snug tracking-tight sm:text-[28px]">{d.title}</h1>
+        <h1 className="mt-1 max-w-4xl text-2xl font-bold leading-snug sm:text-[28px]">{d.title}</h1>
       </div>
 
       {/* Hero: the verdict and where the score sits on the scale */}
@@ -251,14 +255,20 @@ export default function LotCard() {
         <div className="grid items-end gap-6 lg:grid-cols-[auto_1fr_auto]">
           <div>
             <p className="text-sm text-muted">{uz.risk.score}</p>
-            <p className={`text-[56px] font-semibold leading-none tracking-tight tnum ${red ? "text-risk-red-ink" : "text-risk-green-ink"}`}>
+            <p className={`figure text-[56px] font-bold leading-none ${red ? "text-risk-red-ink" : "text-risk-green-ink"}`}>
               {d.risk_score}
               <span className="text-2xl font-normal text-faint">/100</span>
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <RiskBadge level={d.risk_level} size="lg" />
               <span className="text-[15px] font-semibold text-ink-2">{red ? uz.risk.redLong : uz.risk.greenLong}</span>
+              {d.review && d.review.status !== "yangi" && (
+                <span className="inline-flex items-center rounded-full border border-line px-3 py-1 text-sm text-ink-2">
+                  {uz.lot.reviewStatus}: {d.review.status_label}
+                </span>
+              )}
             </div>
+            <p className="mt-2 text-sm font-semibold text-ink-2">{d.verdict}</p>
           </div>
           <div className="min-w-0 lg:px-4">
             <RiskRuler score={d.risk_score} level={d.risk_level} threshold={threshold} />
@@ -267,7 +277,7 @@ export default function LotCard() {
             <ExternalButton href={api.pdfUrl(d.trade_id, d.deal_id, mask)} variant="primary">
               {uz.lot.sendPdf}
             </ExternalButton>
-            <ButtonLink to={`/graph?trade_id=${d.trade_id}`}>{uz.lot.viewGraph}</ButtonLink>
+            {d.winner_stir && <ButtonLink to={`/kompaniya/${encodeURIComponent(d.winner_stir)}`}>{uz.lot.viewGraph}</ButtonLink>}
           </div>
         </div>
       </section>

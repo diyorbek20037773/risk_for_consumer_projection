@@ -1,7 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, type EdgeType, type NodeType } from "../api";
-import NetCanvas, { CLUSTER_COLORS, EDGE_STYLE, RISK_GREEN, RISK_RED, type ColorMode } from "../components/NetCanvas";
+import NetCanvas, { EDGE_DASH, edgeColor, type ColorMode } from "../components/NetCanvas";
+import { useTheme } from "../theme";
 import { RiskBadge } from "../components/Risk";
 import { EmptyState, ErrorState, LoadingBlock } from "../components/States";
 import { fmtDec, fmtInt, fmtMoney } from "../format";
@@ -13,7 +14,7 @@ const t = uz.tarmoq;
 const TYPES: NodeType[] = ["supplier", "customer", "category", "region"];
 const EDGES: EdgeType[] = ["contract", "cobid", "handoff", "sells", "located"];
 
-export function ShapeIcon({ type, color = "#5B6472", size = 14 }: { type: NodeType; color?: string; size?: number }) {
+export function ShapeIcon({ type, color = "var(--color-muted)", size = 14 }: { type: NodeType; color?: string; size?: number }) {
   const s = size;
   const h = s / 2;
   return (
@@ -27,12 +28,13 @@ export function ShapeIcon({ type, color = "#5B6472", size = 14 }: { type: NodeTy
 }
 
 function EdgeIcon({ type }: { type: EdgeType }) {
-  const st = EDGE_STYLE[type];
+  const { colors } = useTheme();
+  const dash = EDGE_DASH[type];
   return (
     <svg width={28} height={10} viewBox="0 0 28 10" aria-hidden className="shrink-0">
-      <line x1={1} y1={5} x2={type === "handoff" ? 21 : 27} y2={5} stroke={st.color.replace(/[\d.]+\)$/, "1)")} strokeWidth={2}
-        strokeDasharray={st.dash ? st.dash.join(" ") : undefined} />
-      {type === "handoff" && <polygon points="20,1 27,5 20,9" fill="rgba(22,26,33,1)" />}
+      <line x1={1} y1={5} x2={type === "handoff" ? 21 : 27} y2={5} stroke={edgeColor(type, colors, true)} strokeWidth={2}
+        strokeDasharray={dash ? dash.join(" ") : undefined} />
+      {type === "handoff" && <polygon points="20,1 27,5 20,9" fill={colors.ink} />}
     </svg>
   );
 }
@@ -40,13 +42,14 @@ function EdgeIcon({ type }: { type: EdgeType }) {
 function Check({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px]">
-      <input type="checkbox" className="size-5 accent-[#1F5FD1]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="size-5 accent-[var(--color-accent-solid)]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {children}
     </label>
   );
 }
 
 function NodePanel({ id, mask, onClose }: { id: string; mask: boolean; onClose: () => void }) {
+  const { colors } = useTheme();
   const { data: p, error, reload } = useApi((s) => api.netNode(id, mask, s), `nn-${id}-${mask}`);
   if (error && !p) return <div className="p-5"><ErrorState error={error} onRetry={reload} /></div>;
   if (!p) return <div className="p-5"><LoadingBlock rows={5} /></div>;
@@ -78,7 +81,7 @@ function NodePanel({ id, mask, onClose }: { id: string; mask: boolean; onClose: 
         <div className="col-span-2"><dt className="text-muted">{t.amount}</dt><dd className="text-lg font-semibold tnum">{fmtMoney(m.contract_amount)}</dd></div>
       </dl>
       <Link to={`/kompaniya/${encodeURIComponent(p.id)}`}
-        className="flex h-11 w-full items-center justify-center rounded-md bg-accent px-4 text-[15px] font-semibold text-white hover:bg-accent-hover">
+        className="flex h-11 w-full items-center justify-center rounded-md bg-accent-solid px-4 text-[15px] font-semibold text-on-accent hover:bg-accent-solid-hover">
         {t.openProfile}
       </Link>
       {(p.partners ?? []).length > 0 && (
@@ -88,7 +91,7 @@ function NodePanel({ id, mask, onClose }: { id: string; mask: boolean; onClose: 
             {(p.partners ?? []).slice(0, 8).map((x) => (
               <li key={x.id} className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm">
                 <span className="flex min-w-0 items-center gap-2">
-                  <ShapeIcon type={x.type} color={x.risk_level === "qizil" ? RISK_RED : "#5B6472"} />
+                  <ShapeIcon type={x.type} color={x.risk_level === "qizil" ? colors.riskRed : colors.muted} />
                   <Link to={`/kompaniya/${encodeURIComponent(x.id)}`} className="line-clamp-2 hover:text-accent">{x.label}</Link>
                 </span>
                 <span className="shrink-0 text-muted tnum">{t.edgeLabels[x.edge_type] ?? x.edge_type}: <span className="font-semibold text-ink">{x.weight}</span></span>
@@ -103,7 +106,7 @@ function NodePanel({ id, mask, onClose }: { id: string; mask: boolean; onClose: 
           <ul className="space-y-1 text-sm">
             {(p.nearest_clusters ?? []).map((c) => (
               <li key={c.cluster} className="flex items-center gap-2">
-                <span aria-hidden className="size-3 rounded-full" style={{ background: CLUSTER_COLORS[c.cluster % CLUSTER_COLORS.length] }} />
+                <span aria-hidden className="size-3 rounded-full" style={{ background: colors.clusters[c.cluster % colors.clusters.length] }} />
                 {t.clusterN(c.cluster)}: <span className="text-muted">{t.sharedLinks(c.shared_links)}</span>
               </li>
             ))}
@@ -186,7 +189,7 @@ export default function Tarmoq() {
             </label>
             <input id="t-w" type="range" min={1} max={10} step={1} value={minWeight}
               onChange={(e) => set({ min_weight: e.target.value === "1" ? null : e.target.value })}
-              className="mt-2 h-11 w-full accent-[#1F5FD1]" />
+              className="mt-2 h-11 w-full accent-[var(--color-accent-solid)]" />
           </div>
 
           <fieldset>
@@ -222,8 +225,8 @@ export default function Tarmoq() {
               </p>
             ) : (
               <p className="flex items-center gap-3 pt-2">
-                <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-full" style={{ background: RISK_RED }} />{uz.risk.red}</span>
-                <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-full" style={{ background: RISK_GREEN }} />{uz.risk.green}</span>
+                <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-full bg-risk-red" />{uz.risk.red}</span>
+                <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-full bg-risk-green" />{uz.risk.green}</span>
               </p>
             )}
           </div>
@@ -240,7 +243,7 @@ export default function Tarmoq() {
           <div className="absolute inset-0 flex items-center justify-center p-6">
             <EmptyState title={t.empty} hint={t.emptyHint}
               action={<button type="button" onClick={() => setSp(new URLSearchParams(), { replace: true })}
-                className="inline-flex h-11 items-center rounded-md bg-accent px-4 font-semibold text-white hover:bg-accent-hover">{t.reset}</button>} />
+                className="inline-flex h-11 items-center rounded-md bg-accent-solid px-4 font-semibold text-on-accent hover:bg-accent-solid-hover">{t.reset}</button>} />
           </div>
         ) : (
           <div className={`absolute inset-0 ${loading ? "opacity-60" : ""}`}>

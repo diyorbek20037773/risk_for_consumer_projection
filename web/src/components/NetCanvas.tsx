@@ -2,28 +2,48 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-2d";
 import { forceX, forceY } from "d3-force-3d";
 import type { EdgeType, NetGraph, NetLink, NetNode, NodeType } from "../api";
-
-// Cluster palette avoids the reserved risk red/green.
-export const CLUSTER_COLORS = ["#1F5FD1", "#7A5AF8", "#088AB2", "#8C6D1F", "#0B4F6C", "#4E5BA6", "#667085", "#9E77ED", "#3E4784", "#5D6B98"];
-export const RISK_RED = "#D64545";
-export const RISK_GREEN = "#2E9E5B";
+import { useTheme, type ThemeColors } from "../theme";
+import { uz } from "../i18n/uz";
 
 export type ColorMode = "cluster" | "risk";
 
-export const EDGE_STYLE: Record<EdgeType, { color: string; dash: number[] | null }> = {
-  contract: { color: "rgba(91,100,114,0.45)", dash: null },
-  cobid: { color: "rgba(31,95,209,0.65)", dash: [5, 3] },
-  handoff: { color: "rgba(22,26,33,0.75)", dash: null },
-  sells: { color: "rgba(140,109,31,0.6)", dash: [1.5, 3] },
-  located: { color: "rgba(91,100,114,0.25)", dash: [2, 2] },
+/** "#rrggbb" + alpha -> rgba(); other colour strings are returned unchanged. */
+export function withAlpha(c: string, a: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(c.trim());
+  if (!m) return c;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+export const EDGE_DASH: Record<EdgeType, number[] | null> = {
+  contract: null,
+  cobid: [5, 3],
+  handoff: null,
+  sells: [1.5, 3],
+  located: [2, 2],
 };
+
+export function edgeColor(type: EdgeType, c: ThemeColors, strong = false): string {
+  switch (type) {
+    case "cobid":
+      return withAlpha(c.accent, strong ? 0.95 : 0.7);
+    case "handoff":
+      return withAlpha(c.ink, strong ? 0.95 : 0.75);
+    case "sells":
+      return withAlpha(c.clusters[3], strong ? 0.95 : 0.65);
+    case "located":
+      return withAlpha(c.faint, strong ? 0.8 : 0.35);
+    default:
+      return strong ? withAlpha(c.muted, 0.9) : c.graphEdge;
+  }
+}
 
 type N = NodeObject<NetNode>;
 type L = LinkObject<NetNode, NetLink>;
 
-export function nodeColor(n: Pick<NetNode, "cluster" | "risk_level">, mode: ColorMode) {
-  if (mode === "risk") return n.risk_level === "qizil" ? RISK_RED : RISK_GREEN;
-  return CLUSTER_COLORS[Math.abs(n.cluster ?? 0) % CLUSTER_COLORS.length];
+export function nodeColor(n: Pick<NetNode, "cluster" | "risk_level">, mode: ColorMode, c: ThemeColors) {
+  if (mode === "risk") return n.risk_level === "qizil" ? c.riskRed : c.riskGreen;
+  return c.clusters[Math.abs(n.cluster ?? 0) % c.clusters.length];
 }
 
 export function drawShape(ctx: CanvasRenderingContext2D, type: NodeType, x: number, y: number, r: number) {
@@ -48,7 +68,7 @@ export function drawShape(ctx: CanvasRenderingContext2D, type: NodeType, x: numb
 
 function useSize<T extends HTMLElement>() {
   const ref = useRef<T>(null);
-  const [size, setSize] = useState({ w: 600, h: 400 });
+  const [size, setSize] = useState({ w: 300, h: 300 });
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -85,6 +105,7 @@ export default function NetCanvas({
 }) {
   const fgRef = useRef<ForceGraphMethods<N, L> | undefined>(undefined);
   const { ref, w, h } = useSize<HTMLDivElement>();
+  const { colors: c } = useTheme();
   const [hover, setHover] = useState<string | null>(null);
 
   const graphData = useMemo(
@@ -147,18 +168,18 @@ export default function NetCanvas({
       ctx.globalAlpha = dim ? 0.15 : 1;
       if (n.id === selected || n.id === centerId) {
         drawShape(ctx, n.type, n.x, n.y, r + 5 / scale + 2);
-        ctx.fillStyle = "rgba(31,95,209,0.18)";
+        ctx.fillStyle = withAlpha(c.accent, 0.22);
         ctx.fill();
       }
       drawShape(ctx, n.type, n.x, n.y, r);
-      ctx.fillStyle = nodeColor(n, colorMode);
+      ctx.fillStyle = nodeColor(n, colorMode, c);
       ctx.fill();
       if (colorMode === "cluster" && n.risk_level === "qizil") {
         ctx.lineWidth = 2.5 / scale;
-        ctx.strokeStyle = RISK_RED;
+        ctx.strokeStyle = c.riskRed;
       } else {
         ctx.lineWidth = 1 / scale;
-        ctx.strokeStyle = "#FFFFFF";
+        ctx.strokeStyle = c.surface;
       }
       ctx.stroke();
       const show = interactive && !dim && (scale > 2.6 || labelled.has(n.id) || n.id === active || n.id === centerId || (activeSet !== null && activeSet.size <= 15 && activeSet.has(n.id)));
@@ -169,14 +190,14 @@ export default function NetCanvas({
         ctx.textBaseline = "top";
         const label = n.label.length > 32 ? `${n.label.slice(0, 30)}…` : n.label;
         const tw = ctx.measureText(label).width;
-        ctx.fillStyle = "rgba(255,255,255,0.9)";
+        ctx.fillStyle = c.graphLabelBg;
         ctx.fillRect(n.x - tw / 2 - 2 / scale, n.y + r + 2 / scale, tw + 4 / scale, fs + 3 / scale);
-        ctx.fillStyle = "#161A21";
+        ctx.fillStyle = c.ink;
         ctx.fillText(label, n.x, n.y + r + 3 / scale);
       }
       ctx.globalAlpha = 1;
     },
-    [radius, activeSet, selected, centerId, colorMode, labelled, active, interactive],
+    [radius, activeSet, selected, centerId, colorMode, labelled, active, interactive, c],
   );
 
   const area = useCallback(
@@ -196,23 +217,23 @@ export default function NetCanvas({
         width={w}
         height={h}
         graphData={graphData}
-        backgroundColor="#F7F8FA"
+        backgroundColor={c.graphBg}
         nodeId="id"
         nodeLabel={(n) => n.label}
         nodeCanvasObject={paint}
         nodePointerAreaPaint={area}
         linkColor={(l) => {
-          const st = EDGE_STYLE[(l as NetLink).type] ?? EDGE_STYLE.contract;
-          if (!activeSet) return st.color;
+          const ty = (l as NetLink).type;
+          if (!activeSet) return edgeColor(ty, c);
           const on = idOf(l.source) === active || idOf(l.target) === active;
-          return on ? st.color.replace(/[\d.]+\)$/, "0.95)") : "rgba(91,100,114,0.06)";
+          return on ? edgeColor(ty, c, true) : withAlpha(c.faint, 0.08);
         }}
-        linkLineDash={(l) => (EDGE_STYLE[(l as NetLink).type] ?? EDGE_STYLE.contract).dash}
+        linkLineDash={(l) => EDGE_DASH[(l as NetLink).type] ?? null}
         linkWidth={(l) => 0.8 + Math.log2(Math.max(1, (l as NetLink).weight)) * 0.9}
         linkDirectionalArrowLength={(l) => ((l as NetLink).type === "handoff" ? 6 : 0)}
         linkDirectionalArrowRelPos={0.92}
-        linkDirectionalArrowColor={() => "rgba(22,26,33,0.85)"}
-        linkLabel={(l) => `${(l as NetLink).type}: ${(l as NetLink).weight}`}
+        linkDirectionalArrowColor={() => withAlpha(c.ink, 0.9)}
+        linkLabel={(l) => uz.tarmoq.linkTitle(uz.tarmoq.edgeLabels[(l as NetLink).type] ?? (l as NetLink).type, (l as NetLink).weight)}
         onNodeClick={interactive ? (n) => onSelect?.(String(n.id)) : undefined}
         onNodeHover={interactive ? (n) => setHover(n ? String(n.id) : null) : undefined}
         onBackgroundClick={interactive ? () => onSelect?.(null) : undefined}

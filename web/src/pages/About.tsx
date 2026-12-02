@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
-import { about } from "../content/about";
+import { getAbout } from "../content/about";
+import { api } from "../api";
+import { useApi } from "../useApi";
+import { fmtInt } from "../format";
 import { Panel } from "../components/Panel";
 
 function ExtLink({ href, children }: { href: string; children: ReactNode }) {
@@ -11,11 +14,16 @@ function ExtLink({ href, children }: { href: string; children: ReactNode }) {
 }
 
 export default function About() {
-  const a = about;
+  const a = getAbout();
+  const eda = useApi((s) => api.eda(true, s), "about-eda");
+  const vol = (k: string, fb: number) => {
+    const v = eda.data?.volumes?.[k];
+    return typeof v === "number" ? v : fb;
+  };
   return (
     <div className="space-y-8">
       <div className="max-w-3xl">
-        <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">{a.title}</h1>
+        <h1 className="page-title">{a.title}</h1>
         <p className="mt-2 text-lg text-ink-2">{a.lead}</p>
       </div>
 
@@ -26,7 +34,7 @@ export default function About() {
             <li key={f.text} className="rounded-md border border-line bg-canvas p-4">
               <p className="text-[15px] leading-relaxed">{f.text}</p>
               <p className="mt-2 text-sm text-muted">
-                Manba:{" "}
+                {a.problem.sourceLabel}:{" "}
                 {f.url ? <ExtLink href={f.url}>{f.source}</ExtLink> : <>{f.source} ({a.problem.pendingLink})</>}
               </p>
             </li>
@@ -55,7 +63,7 @@ export default function About() {
           <div className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-line bg-line [&>*]:bg-surface">
             {a.data.volumes.map((v) => (
               <div key={v.label} className="px-3 py-3">
-                <p className="text-2xl font-semibold tnum">{v.value}</p>
+                <p className="figure text-2xl font-bold">{fmtInt(vol(v.key, v.fallback))}</p>
                 <p className="text-sm text-muted">{v.label}</p>
               </div>
             ))}

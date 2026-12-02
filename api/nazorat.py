@@ -1,41 +1,134 @@
 """Committee work queue (/nazorat) and the customer commission view (/komissiya).
 
 Pre-contract lot = etender deal_status "Баённома шакллантирилган" (protocol formed, contract not signed).
+
+Routing rule (non-negotiable):
+- supplier–supplier signals (bid-level, from protocols) may be shown to the customer's commission;
+- customer–supplier signals (all lot-level rules and the overall risk score, which includes them) go to the
+  Committee only. The commission view therefore shows NO risk score or badge, only the supplier–supplier
+  indicator, and a lot that is red only for customer–supplier reasons looks identical to any other lot.
 """
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta
 
 import numpy as np
 import pandas as pd
 
+from . import i18n as I
 from . import labels as L
 from . import review
-from .service import bidders_table, clean, entity, lot_item, split_reasons
-from .store import cache, lots
+from .service import LIST_COLS, bidders_table, clean, entity, lot_item, present, signals
+from .store import cache, lots, protocols
+from .store import population_totals as totals
 
-ROW_COLS = [
-    "deal_id", "trade_id", "lot_number", "date_str", "title", "customer_name", "customer_stir", "winner_name",
-    "winner_stir", "start_amount", "contract_amount", "n_participants", "price_drop", "risk_score", "risk_level",
-    "reasons", "customer_is_person", "customer_alias", "winner_is_person", "winner_alias", "protocol_date",
-    "route_ss", "route_cs",
-]
+ROW_COLS = sorted(set(LIST_COLS + [
+    "customer_is_person", "customer_alias", "winner_is_person", "winner_alias", "protocol_date", "route_ss", "route_cs",
+]))
+
+SS_FLAGS = ["perennial_runner_up", "filler_bidder", "loser_at_start", "fast_submissions", "cover_pair", "same_tech"]
+SS_HINT_CODES = {"never_beat", "always_second", "never_won", "time_gap", "same_tech"}  # not "red_wins" (customer-level)
 
 
-def _routing_flags(d: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
-    def any_rule(keys):
-        m = np.zeros(len(d), dtype=bool)
-        for k in keys:
-            if f"r_{k}" in d:
-                m |= d[f"r_{k}"].to_numpy().astype(bool)
-        return m
+# ---------------------------------------------------------------- demo clock
+def now() -> datetime:
+    """'Now' for queue maths: env NOW (ISO) if set, else the latest protocol date in the data.
 
-    ss = any_rule(L.ROUTING["supplier_supplier"]["rules"])
-    cs = any_rule(L.ROUTING["customer_supplier"]["rules"])
+    Pinning keeps "today" and "overdue" stable while the demo snapshot is frozen.
+    """
+    env = os.environ.get("NOW")
+    if env:
+        try:
+            return datetime.fromisoformat(env)
+        except ValueError:
+            pass
+    d = lots().df
+    return d["protocol_date"].max().to_pydatetime() if len(d) else datetime.now()
+
+
+# ---------------------------------------------------------------- supplier–supplier indicator
+def _build_ss() -> dict[int, list[str]]:
+    """trade_id -> list of supplier–supplier flags (bid-level only).
+
+    v2 model: route-"A" signals from lot_scores.signals_json. Fallback: protocol_lot_profiles + identical tech scores.
+    """
+    out: dict[int, list[str]] = {}
+    prof = cache.table("protocol_lot_profiles")
+    if prof is not None and len(prof):
+        cols = [c for c in SS_FLAGS if c in prof.columns]
+        for row in prof[["trade_id"] + cols].itertuples(index=False):
+            vals = row._asdict()
+            out[int(vals["trade_id"])] = [c for c in cols if bool(vals[c])]
+    b = protocols().bids
+    if len(b) and "tech_score" in b:
+        tb = b[b["tech_score"].fillna(0) > 0]
+        dup = tb.groupby("trade_id")["tech_score"].apply(lambda s: s.duplicated().any())
+        for tid, has in dup.items():
+            out.setdefault(int(tid), [])
+            if has and "same_tech" not in out[int(tid)]:
+                out[int(tid)].append("same_tech")
+        for tid in protocols().trade_ids:
+            out.setdefault(int(tid), [])
+    d = lots().df
+    if "signals_json" in d.columns:
+        has = d["has_protocol"].fillna(False).astype(bool) if "has_protocol" in d.columns else d["signals_json"].notna()
+        for tid, sj, hp in zip(d["trade_id"], d["signals_json"], has):
+            keys = [x["key"] for x in signals({"signals_json": sj}) if x.get("route") == "A"]
+            if hp or keys:
+                # v2 keys are authoritative; keep only the identical-tech flag computed from the bids.
+                prev = out.get(int(tid), [])
+                out[int(tid)] = list(dict.fromkeys(keys + [k for k in prev if k == "same_tech"]))
+    return out
+
+
+def _build_supplier_scores() -> dict[int, int]:
+    d = lots().df
+    if "score_supplier" not in d.columns:
+        return {}
+    g = d.groupby("trade_id")["score_supplier"].max()
+    return {int(k): int(v) for k, v in g.items() if pd.notna(v)}
+
+
+def supplier_scores() -> dict[int, int]:
+    return cache.derived("supplier_scores", ("lot_scores",), _build_supplier_scores)
+
+
+def ss_flags() -> dict[int, list[str]]:
+    return cache.derived("ss_flags", ("protocol_lot_profiles", "protocol_bids", "protocol_lots", "lot_scores"), _build_ss)
+
+
+def ss_indicator(trade_id: int) -> dict:
+    flags = ss_flags().get(int(trade_id))
+    labels = I.t("ss_flags")
+    lv = I.t("ss_level")
+    if flags is None:
+        return {"available": False, "level": "noprot", "label": lv["noprot"], "count": 0, "total": len(SS_FLAGS), "flags": []}
+    n = len(flags)
+    score = supplier_scores().get(int(trade_id))
+    if score is not None:
+        # v2: supplier–supplier evidence score (bid-level only); never the overall risk score.
+        level = "strong" if score >= 50 else ("some" if (score > 0 or n > 0) else "none")
+    else:
+        level = "strong" if n >= 2 else ("some" if n == 1 else "none")
+    return {
+        "available": True, "level": level, "label": lv[level], "count": n, "total": max(len(SS_FLAGS), n),
+        "score": score, "flags": [{"key": f, "label": labels.get(f, f)} for f in flags],
+    }
+
+
+# ---------------------------------------------------------------- pre-contract frame
+def _routing_cs(d: pd.DataFrame) -> np.ndarray:
+    m = np.zeros(len(d), dtype=bool)
+    if "signals_json" in d.columns:
+        m |= np.array([any(x.get("route") == "B" for x in signals({"signals_json": sj})) for sj in d["signals_json"]], dtype=bool)
+    for k in L.ROUTING["customer_supplier"]["rules"]:
+        if f"r_{k}" in d:
+            m |= d[f"r_{k}"].to_numpy().astype(bool)
     for feat, thr in L.ROUTING["customer_supplier"].get("features", {}).items():
         if feat in d:
-            cs |= (d[feat].fillna(0).to_numpy() >= thr)
-    return ss, cs
+            m |= (d[feat].fillna(0).to_numpy() >= thr)
+    return m
 
 
 def _build_pre() -> pd.DataFrame:
@@ -45,13 +138,14 @@ def _build_pre() -> pd.DataFrame:
         return d.iloc[0:0].assign(route_ss=False, route_cs=False)
     ids = set(e.loc[e["deal_status"] == L.PRE_CONTRACT_STATUS, "deal_id"].tolist())
     p = d[d["deal_id"].isin(ids)].copy()
-    ss, cs = _routing_flags(p)
-    p["route_ss"], p["route_cs"] = ss, cs
+    ssf = ss_flags()
+    p["route_ss"] = [bool(ssf.get(int(t))) for t in p["trade_id"]]
+    p["route_cs"] = _routing_cs(p)
     return p
 
 
 def pre_contract() -> pd.DataFrame:
-    return cache.derived("pre_contract", ("etender_deals", "lot_scores"), _build_pre)
+    return cache.derived("pre_contract", ("etender_deals", "lot_scores", "protocol_lot_profiles", "protocol_bids"), _build_pre)
 
 
 def unscored_pre_contract() -> int:
@@ -59,17 +153,16 @@ def unscored_pre_contract() -> int:
     if e is None:
         return 0
     n = int((e["deal_status"] == L.PRE_CONTRACT_STATUS).sum())
-    return n - len(pre_contract())
+    return max(0, n - len(pre_contract()))
 
 
-def routing_list(ss: bool, cs: bool, include_cs: bool = True) -> list[dict]:
+def routing_list(ss: bool, cs: bool) -> list[dict]:
+    R = I.t("routing")
     out = []
     if ss:
-        r = L.ROUTING["supplier_supplier"]
-        out.append({"key": "supplier_supplier", "label": r["label"], "note": r["note"]})
-    if cs and include_cs:
-        r = L.ROUTING["customer_supplier"]
-        out.append({"key": "customer_supplier", "label": r["label"], "note": r["note"]})
+        out.append({"key": "supplier_supplier", "label": R["supplier_supplier"][0], "note": R["supplier_supplier"][1]})
+    if cs:
+        out.append({"key": "customer_supplier", "label": R["customer_supplier"][0], "note": R["customer_supplier"][1]})
     return out
 
 
@@ -78,19 +171,19 @@ def _review_view(st: dict | None) -> dict:
     status = st.get("status", "yangi")
     return {
         "status": status,
-        "status_label": L.REVIEW_STATUSES.get(status, status),
+        "status_label": I.t("statuses").get(status, status),
         "assignee": st.get("assignee"),
         "urgent": bool(st.get("urgent", False)),
         "comment": st.get("comment", ""),
         "updated_at": st.get("updated_at"),
         "updated_by": st.get("updated_by"),
-        "commission": st.get("commission", []),
+        "commission": [review.commission_view(c) for c in st.get("commission", [])],
     }
 
 
-def _chart(now: datetime, capacity: int) -> list[dict]:
+def _chart(t_now: datetime, capacity: int) -> list[dict]:
     d = lots().df
-    start = (now - timedelta(days=13)).replace(hour=0, minute=0, second=0, microsecond=0)
+    start = (t_now - timedelta(days=13)).replace(hour=0, minute=0, second=0, microsecond=0)
     w = d[d["protocol_date"] >= start]
     day = w["protocol_date"].dt.strftime("%Y-%m-%d")
     red = (w["risk_level"] == "qizil").groupby(day).sum()
@@ -102,30 +195,33 @@ def _chart(now: datetime, capacity: int) -> list[dict]:
     return out
 
 
+# ---------------------------------------------------------------- Committee queue
 def queue(window_days: int | None, level: str | None, status: str | None, limit: int, offset: int, mask: bool) -> dict:
-    now = datetime.now()
+    t_now = now()
     state = review.load()
     s = state["settings"]
     capacity = int(s["staff"]) * int(s["per_day"])
     sla = int(s["sla_hours"])
     P = pre_contract()
-    W = P if not window_days else P[P["protocol_date"] >= now - timedelta(days=window_days)]
+    W = P if not window_days else P[P["protocol_date"] >= t_now - timedelta(days=window_days)]
     items_state = state["items"]
-    st_series = W["trade_id"].map(lambda t: (items_state.get(str(int(t))) or {}).get("status", "yangi"))
-    hours = (now - W["protocol_date"]).dt.total_seconds() / 3600.0
+
+    def st_of(t) -> str:
+        return (items_state.get(str(int(t))) or {}).get("status", "yangi")
+
+    st_series = W["trade_id"].map(st_of)
+    hours = ((t_now - W["protocol_date"]).dt.total_seconds() / 3600.0).clip(lower=0)
     red = (W["risk_level"] == "qizil").to_numpy()
     is_open = st_series.isin(L.REVIEW_OPEN).to_numpy()
 
     order = W.assign(_red=red.astype(int), _h=hours).sort_values(
         ["_red", "risk_score", "_h"], ascending=[False, False, False], kind="stable")
-    open_red_ids = order.loc[(order["_red"] == 1) & order["trade_id"].map(
-        lambda t: (items_state.get(str(int(t))) or {}).get("status", "yangi") in L.REVIEW_OPEN), "deal_id"].tolist()
+    open_red_ids = order.loc[(order["_red"] == 1) & order["trade_id"].map(st_of).isin(L.REVIEW_OPEN), "deal_id"].tolist()
     today_ids = set(open_red_ids[:capacity])
     waiting_ids = set(open_red_ids[capacity:])
     overdue_mask = red & is_open & (hours.to_numpy() > sla)
 
-    # value reviewed / stopped before contract (all pre-contract lots, any date)
-    allst = P["trade_id"].map(lambda t: (items_state.get(str(int(t))) or {}).get("status", "yangi"))
+    allst = P["trade_id"].map(st_of)
     amt = P["contract_amount"].fillna(0.0)
     reviewed = ~allst.isin(L.REVIEW_OPEN)
     stopped = allst.isin(L.REVIEW_STOP)
@@ -144,24 +240,34 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
         "stopped_amount": float(amt[stopped].sum()),
         "pre_contract_total": int(len(P)),
         "unscored": unscored_pre_contract(),
-        "new_today": int((W["protocol_date"] >= now.replace(hour=0, minute=0, second=0, microsecond=0)).sum()),
+        "new_today": int((W["protocol_date"] >= t_now.replace(hour=0, minute=0, second=0, microsecond=0)).sum()),
     }
+    tot = totals()
+    kpis["totals_source"] = "computed"
+    if tot:
+        # Snapshot = all red + a green sample: the all-time pre-contract counts come from totals.json.
+        kpis["pre_contract_total"] = int(tot.get("pre_contract_total", kpis["pre_contract_total"]))
+        kpis["pre_contract_red"] = int(tot.get("pre_contract_red", kpis["red"]))
+        if not window_days:
+            kpis["awaiting"] = kpis["pre_contract_total"]
+            kpis["red"] = kpis["pre_contract_red"]
+        kpis["totals_source"] = "totals.json"
+        kpis["sample"] = True
 
     view = order
     if level in ("qizil", "yashil"):
         view = view[view["risk_level"] == level]
     if status == "open":
-        view = view[view["trade_id"].map(lambda t: (items_state.get(str(int(t))) or {}).get("status", "yangi") in L.REVIEW_OPEN)]
+        view = view[view["trade_id"].map(st_of).isin(L.REVIEW_OPEN)]
     elif status in L.REVIEW_STATUSES:
-        view = view[view["trade_id"].map(lambda t: (items_state.get(str(int(t))) or {}).get("status", "yangi") == status)]
+        view = view[view["trade_id"].map(st_of) == status]
     total = len(view)
     page = view.iloc[offset: offset + limit]
     rows = []
-    for r in page[ROW_COLS + ["_h"]].to_dict("records"):
+    for r in page[present(page, ROW_COLS) + ["_h"]].to_dict("records"):
         it = lot_item(r, mask)
         h = float(r["_h"])
-        st = items_state.get(str(int(r["trade_id"])))
-        rv = _review_view(st)
+        rv = _review_view(items_state.get(str(int(r["trade_id"]))))
         it.update({
             "hours_since": round(h, 1),
             "routing": routing_list(bool(r["route_ss"]), bool(r["route_cs"])),
@@ -170,43 +276,47 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
             "overdue": bool(r["risk_level"] == "qizil" and rv["status"] in L.REVIEW_OPEN and h > sla),
         })
         rows.append(it)
-    audit = list(reversed(state["audit"][-40:]))
+    audit = [review.audit_view(e) for e in reversed(state["audit"][-40:])]
     return {
-        "now": now.strftime("%Y-%m-%dT%H:%M:%S"),
+        "now": t_now.strftime("%Y-%m-%dT%H:%M:%S"),
         "window_days": window_days,
         "settings": s,
-        "statuses": [{"key": k, "label": v} for k, v in L.REVIEW_STATUSES.items()],
+        "statuses": [{"key": k, "label": v} for k, v in I.t("statuses").items()],
         "kpis": kpis,
-        "chart": _chart(now, capacity),
+        "chart": _chart(t_now, capacity),
         "total": total,
         "limit": limit,
         "offset": offset,
         "items": rows,
         "audit": audit,
-        "disclaimer": L.DISCLAIMER,
+        "disclaimer": I.t("disclaimer"),
         "state_path": str(review.state_path()),
     }
 
 
 # ---------------------------------------------------------------- customer commission view
-CS_RULES = set(L.ROUTING["customer_supplier"]["rules"])
-SS_RULES = set(L.ROUTING["supplier_supplier"]["rules"])
-CS_HINT_PREFIXES = ("G'olib sifatida",)  # winner's red-lot history mixes customer-level signals -> hide
-
-
 def commission_customers(mask: bool) -> list[dict]:
     P = pre_contract()
     if len(P) == 0:
         return []
-    g = P.assign(red=(P["risk_level"] == "qizil")).groupby("customer_stir").agg(
-        name=("customer_name", "first"), lots=("deal_id", "size"), red=("red", "sum"),
+    g = P.groupby("customer_stir").agg(
+        name=("customer_name", "first"), lots=("deal_id", "size"), ss=("route_ss", "sum"),
         cp=("customer_is_person", "first"), ca=("customer_alias", "first"), last=("protocol_date", "max"))
-    g = g.sort_values(["red", "lots", "last"], ascending=False).reset_index()
+    # Order by supplier–supplier signals only (never by the overall score, which includes customer–supplier rules).
+    g = g.sort_values(["ss", "lots", "last"], ascending=False).reset_index()
     out = []
     for r in g.itertuples(index=False):
         n, s = entity(r.name, r.customer_stir, r.cp, r.ca, mask)
-        out.append({"customer_stir": s, "customer_name": n, "lots": int(r.lots), "red": int(r.red)})
+        out.append({"customer_stir": s, "customer_name": n, "lots": int(r.lots), "ss_lots": int(r.ss)})
     return out
+
+
+def _commission_lot(r: dict, mask: bool) -> dict:
+    """Lot fields safe for the commission: no score, level or lot-level reasons."""
+    it = lot_item(r, mask)
+    for k in ("risk_score", "risk_level", "top_reason"):
+        it.pop(k, None)
+    return it
 
 
 def commission_lots(customer_stir: str, mask: bool) -> list[dict]:
@@ -214,82 +324,51 @@ def commission_lots(customer_stir: str, mask: bool) -> list[dict]:
     cs = customer_stir
     if cs.upper().startswith("YTT-"):
         cs = lots().alias_to_stir.get(cs, cs)
-    sub = P[P["customer_stir"] == cs].sort_values(["risk_score", "protocol_date"], ascending=False)
+    sub = P[P["customer_stir"] == cs].copy()
+    sub["_ssn"] = [len(ss_flags().get(int(t), [])) for t in sub["trade_id"]]
+    sub = sub.sort_values(["_ssn", "protocol_date"], ascending=False)
     out = []
-    for r in sub[ROW_COLS].to_dict("records"):
-        it = lot_item(r, mask)
-        ss_only_red = r["risk_level"] == "qizil" and not r["route_ss"]
-        it["top_reason"] = ""  # reasons are filtered per lot in the report view
-        it["committee_review"] = bool(ss_only_red)
+    for r in sub[present(sub, ROW_COLS)].to_dict("records"):
+        it = _commission_lot(r, mask)
+        it["ss"] = ss_indicator(int(r["trade_id"]))
         out.append(it)
     return out
 
 
-def _reason_is_cs(text: str) -> bool:
-    t = text.lower()
-    return ("buyurtmachi" in t) or ("bundan oldin" in t and "marta yutgan" in t)
+def _ss_recommendation(ind: dict) -> dict:
+    R = I.t("rec")
+    key = {"strong": "ss_strong", "some": "ss_some", "none": "ss_none", "noprot": "ss_noprot"}[ind["level"]]
+    primary = "refer" if ind["level"] == "strong" else ("explain" if ind["level"] == "some" else None)
+    return {"case": key, "text": R[key], "notes": [], "primary_action": primary}
 
 
 def commission_report(trade_id: int, deal_id: int | None, mask: bool) -> dict | None:
     P = pre_contract()
     rows = P[P["trade_id"] == trade_id]
     if len(rows) == 0:
+        rows = P[P["lot_number"] == str(trade_id)]
+    if len(rows) == 0:
         return None
+    trade_id = int(rows["trade_id"].iloc[0])
     row = rows[rows["deal_id"] == deal_id].iloc[0] if deal_id is not None and (rows["deal_id"] == deal_id).any() \
-        else rows.sort_values("risk_score", ascending=False).iloc[0]
+        else rows.iloc[0]
     r = row.to_dict()
-    it = lot_item(r, mask)
-    red = r["risk_level"] == "qizil"
-    ss, cs = bool(r["route_ss"]), bool(r["route_cs"])
-    reasons = [x for x in split_reasons(r.get("reasons", "")) if not _reason_is_cs(x)]
-    rules = [
-        {"key": k, "label": L.RULES[k]["label"], "description": L.RULES[k]["description"], "active": bool(r.get(f"r_{k}", 0))}
-        for k in L.RULES if k in SS_RULES or k in ("single_bidder", "drop_below_expected")
-    ]
-    prot = bidders_table(int(trade_id), r, mask)
-    # Visibility rule: drop customer-level history from bidder hints in the commission view.
+    it = _commission_lot(r, mask)
+    ind = ss_indicator(trade_id)
+    prot = bidders_table(trade_id, r, mask)
     for b in prot.get("bidders", []):
-        b["hints"] = [h for h in b["hints"] if not h.startswith(CS_HINT_PREFIXES)]
+        keep = [i for i, c in enumerate(b.get("hint_codes", [])) if c in SS_HINT_CODES]
+        b["hints"] = [b["hints"][i] for i in keep]
+        b["hint_codes"] = [b["hint_codes"][i] for i in keep]
         b["has_signal"] = bool(b["hints"])
-    has_ss_signal = ss or any(b["has_signal"] for b in prot.get("bidders", []))
-    committee_only = red and not has_ss_signal
-    if committee_only:
-        mode = "committee_review"
-        rec = {"text": "Qo'shimcha tekshiruv Raqobat qo'mitasi tomonidan o'tkazilmoqda.", "notes": []}
-        reasons, rules = [], []
-        for b in prot.get("bidders", []):
-            b["hints"], b["has_signal"] = [], False
-    elif red or has_ss_signal:
-        mode = "signals"
-        bidders = prot.get("bidders", [])
-        others = [b for b in bidders if not b["is_winner"] and b["qualified"] is not False]
-        clean_alt = [b for b in others if not b["has_signal"]]
-        if bidders and (not others or not clean_alt):
-            rec = {"text": L.REC_RED_NO_COMP, "notes": [L.CLOSING]}
-        elif bidders and clean_alt:
-            alt = sorted(clean_alt, key=lambda b: b["rank"] if b["rank"] is not None else 99)[0]
-            diff = alt["price_diff"]
-            rec = {"text": L.REC_RED_ALT.format(rank=int(alt["rank"]) if alt["rank"] is not None else "?", name=alt["name"],
-                                                diff=(f"{diff:+.1%}".replace(".", ",") if diff is not None else "noma'lum")),
-                   "notes": [L.REC_RED_ALT_NOTE, L.CLOSING]}
-        else:
-            rec = {"text": L.REC_RED, "notes": [L.CLOSING]}
-    else:
-        mode = "green"
-        rec = {"text": L.REC_GREEN, "notes": []}
-    st = review.load()["items"].get(str(int(trade_id))) or {}
+    st = review.load()["items"].get(str(trade_id)) or {}
     it.update({
-        "mode": mode,
-        "reasons": reasons[:3],
-        "rules": rules,
+        "ss": ind,
         "protocol": prot,
-        "recommendation": rec,
-        "routing": routing_list(ss, cs, include_cs=False),
-        "commission_actions": st.get("commission", []),
-        "disclaimer": L.DISCLAIMER,
+        "recommendation": _ss_recommendation(ind),
+        "commission_actions": [review.commission_view(c) for c in st.get("commission", [])],
+        "disclaimer": I.t("disclaimer"),
         "sources": L.SOURCES_LIST,
-        "lot_url": f"https://etender.uzex.uz/lot/{int(trade_id)}",
+        "lot_url": f"https://etender.uzex.uz/lot/{trade_id}",
     })
-    # Never leak a customer–supplier sentence through the summary field either.
-    it["top_reason"] = reasons[0] if reasons else ""
     return it

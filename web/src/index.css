@@ -1,27 +1,98 @@
 @import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
+@import "@fontsource/montserrat/600.css";
+@import "@fontsource/montserrat/700.css";
+@import "@fontsource/montserrat/800.css";
 @import "tailwindcss";
 
-/* Design tokens — dashboard-ui skill. Red/green are reserved for risk only. */
+/* Design tokens (dashboard-ui skill): government-portal visual language (clean, airy, bordered cards),
+   light by default with a dark variant. Components use tokens only.
+   Red/green are reserved for risk and always shown with a text label. */
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --color-canvas: #f7f8fa;
+  --font-display: "Montserrat", "Inter", system-ui, sans-serif;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --color-canvas: #f3f4f6;
   --color-surface: #ffffff;
-  --color-line: #e3e6eb;
-  --color-line-strong: #cdd2da;
-  --color-ink: #161a21;
-  --color-ink-2: #3b4250;
-  --color-muted: #5b6472;
-  --color-faint: #8a92a0;
-  --color-accent: #1f5fd1;
-  --color-accent-hover: #1a50b3;
-  --color-accent-soft: #eaf1fc;
-  --color-risk-red: #d64545;
-  --color-risk-red-ink: #b02f2f;
-  --color-risk-red-soft: #fbeded;
-  --color-risk-green: #2e9e5b;
-  --color-risk-green-ink: #237a46;
-  --color-risk-green-soft: #eaf6ef;
+  --color-surface-2: #e6ebf2;
+  --color-surface-hover: #f5f8fc;
+  --color-line: #e5e7eb;
+  --color-line-strong: #b6bdcc;
+  --color-input: #ffffff;
+  --color-ink: #2d2d2d;
+  --color-ink-2: #404040;
+  --color-muted: #5a5a5a;
+  --color-faint: #6b7280;
+  --color-accent: #0068e0;
+  --color-accent-hover: #005bc4;
+  --color-accent-solid: #0068e0;
+  --color-accent-solid-hover: #005bc4;
+  --color-accent-soft: #0068e01a;
+  --color-on-accent: #ffffff;
+  --color-gold: #ebb134;
+  --color-header: #ffffff;
+  --color-header-ink: #2d2d2d;
+  --color-header-muted: #5a5a5a;
+  --color-header-line: #e5e7eb;
+  --color-risk-red: #ef4444;
+  --color-risk-red-ink: #b91c1c;
+  --color-risk-red-soft: #fef2f2;
+  --color-risk-green: #009846;
+  --color-risk-green-ink: #007a38;
+  --color-risk-green-soft: #e8f7ee;
+  --color-graph-bg: #f8fafc;
+  --color-graph-label-bg: rgba(255, 255, 255, 0.92);
+  --color-graph-edge: rgba(64, 64, 64, 0.32);
+  --color-shadow: rgba(15, 23, 42, 0.06);
+}
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #0f172a;
+  --color-surface: #1e293b;
+  --color-surface-2: #172033;
+  --color-surface-hover: #253349;
+  --color-line: #334155;
+  --color-line-strong: #52627a;
+  --color-input: #0f172a;
+  --color-ink: #f1f5f9;
+  --color-ink-2: #e2e8f0;
+  --color-muted: #94a3b8;
+  --color-faint: #8a99b0;
+  /* text/link accent is the lighter blue for contrast; solid buttons use a deeper blue so white text passes AA */
+  --color-accent: #60a5fa;
+  --color-accent-hover: #93c5fd;
+  --color-accent-solid: #2563eb;
+  --color-accent-solid-hover: #3b82f6;
+  --color-accent-soft: rgba(59, 130, 246, 0.16);
+  --color-on-accent: #ffffff;
+  --color-gold: #ebb134;
+  --color-header: #1e293b;
+  --color-header-ink: #f1f5f9;
+  --color-header-muted: #94a3b8;
+  --color-header-line: #334155;
+  --color-risk-red: #f87171;
+  --color-risk-red-ink: #fca5a5;
+  --color-risk-red-soft: rgba(248, 113, 113, 0.12);
+  --color-risk-green: #34d399;
+  --color-risk-green-ink: #6ee7b7;
+  --color-risk-green-soft: rgba(52, 211, 153, 0.12);
+  --color-graph-bg: #0b1222;
+  --color-graph-label-bg: rgba(30, 41, 59, 0.92);
+  --color-graph-edge: rgba(148, 163, 184, 0.36);
+  --color-shadow: rgba(0, 0, 0, 0.3);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 html {
@@ -34,20 +105,16 @@ body {
   background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  font-feature-settings: "cv11", "ss01";
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
-.tnum {
-  font-variant-numeric: tabular-nums;
-}
 
 /* Visible keyboard focus everywhere, never on mouse click. */
-:where(a, button, input, select, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-  border-radius: 4px;
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent-solid);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent-solid) 35%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -74,7 +141,7 @@ body {
 }
 
 .skeleton {
-  background: #eceef2;
+  background: var(--color-line);
   border-radius: 6px;
   opacity: 0;
   animation:
@@ -85,4 +152,57 @@ body {
 .loader-delay {
   opacity: 0;
   animation: appear 0ms linear 100ms forwards;
+}
+
+/* ---- Shared surfaces and type treatments ---- */
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+}
+
+.card-hover:hover {
+  box-shadow: 0 4px 16px var(--color-shadow);
+  border-color: var(--color-line-strong);
+}
+
+.btn-primary {
+  background: var(--color-accent-solid);
+  color: var(--color-on-accent);
+}
+.btn-primary:hover {
+  background: var(--color-accent-solid-hover);
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+.page-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(26px, 3vw, 32px);
+  line-height: 1.15;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Big figures (KPIs) use the display face */
+.figure {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+input,
+select,
+textarea {
+  background-color: var(--color-input);
+  color: var(--color-ink);
 }

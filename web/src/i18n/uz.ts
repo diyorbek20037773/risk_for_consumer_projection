@@ -1,15 +1,47 @@
-// All user-facing strings (Uzbek, Latin script). Keep wording "signal, not accusation".
-export const uz = {
+// UI strings. Uzbek (Latin) is the source dictionary; ru.ts and en.ts are typed against it, so a missing key
+// fails the build. Wording rule for all languages: "risk signal, not accusation".
+import { enDict } from "./en";
+import { ruDict } from "./ru";
+
+export const uzDict = {
   product: "Risk",
   tagline: "Davlat xaridlarida raqobat xavfini skrining qilish",
   nav: {
     overview: "Umumiy ko'rinish",
     nazorat: "Nazorat navbati",
     lots: "Xavfli savdolar",
-    graph: "Kompaniyalar tarmog'i",
     tarmoq: "Tarmoq tahlili",
+    xarita: "Hududlar xaritasi",
     komissiya: "Komissiya kabineti",
     about: "Loyiha haqida",
+    company: "Kompaniya",
+    profile: "Kompaniya profili",
+    lot: "Savdo kartochkasi",
+  },
+  app: {
+    home: "Bosh sahifa",
+    mainNav: "Asosiy bo'limlar",
+    breadcrumb: "Joylashuv",
+    language: "Til",
+    theme: "Mavzu",
+    themeLight: "Yorug'",
+    themeDark: "Tungi",
+    themeToLight: "Yorug' mavzuga o'tish",
+    themeToDark: "Tungi mavzuga o'tish",
+    user: "Foydalanuvchi",
+    switchRole: "Rolni almashtirish",
+    currentRole: "Joriy rol",
+  },
+  langs: { uz: "O'zbekcha", ru: "Русский", en: "English" } as Record<string, string>,
+  roles: {
+    inspector: { name: "Inspektor 3", role: "Raqobat qo'mitasi, Davlat xaridlarida raqobatni ta'minlash boshqarmasi" },
+    commission: { name: "Komissiya a'zosi", role: "Buyurtmachi komissiyasi" },
+    head: { name: "Rahbar", role: "Raqobat qo'mitasi" },
+  },
+  guard: {
+    title: "Bu bo'lim sizning rolingiz uchun mavjud emas",
+    hint: "Buyurtmachi komissiyasi faqat o'z lotlari bo'yicha ishtirokchilar o'rtasidagi signallarni ko'radi.",
+    action: "Komissiya kabinetiga o'tish",
   },
   mask: {
     label: "Niqoblash",
@@ -22,6 +54,8 @@ export const uz = {
   },
   disclaimer:
     "Ushbu natija avtomatik skrining asosida olingan xavf signali bo'lib, qonunbuzarlik faktini tasdiqlamaydi. Yakuniy xulosa vakolatli organ tomonidan tekshiruv natijasida chiqariladi.",
+  units: { thousand: "ming", mln: "mln", mlrd: "mlrd", trln: "trln", sum: "so'm" },
+  months: ["yan", "fev", "mar", "apr", "may", "iyun", "iyul", "avg", "sen", "okt", "noy", "dek"],
   common: {
     loading: "Yuklanmoqda…",
     noData: "Ma'lumot topilmadi",
@@ -32,13 +66,10 @@ export const uz = {
     retry: "Qayta urinish",
     back: "Orqaga",
     all: "Barchasi",
-    show: "Ko'rsatish",
-    of: "dan",
     page: "Sahifa",
     prev: "Oldingi",
     next: "Keyingi",
     stir: "STIR",
-    sum: "so'm",
     openSource: "etender.uzex.uz da ochish",
   },
   risk: {
@@ -48,7 +79,6 @@ export const uz = {
     green: "Yashil",
     redLong: "Tekshiruvga tavsiya etiladi",
     greenLong: "Sezilarli xavf signali yo'q",
-    threshold: "chegara",
     scaleHint: (t: number) => `0–100 shkala, ${t} va undan yuqori ball qizil darajani bildiradi`,
   },
   fields: {
@@ -67,11 +97,13 @@ export const uz = {
   overview: {
     title: "Umumiy ko'rinish",
     lead: (from: string, to: string) => `Etender bitimlari, ${from} – ${to}. Har bir savdo 0–100 xavf balli bilan baholangan.`,
+    sections: "Bo'limlar",
     kpiTotal: "Tahlil qilingan savdolar",
     kpiRed: "Qizil savdolar",
     kpiRedAmount: "Qizil savdolar summasi",
     kpiShare: "Qizil savdolar ulushi",
     kpiShareNote: "barcha savdolar ichida",
+    baseline: "Vaqtinchalik baseline model",
     kpiAmountNote: "shartnoma summasi",
     kpiRedNote: "tekshiruvga tavsiya etiladi",
     kpiTotalNote: (n: string) => `${n} ta buyurtmachi`,
@@ -92,6 +124,14 @@ export const uz = {
     openNetwork: "Tarmoq tahlilini ochish",
     allRed: "Barcha qizil savdolarni ko'rish",
     protocolNote: (n: number) => `${n} ta savdo bo'yicha bayonnoma (barcha takliflar) tahlil qilingan`,
+  },
+  services: {
+    nazorat: { desc: "Shartnomagacha ko'rib chiqiladigan qizil savdolar", unit: "ta qizil lot" },
+    lots: { desc: "Barcha baholangan savdolar, filtrlar va CSV", unit: "ta qizil savdo" },
+    tarmoq: { desc: "Kompaniyalar, buyurtmachilar va ularning bog'lanishlari", unit: "ta tugun" },
+    xarita: { desc: "Hududlar bo'yicha qizil savdolar ulushi", unit: "ta hudud" },
+    komissiya: { desc: "Buyurtmachi komissiyasi uchun risk xulosasi", unit: "ta buyurtmachi" },
+    about: { desc: "Muammo, ma'lumot manbalari, model va jamoa", unit: "" },
   },
   lots: {
     title: "Xavfli savdolar",
@@ -114,7 +154,7 @@ export const uz = {
     emptyHint: "Qidiruv so'zini qisqartiring yoki filtrlarni tozalang.",
     customerFilter: "Buyurtmachi bo'yicha filtr",
     winnerFilter: "G'olib bo'yicha filtr",
-    protocolBadge: "Bayonnoma bor",
+    regionFilter: "Hudud bo'yicha filtr",
   },
   lot: {
     title: "Savdo kartochkasi",
@@ -122,9 +162,9 @@ export const uz = {
     why: "Nega shubhali?",
     whyEmpty: "Bu savdo uchun sezilarli xavf signali yo'q.",
     rules: "Skrining qoidalari",
-    rulesNote: "Yongan qoidalar ajratib ko'rsatilgan",
-    ruleOn: "Yongan",
-    ruleOff: "Yonmagan",
+    rulesNote: "Ishga tushgan qoidalar ajratib ko'rsatilgan",
+    ruleOn: "Ishga tushdi",
+    ruleOff: "Ishga tushmadi",
     anomaly: "Anomaliya modeli bo'yicha asosiy omil",
     bidders: "Ishtirokchilarni solishtirish",
     biddersNote: "Bayonnomadagi barcha takliflar. Reyting baholash mezonlari bo'yicha, tizim uni o'zgartirmaydi.",
@@ -148,7 +188,8 @@ export const uz = {
     evalMethod: "Baholash usuli",
     commission: "Komissiya a'zolari soni",
     recommendation: "Tavsiya",
-    sendPdf: "Qo'mitaga yuborish (PDF)",
+    sendPdf: "Qo'mita uchun xulosa (PDF)",
+    reviewStatus: "Ko'rib chiqish holati",
     viewGraph: "Tarmoqda ko'rish",
     otherDeals: "Shu lotdagi boshqa bitimlar",
     notFound: "Savdo topilmadi",
@@ -163,53 +204,22 @@ export const uz = {
     asBidder: "Bayonnomalardagi ishtiroki",
     wins: "G'alabalar",
     redLots: "Qizil savdolar",
+    redShort: "qizil",
     amount: "Shartnomalar summasi",
-    customersServed: "Buyurtmachilar",
     avgDrop: "O'rtacha narx pasayishi",
     lotsCount: "Savdolar",
     suppliers: "Yetkazib beruvchilar",
     topCustomers: "Asosiy buyurtmachilar",
     topSuppliers: "Asosiy yetkazib beruvchilar",
-    share: "Ulushi",
     history: "Savdolar tarixi",
     protocols: "Bayonnomalar",
     second: "2-o'rin",
     coBidders: "Ko'p birga qatnashgan kompaniyalar",
     coCount: "Birga",
-    viewGraph: "Tarmoqda ko'rish",
     allLots: "Barcha savdolarini ko'rish",
     notFound: "Kompaniya topilmadi",
     notFoundHint: "STIR to'g'riligini tekshiring.",
     masked: "Niqoblangan",
-  },
-  graph: {
-    title: "Kompaniyalar tarmog'i",
-    lead: "Bayonnomalarda birga taklif bergan kompaniyalar. Chiziq qalinligi — birga qatnashgan savdolar soni.",
-    legendSize: "Doira kattaligi — g'alabalar soni",
-    legendColor: "Rang — guruh (birga ko'p qatnashadigan kompaniyalar)",
-    legendRing: "Qizil halqa — qizil savdolarda ishtirok etgan",
-    minWeight: "Minimal birga qatnashish",
-    reset: "Butun tarmoqni ko'rsatish",
-    nodes: "kompaniya",
-    links: "bog'lanish",
-    groups: "guruh",
-    focusLot: (id: string) => `Savdo ${id} ishtirokchilari va ularning aloqalari`,
-    focusCompany: "Tanlangan kompaniya va uning aloqalari",
-    panelEmpty: "Kompaniya haqida ma'lumot ko'rish uchun doirani bosing.",
-    bids: "Bayonnomalar",
-    protocolWins: "Bayonnomadagi g'alabalar",
-    totalWins: "Jami g'alabalar",
-    redInvolved: "Qizil savdolarda ishtirok",
-    group: "Guruh",
-    lotsTogether: "Birga qatnashgan savdolar",
-    openCompany: "Kompaniya sahifasini ochish",
-    openLots: "Savdolari",
-    empty: "Tarmoq uchun bayonnoma ma'lumoti hali yuklanmagan",
-    emptyHint: "Bayonnomalar tahlil qilingach, ishtirokchilar tarmog'i shu yerda paydo bo'ladi.",
-    truncated: "Tarmoq katta: eng ko'p bog'langan 300 ta kompaniya ko'rsatilmoqda.",
-    close: "Yopish",
-    openLot: "Savdo kartochkasini ochish",
-    toLots: "Xavfli savdolarni ko'rish",
   },
   tarmoq: {
     title: "Tarmoq tahlili",
@@ -237,7 +247,6 @@ export const uz = {
     legendShapes: "Shakl: tugun turi",
     legendEdges: "Chiziq: bog'lanish turi",
     legendRing: "Qizil halqa: qizil savdolarda ishtirok etgan",
-    panelEmpty: "Tugun haqida ma'lumot ko'rish uchun uni bosing.",
     betweenness: "Vositachilik (betweenness)",
     pagerank: "PageRank",
     lots: "Savdolar soni",
@@ -253,6 +262,7 @@ export const uz = {
     emptyHint: "Minimal og'irlikni kamaytiring yoki boshqa tugun turlarini yoqing.",
     reset: "Filtrlarni tozalash",
     nodeScore: "Eng yuqori lot balli",
+    linkTitle: (type: string, w: number) => `${type}: ${w}`,
   },
   profile: {
     title: "Kompaniya profili",
@@ -276,12 +286,9 @@ export const uz = {
   nazorat: {
     title: "Nazorat navbati",
     lead: "Bayonnomasi shakllangan, lekin shartnomasi hali imzolanmagan savdolar. Maqsad: shartnoma tuzilishidan oldin ko'rib chiqish.",
-    actor: "Amaldagi xodim",
-    actorHint: "Jurnalga shu nom bilan yoziladi",
-    head: "Bo'lim boshlig'i",
+    actingAs: (name: string) => `Harakatlar jurnalga "${name}" nomidan yoziladi`,
     inspector: (i: number) => `Inspektor ${i}`,
     kpiAwaiting: "Shartnoma kutilayotgan savdolar",
-    kpiAwaitingNote: (d: string) => d,
     kpiRed: "Ulardan qizil",
     kpiRedNote: "tekshiruvga tavsiya etiladi",
     kpiQueue: "Bugungi navbat / sig'im",
@@ -289,6 +296,21 @@ export const uz = {
     kpiOverdue: "Muddati o'tgan",
     kpiOverdueNote: (h: number) => `${h} soatdan ortiq ko'rib chiqilmagan qizil lotlar`,
     kpiValue: "Shartnomagacha ko'rib chiqilgan summa",
+    kpiValueNone: "Hali ko'rib chiqilmagan",
+    sampleNote: "Demo namunasi: oyna ichidagi sonlar namunadan hisoblangan.",
+    decide: "Qaror",
+    decideTitle: "Qaror qabul qilish",
+    decideNote: "Har bir qaror harakatlar jurnaliga yoziladi.",
+    toReview: "Tekshiruvga o'tkazish",
+    closeUnfounded: "Asossiz deb yopish",
+    warnCustomer: "Buyurtmachiga ogohlantirish",
+    recommendStop: "Shartnomani to'xtatib turish tavsiyasi",
+    reason: "Sabab",
+    reasonHint: "Majburiy: qaror nima uchun qabul qilinganini qisqa yozing",
+    save: "Qarorni saqlash",
+    cancel: "Bekor qilish",
+    logged: "Jurnalga yozildi",
+    settingsShow: "Sig'im sozlamalarini ko'rsatish",
     kpiValueNote: (n: string, stop: string) => `${n} ta lot, shundan to'xtatish/ogohlantirish: ${stop}`,
     window14: "So'nggi 14 kun",
     windowAll: "Barcha kutilayotganlar",
@@ -312,7 +334,6 @@ export const uz = {
     queueNote: "Qizil savdolar birinchi, xavf balli bo'yicha",
     onlyRed: "Faqat qizil",
     all: "Barchasi",
-    onlyOpen: "Faqat ochiq",
     hours: "Bayonnomadan beri",
     hoursValue: (h: string) => `${h} soat`,
     daysValue: (d: string) => `${d} kun`,
@@ -342,13 +363,13 @@ export const uz = {
   komissiya: {
     title: "Komissiya kabineti",
     lead: "Buyurtmachi xarid komissiyasi (ishchi guruhi) uchun: shartnomadan oldin risk tekshiruvi natijasi.",
+    process: "Xarid jarayoni",
+    stepN: (n: number) => `${n}-bosqich`,
     steps: ["E'lon", "Takliflar qabul qilindi", "Baholash", "Risk tekshiruvi", "Bayonnoma", "Shartnoma"],
     stepRiskNote: "Risk tizimi tekshiruvi shartnomadan oldin",
     customer: "Buyurtmachi",
     lot: "Shartnoma kutilayotgan lot",
     lotsCount: (n: number, r: number) => `${n} ta lot, ${r} ta qizil`,
-    committeeReview: "Qo'shimcha tekshiruv Raqobat qo'mitasi tomonidan o'tkazilmoqda.",
-    committeeReviewHint: "Bu bosqichda komissiyaga tafsilotlar ko'rsatilmaydi. Natija haqida Qo'mita xabar beradi.",
     signals: "Ishtirokchilar o'rtasidagi signallar",
     signalsNote: "Komissiyaga faqat ishtirokchilar o'rtasidagi signallar ko'rsatiladi",
     noSignals: "Ishtirokchilar o'rtasida sezilarli xavf signali yo'q.",
@@ -356,12 +377,19 @@ export const uz = {
     actExplain: "Ishtirokchilardan tushuntirish so'rash",
     actRefer: "Raqobat qo'mitasiga murojaat",
     actNoRisk: "Xavf yo'q deb belgilash (izoh bilan)",
+    ssTitle: "Ishtirokchilar o'rtasidagi signal",
+    ssNote: "Faqat takliflar darajasidagi belgilar (bayonnoma bo'yicha). Umumiy xavf balli bu yerda ko'rsatilmaydi.",
+    ssScore: "Ishtirokchilar o'rtasidagi ball",
+    ssFlags: (n: number, t: number) => `${t} ta belgidan ${n} tasi`,
+    noProtocol: "Bayonnoma ma'lumoti yo'q",
+    pdf: "Komissiya uchun xulosa (PDF)",
+    lastAction: "Komissiya qarori",
+    lotsCount2: (n: number, s: number) => `${n} ta lot, ${s} tasida ishtirokchilar signali`,
     commentLabel: "Izoh",
     commentHint: "Xavf yo'q deb belgilash uchun izoh majburiy",
     done: "Yuborildi va jurnalga yozildi",
     history: "Bu lot bo'yicha komissiya harakatlari",
     emptyCustomers: "Hozir shartnoma kutilayotgan savdo yo'q",
-    actor: "Buyurtmachi komissiyasi",
   },
   notFound: {
     title: "Sahifa topilmadi",
@@ -369,3 +397,71 @@ export const uz = {
     home: "Bosh sahifaga qaytish",
   },
 };
+
+export type Dict = typeof uzDict;
+export type Lang = "uz" | "ru" | "en";
+export const LANGS: Lang[] = ["uz", "ru", "en"];
+
+const DICTS: Record<Lang, Dict> = { uz: uzDict, ru: ruDict, en: enDict };
+const LANG_KEY = "risk.lang";
+
+function initialLang(): Lang {
+  try {
+    const v = window.localStorage.getItem(LANG_KEY);
+    if (v === "uz" || v === "ru" || v === "en") return v;
+  } catch {
+    /* storage unavailable */
+  }
+  return "uz";
+}
+
+let current: Lang = initialLang();
+
+export function getLang(): Lang {
+  return current;
+}
+
+export function setLangGlobal(l: Lang) {
+  current = l;
+  try {
+    window.localStorage.setItem(LANG_KEY, l);
+  } catch {
+    /* storage unavailable */
+  }
+  document.documentElement.setAttribute("lang", l);
+}
+
+function resolve(path: PropertyKey[]): unknown {
+  let v: unknown = DICTS[current];
+  for (const k of path) v = (v as Record<PropertyKey, unknown> | undefined)?.[k];
+  return v;
+}
+
+/** A proxy that looks up the current language on every property access, so `const t = uz.nazorat` stays live. */
+function lazy(path: PropertyKey[]): unknown {
+  return new Proxy(
+    {},
+    {
+      get(_t, key) {
+        if (typeof key === "symbol") return undefined;
+        const v = resolve([...path, key]);
+        if (v && typeof v === "object" && !Array.isArray(v)) return lazy([...path, key]);
+        return v;
+      },
+      has(_t, key) {
+        const v = resolve(path);
+        return !!v && typeof v === "object" && key in (v as object);
+      },
+      ownKeys() {
+        const v = resolve(path);
+        return v && typeof v === "object" ? Reflect.ownKeys(v as object) : [];
+      },
+      getOwnPropertyDescriptor(_t, key) {
+        return { enumerable: true, configurable: true, value: resolve([...path, key]) };
+      },
+    },
+  );
+}
+
+/** Current-language dictionary (name kept as `uz` so existing call sites stay unchanged). */
+export const uz = lazy([]) as Dict;

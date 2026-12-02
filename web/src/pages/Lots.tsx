@@ -74,7 +74,7 @@ export default function Lots() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">{uz.lots.title}</h1>
+          <h1 className="page-title">{uz.lots.title}</h1>
           <p className="mt-1 text-muted">{uz.lots.lead}</p>
         </div>
         <ExternalButton href={api.csvUrl({ ...query, limit: undefined, offset: undefined }, mask)} download>
@@ -117,7 +117,7 @@ export default function Lots() {
                   aria-pressed={active}
                   onClick={() => update({ level: l.v === "qizil" ? null : l.v })}
                   className={`flex flex-1 items-center justify-center gap-1.5 rounded-[5px] px-2 text-[15px] font-semibold ${
-                    active ? "bg-surface text-ink shadow-[0_1px_2px_rgba(22,26,33,0.06)] ring-1 ring-line-strong" : "text-muted hover:text-ink"
+                    active ? "bg-surface text-ink shadow-[0_1px_2px_var(--color-shadow)] ring-1 ring-line-strong" : "text-muted hover:text-ink"
                   }`}
                 >
                   {l.v !== "all" && (
@@ -238,7 +238,7 @@ export default function Lots() {
                       setQDraft("");
                       setSp(new URLSearchParams(), { replace: true });
                     }}
-                    className="inline-flex h-11 items-center rounded-md bg-accent px-4 font-semibold text-white hover:bg-accent-hover"
+                    className="inline-flex h-11 items-center rounded-md bg-accent-solid px-4 font-semibold text-on-accent hover:bg-accent-solid-hover"
                   >
                     {uz.lots.reset}
                   </button>

@@ -10,12 +10,14 @@ import { fmtDate, fmtInt, fmtMoney, fmtMonth, fmtPct } from "../format";
 import { uz } from "../i18n/uz";
 import { useMask } from "../mask";
 import { useApi } from "../useApi";
+import { useTheme } from "../theme";
+import ServiceCards from "../components/ServiceCards";
 
 function Kpi({ label, value, note, tone }: { label: string; value: string; note: string; tone?: "red" }) {
   return (
     <div className="px-5 py-5 sm:px-6">
       <p className="text-[15px] font-semibold text-ink-2">{label}</p>
-      <p className={`mt-1 text-[40px] font-semibold leading-tight tracking-tight tnum ${tone === "red" ? "text-risk-red-ink" : "text-ink"}`}>
+      <p className={`figure mt-1 text-[38px] font-bold leading-tight ${tone === "red" ? "text-risk-red-ink" : "text-ink"}`}>
         {value}
       </p>
       <p className="text-sm text-muted">{note}</p>
@@ -26,13 +28,14 @@ function Kpi({ label, value, note, tone }: { label: string; value: string; note:
 const NetworkPreview = lazy(() => import("../components/NetworkPreview"));
 
 function Donut({ d }: { d: OverviewData }) {
+  const { colors: c } = useTheme();
   const rows = [
-    { name: uz.risk.red, value: d.red_count, color: "var(--color-risk-red)" },
-    { name: uz.risk.green, value: d.total_lots - d.red_count, color: "var(--color-risk-green)" },
+    { name: uz.risk.red, value: d.red_count, color: c.riskRed },
+    { name: uz.risk.green, value: d.total_lots - d.red_count, color: c.riskGreen },
   ];
   return (
     <div className="flex flex-col items-center gap-4 sm:flex-row lg:flex-col xl:flex-row">
-      <div className="relative h-[200px] w-[200px] shrink-0">
+      <div className="relative aspect-square w-full max-w-[200px] shrink">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie data={rows} dataKey="value" nameKey="name" innerRadius={62} outerRadius={92} startAngle={90} endAngle={-270}
@@ -61,7 +64,7 @@ function Donut({ d }: { d: OverviewData }) {
 function KpiBand({ d }: { d: OverviewData }) {
   return (
     <section
-      aria-label="Asosiy ko'rsatkichlar"
+      aria-label={uz.overview.title}
       className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:grid-cols-4 [&>*]:bg-surface"
     >
       <Kpi label={uz.overview.kpiTotal} value={fmtInt(d.total_lots)} note={uz.overview.kpiTotalNote(fmtInt(d.n_customers))} />
@@ -81,7 +84,7 @@ function TrendTip({ active, payload }: TipProps) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
   return (
-    <div className="rounded-md border border-line bg-surface px-3 py-2 text-sm shadow-[0_1px_2px_rgba(22,26,33,0.06)]">
+    <div className="rounded-md border border-line bg-surface px-3 py-2 text-sm shadow-[0_1px_2px_var(--color-shadow)]">
       <p className="font-semibold">{fmtMonth(p.month)}</p>
       <p className="tnum">
         <span className="text-risk-red-ink">{uz.overview.trendTooltipRed}:</span> {fmtInt(p.red)}
@@ -97,23 +100,24 @@ function TrendTip({ active, payload }: TipProps) {
 }
 
 function Trend({ d }: { d: OverviewData }) {
+  const { colors: c } = useTheme();
   return (
     <div className="h-[280px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={d.by_month} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
-          <CartesianGrid vertical={false} stroke="#E3E6EB" />
+          <CartesianGrid vertical={false} stroke={c.line} />
           <XAxis
             dataKey="month"
             tickFormatter={fmtMonth}
-            tick={{ fontSize: 13, fill: "#5B6472" }}
+            tick={{ fontSize: 13, fill: c.muted }}
             tickLine={false}
-            axisLine={{ stroke: "#CDD2DA" }}
+            axisLine={{ stroke: c.lineStrong }}
             interval="preserveStartEnd"
             minTickGap={24}
           />
-          <YAxis tick={{ fontSize: 13, fill: "#5B6472" }} tickLine={false} axisLine={false} width={44} allowDecimals={false} />
-          <Tooltip content={<TrendTip />} cursor={{ fill: "#F1F3F6" }} />
-          <Bar dataKey="red" fill="#D64545" radius={[3, 3, 0, 0]} maxBarSize={18} isAnimationActive={false} />
+          <YAxis tick={{ fontSize: 13, fill: c.muted }} tickLine={false} axisLine={false} width={44} allowDecimals={false} />
+          <Tooltip content={<TrendTip />} cursor={{ fill: c.line, opacity: 0.35 }} />
+          <Bar dataKey="red" fill={c.riskRed} radius={[3, 3, 0, 0]} maxBarSize={18} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -177,9 +181,14 @@ export default function Overview() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">{uz.overview.title}</h1>
+        <h1 className="page-title">{uz.overview.title}</h1>
         {data ? (
-          <p className="mt-1 max-w-3xl text-muted">{uz.overview.lead(fmtDate(data.date_min), fmtDate(data.date_max))}</p>
+          <p className="mt-1 max-w-3xl text-muted">
+            {uz.overview.lead(fmtDate(data.date_min), fmtDate(data.date_max))}{" "}
+            <span className="ml-1 inline-flex items-center rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold text-ink-2">
+              {uz.overview.baseline}
+            </span>
+          </p>
         ) : (
           <Skeleton className="mt-2 h-5 w-80" />
         )}
@@ -199,6 +208,8 @@ export default function Overview() {
       ) : (
         <>
           <KpiBand d={data} />
+
+          <ServiceCards redLots={data.red_count} />
 
           <div className="grid gap-6 lg:grid-cols-3">
             <Panel title={uz.overview.donut} note={uz.overview.donutNote}>

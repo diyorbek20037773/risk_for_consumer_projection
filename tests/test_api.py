@@ -155,6 +155,8 @@ def test_review_workflow_and_audit(client, review_tmp):
     tid = j["items"][0]["trade_id"]
     r = client.post(f"/api/review/{tid}", json={"actor": "Inspektor 1", "status": "korib_chiqilmoqda", "assignee": "Inspektor 1"})
     assert r.status_code == 200 and r.json()["status"] == "korib_chiqilmoqda"
+    # closing decisions need a reason
+    assert client.post(f"/api/review/{tid}", json={"actor": "Inspektor 1", "status": "asossiz"}).status_code == 422
     # urgent purchases cannot get a stop recommendation
     assert client.post(f"/api/review/{tid}", json={"actor": "Inspektor 1", "urgent": True, "status": "toxtatish"}).status_code == 422
     # inspector beyond staff size is rejected
@@ -165,15 +167,36 @@ def test_review_workflow_and_audit(client, review_tmp):
 
 
 def test_commission_view_hides_customer_supplier(client, review_tmp):
+    """Routing rule: the commission never sees the overall score/level or customer–supplier reasons."""
+    import json
+
     cust = client.get("/api/komissiya/customers").json()["customers"]
     if not cust:
         pytest.skip("no pre-contract lots")
+    assert all("red" not in c for c in cust)
     lots_ = client.get("/api/komissiya/lots", params={"customer_stir": cust[0]["customer_stir"]}).json()["lots"]
+    assert all("risk_score" not in l and "risk_level" not in l for l in lots_)
     rep = client.get(f"/api/komissiya/report/{lots_[0]['trade_id']}").json()
-    keys = {r["key"] for r in rep["rules"]}
-    assert not keys & {"captive_customer", "repeat_pair"}
-    assert all(r["key"] != "customer_supplier" for r in rep["routing"])
-    assert not any("buyurtmachi" in x.lower() for x in rep["reasons"])
+    txt = json.dumps(rep, ensure_ascii=False)
+    for forbidden in ("risk_score", "risk_level", "captive_customer", "repeat_pair", "customer_supplier", "muqobil",
+                      "Qo'shimcha tekshiruv Raqobat"):
+        assert forbidden not in txt
+    assert rep["ss"]["level"] in ("strong", "some", "none", "noprot")
+    pdf = client.get(f"/api/komissiya/report/{lots_[0]['trade_id']}.pdf")
+    assert pdf.status_code == 200 and pdf.content[:4] == b"%PDF"
     assert client.post(f"/api/komissiya/action/{rep['trade_id']}", json={"action": "no_risk", "comment": ""}).status_code == 422
     ok = client.post(f"/api/komissiya/action/{rep['trade_id']}", json={"action": "explain", "comment": ""})
     assert ok.status_code == 200
+
+
+def test_lot_by_full_lot_number(client, red_lot):
+    r = client.get(f"/api/lots/{red_lot['lot_number']}")
+    assert r.status_code == 200 and r.json()["trade_id"] == red_lot["trade_id"]
+
+
+def test_languages(client, red_lot):
+    for lang in ("uz", "ru", "en"):
+        j = client.get(f"/api/lots/{red_lot['trade_id']}", params={"lang": lang}).json()
+        assert j["disclaimer"] and j["verdict"]
+    ru = client.get(f"/api/lots/{red_lot['trade_id']}", params={"lang": "ru"}).json()
+    assert "Рекомендуется" in ru["level_label"] or "рекомендуется" in ru["level_label"]

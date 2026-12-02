@@ -246,3 +246,52 @@ def _build_protocols() -> Protocols:
 
 def protocols() -> Protocols:
     return cache.derived("protocols", ("protocol_bids", "protocol_lots", "lot_scores"), _build_protocols)
+
+
+# ---------------------------------------------------------------- population totals
+def totals() -> dict | None:
+    """Full-population totals (totals.json next to the lot_scores file in use).
+
+    The demo snapshot holds all red lots plus a green sample, so shares computed from it would be wrong;
+    totals.json carries the true figures. Returns None when the file is absent (then compute from data).
+    """
+    import json
+
+    f = resolve("lot_scores")
+    if f is None:
+        return None
+    p = f.parent / "totals.json"
+    if not p.exists():
+        return None
+
+    def _load() -> dict | None:
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
+    key = f"totals:{p}"
+    st = (str(p), p.stat().st_mtime)
+    with cache._lock:
+        hit = cache._derived.get(key)
+        if hit and hit[0] == st:
+            return hit[1]
+        val = _load()
+        cache._derived[key] = (st, val)
+        return val
+
+
+def population_totals() -> dict | None:
+    """totals.json, but only when the loaded lot_scores is a sample (fewer rows than the population).
+
+    If the file in use already holds every lot, figures computed from it are exact and newer than any
+    totals.json written for an older model.
+    """
+    t = totals()
+    if not t:
+        return None
+    try:
+        n = len(lots().df)
+    except FileNotFoundError:
+        return t
+    return t if n < int(t.get("lots_total", 0)) else None

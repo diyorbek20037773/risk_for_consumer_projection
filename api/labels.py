@@ -60,21 +60,6 @@ FEATURE_UZ = {
     "log_winner_prior_customers": "g'olibning buyurtmachilari soni",
 }
 
-REC_GREEN = "Baholash natijasini tasdiqlash mumkin. Sezilarli xavf signali yo'q."
-REC_GREEN_WATCH = (
-    "Daraja yashil. Quyidagi sabablar faqat e'tibor uchun ko'rsatiladi, harakat talab qilinmaydi."
-)
-REC_RED = "Shartnoma imzolanishidan oldin qo'shimcha tekshiruv tavsiya etiladi (risk bo'limiga yuborish)."
-REC_RED_ALT = (
-    "1-o'rindagi ishtirokchi bo'yicha shartnomadan oldin qo'shimcha tekshiruv tavsiya etiladi. "
-    "Eng past riskli muqobil: {rank}-o'rindagi ishtirokchi ({name}, narx farqi {diff})."
-)
-REC_RED_ALT_NOTE = "Zaxira g'olib mexanizmini qo'llash huquqshunoslar bilan aniqlanadi."
-REC_RED_NO_COMP = (
-    "Haqiqiy raqobat bo'lmagan bo'lishi mumkin. Savdoni risk bo'limiga yuborish yoki qayta e'lon qilish "
-    "tavsiya etiladi."
-)
-
 # ---------------------------------------------------------------- Nazorat (Committee work queue)
 PRE_CONTRACT_STATUS = "Баённома шакллантирилган"  # etender deal_status: protocol formed, contract not signed
 
@@ -88,20 +73,20 @@ REVIEW_STATUSES = {
 REVIEW_OPEN = {"yangi", "korib_chiqilmoqda"}
 REVIEW_STOP = {"ogohlantirish", "toxtatish"}
 
-# Routing of a signal. "customer_supplier" signals go to the Committee ONLY and must never appear in any
-# customer-facing view (the customer's commission could be the interested party, docs/risk_framework.md §3).
-# TODO(ml): replace this rule-flag mapping with explicit signal types from the model
-# (affiliation, shared person, commission–supplier links) once those features exist.
+# Routing of a signal (non-negotiable; see api/nazorat.py docstring).
+# - supplier_supplier: bid-level signals from protocols only (perennial runner-up, always-loser/filler, losing bid
+#   at >= 99% of start, submissions <= 10 min apart, identical tech scores, cover pair). May be shown to the
+#   customer's commission.
+# - customer_supplier: every lot-level rule and the overall risk score. Committee ONLY, never in a customer view.
+#   low_comp_no_drop and winner_never_discounts live here too: they fit customer-tailored specs equally well.
+# TODO(ml): replace the rule-flag mapping with explicit signal types (affiliation, shared person,
+# commission–supplier links) once those features exist.
 ROUTING = {
     "supplier_supplier": {
-        "label": "Ishtirokchilar o'rtasida",
-        "note": "Buyurtmachi komissiyasiga ham ko'rsatiladi",
-        "rules": ["low_comp_no_drop", "winner_never_discounts"],
+        "flags": ["perennial_runner_up", "filler_bidder", "loser_at_start", "fast_submissions", "cover_pair", "same_tech"],
     },
     "customer_supplier": {
-        "label": "Buyurtmachi–ishtirokchi",
-        "note": "Faqat Qo'mita uchun",
-        "rules": ["captive_customer", "repeat_pair"],
+        "rules": ["captive_customer", "repeat_pair", "low_comp_no_drop", "winner_never_discounts"],
         "features": {"winner_share_at_customer": 0.5},  # winner holds >= 50% of the customer's prior lots
     },
 }

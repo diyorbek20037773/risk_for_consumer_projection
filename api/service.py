@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from . import i18n as I
 from . import labels as L
 from .masking import alias_for, is_person
 from .store import RULE_KEYS, cache, clean_stir, fold, lots, protocols
@@ -17,7 +18,21 @@ LIST_COLS = [
     "deal_id", "trade_id", "lot_number", "date_str", "title", "customer_name", "customer_stir",
     "winner_name", "winner_stir", "start_amount", "contract_amount", "n_participants", "price_drop",
     "risk_score", "risk_level", "reasons",
+    # fields needed to render explanations in ru/en (same rules as ml/engine.py)
+    "cust_prior_lots", "winner_share_at_customer", "winner_prior_wins", "winner_prior_lowdrop_rate", "pair_prior_wins",
+    "expected_drop", "anomaly_gated", "top_anomaly_feature",
+    "r_low_comp_no_drop", "r_captive_customer", "r_winner_never_discounts", "r_single_bidder", "r_repeat_pair",
+    "r_drop_below_expected",
+    # v2 model (optional columns)
+    "signals_json", "score_supplier", "score_customer", "has_protocol",
 ]
+
+
+def present(df: pd.DataFrame, cols: list[str]) -> list[str]:
+    """Columns that exist in df (v1/v2 model files differ)."""
+    return [c for c in cols if c in df.columns]
+RULE_ORDER = ["low_comp_no_drop", "captive_customer", "winner_never_discounts", "single_bidder", "repeat_pair",
+              "drop_below_expected"]
 
 
 # ---------------------------------------------------------------- utils
@@ -52,10 +67,79 @@ def split_reasons(s: str) -> list[str]:
     return [x.strip() for x in str(s or "").split(" | ") if x.strip()]
 
 
+def _num(v: Any, default: float = 0.0) -> float:
+    v = clean(v)
+    return default if v is None else float(v)
+
+
+def reason_codes(r: dict) -> list[tuple[str, dict]]:
+    """Explanation codes in the same order/logic as ml/engine.py explain()."""
+    active = [k for k in RULE_ORDER if r.get(f"r_{k}")]
+    if "low_comp_no_drop" in active and "single_bidder" in active:
+        active.remove("single_bidder")
+    p = {
+        "n": int(_num(r.get("n_participants"))), "drop": _num(r.get("price_drop")), "cust_lots": int(_num(r.get("cust_prior_lots"))),
+        "share": _num(r.get("winner_share_at_customer")), "wins": int(_num(r.get("winner_prior_wins"))),
+        "lowdrop": _num(r.get("winner_prior_lowdrop_rate")), "pair": int(_num(r.get("pair_prior_wins"))),
+        "expected": _num(r.get("expected_drop")),
+    }
+    codes = [(k, p) for k in active]
+    if _num(r.get("anomaly_gated")) >= 0.9:
+        feat = r.get("top_anomaly_feature") or ""
+        codes.append(("anomaly", {"feature": I.t("features").get(feat, feat)}))
+    if not codes and split_reasons(r.get("reasons", "")):
+        codes.append(("weak", {}))
+    return codes[:3]
+
+
+def signals(r: dict) -> list[dict]:
+    """v2 model signals [{key, route 'A'|'B', weight, text}], strongest first; [] for v1 files."""
+    import json
+
+    sj = r.get("signals_json")
+    if not sj or (isinstance(sj, float) and math.isnan(sj)):
+        return []
+    try:
+        out = json.loads(sj)
+    except (TypeError, ValueError):
+        return []
+    return sorted(out, key=lambda x: -float(x.get("weight", 0)))
+
+
+def signal_text(sig: dict, r: dict) -> str:
+    """One signal as a sentence in the current language (uz: the model's own text, decimal comma)."""
+    if I.cur() == "uz" and sig.get("text"):
+        return I.uz_reason_cleanup(sig["text"], None)
+    tmpl = I.t("reason")
+    key = sig.get("key", "")
+    if key in tmpl:
+        codes = {k: p for k, p in reason_codes({**r, **{f"r_{key}": 1}})} if key in RULE_ORDER else {}
+        return tmpl[key](codes.get(key, {}))
+    return I.uz_reason_cleanup(sig.get("text", key), None)
+
+
+def reasons_for(r: dict, route: str | None = None) -> list[str]:
+    sigs = signals(r)
+    if sigs:
+        if route:
+            sigs = [x for x in sigs if x.get("route") == route]
+        return [signal_text(x, r) for x in sigs[:3]]
+    if route:
+        return []
+    raw = split_reasons(r.get("reasons", ""))
+    if not raw:
+        return []
+    feat = r.get("top_anomaly_feature") or ""
+    if I.cur() == "uz" or "r_low_comp_no_drop" not in r:
+        return [I.uz_reason_cleanup(x, I.tr("uz", "features").get(feat, feat) if feat else None) for x in raw]
+    tmpl = I.t("reason")
+    return [tmpl[k](p) for k, p in reason_codes(r)]
+
+
 def lot_item(r: dict, mask: bool, has_protocol: bool | None = None) -> dict:
     cn, cs = entity(r["customer_name"], r["customer_stir"], r["customer_is_person"], r["customer_alias"], mask)
     wn, ws = entity(r["winner_name"], r["winner_stir"], r["winner_is_person"], r["winner_alias"], mask)
-    reasons = split_reasons(r.get("reasons", ""))
+    reasons = reasons_for(r)
     out = {
         "deal_id": clean(r["deal_id"]),
         "trade_id": clean(r["trade_id"]),
@@ -146,7 +230,7 @@ def list_lots(f: LotFilter, sort: str, order: str, limit: int, offset: int, mask
         d = d.sort_values(keys + ["deal_id"], ascending=[asc] * len(keys) + [False], kind="stable")
     page = d.iloc[offset: offset + limit]
     pt = protocols().trade_ids
-    cols = LIST_COLS + ["customer_is_person", "customer_alias", "winner_is_person", "winner_alias"]
+    cols = present(page, LIST_COLS + ["customer_is_person", "customer_alias", "winner_is_person", "winner_alias"])
     items = [lot_item(r, mask, int(r["trade_id"]) in pt) for r in page[cols].to_dict("records")]
     return {"total": total, "limit": limit, "offset": offset, "items": items}
 
@@ -188,7 +272,7 @@ def _overview_base() -> dict:
             "red": int(r.red), "red_amount": float(r.red_amount), "total": int(cust_total.get(r.stir, 0)),
         })
     rule_rates = [
-        {"key": k, "label": L.RULES[k]["label"], "rate": float(rd[f"r_{k}"].mean()) if n_red else 0.0,
+        {"key": k, "label": k, "rate": float(rd[f"r_{k}"].mean()) if n_red else 0.0,
          "count": int(rd[f"r_{k}"].sum())}
         for k in RULE_KEYS if f"r_{k}" in d
     ]
@@ -196,7 +280,9 @@ def _overview_base() -> dict:
     hist = np.histogram(d["risk_score"].clip(0, 100), bins=list(range(0, 101, 10)))
     score_hist = [{"from": int(hist[1][i]), "to": int(hist[1][i + 1]) - (0 if i == 9 else 1), "count": int(c)}
                   for i, c in enumerate(hist[0])]
-    top_red = d[red].sort_values(["risk_score", "_amount"], ascending=False).head(10)
+    # one row per winner, so a single supplier does not fill the whole top-10
+    top_red = (d[red].sort_values(["risk_score", "_amount"], ascending=False)
+               .drop_duplicates(subset=["winner_stir", "winner_name"]).head(10))
     return {
         "total_lots": total,
         "red_count": n_red,
@@ -218,8 +304,23 @@ def _overview_base() -> dict:
 
 
 def overview(mask: bool) -> dict:
+    from .store import population_totals as totals
+
     base = cache.derived("overview", ("lot_scores",), _overview_base)
     out = {k: v for k, v in base.items() if not k.startswith("_")}
+    out["rule_hit_rates_red"] = [{**r, "label": I.t("rules")[r["key"]][0]} for r in base["rule_hit_rates_red"]]
+    tot = totals()
+    out["totals_source"] = "computed"
+    if tot:
+        # Demo snapshot = all red lots + a green sample, so population figures come from totals.json.
+        out["total_lots"] = int(tot.get("lots_total", out["total_lots"]))
+        out["red_count"] = int(tot.get("red_total", out["red_count"]))
+        out["red_share"] = float(tot.get("red_share", out["red_share"]))
+        out["red_amount"] = float(tot.get("red_contract_amount", out["red_amount"]))
+        out["total_amount"] = float(tot.get("contract_amount_total", out["total_amount"]))
+        out["totals_source"] = "totals.json"
+    out["model_note"] = (tot or {}).get("model", "vaqtinchalik baseline")
+    out["baseline"] = True
     out["top_customers"] = []
     for c in base["top_customers"]:
         n, s = entity(c["customer_name"], c["customer_stir"], c["customer_is_person"], c["customer_alias"], mask)
@@ -228,7 +329,7 @@ def overview(mask: bool) -> dict:
     pt = protocols().trade_ids
     out["top_red_lots"] = [lot_item(r, mask, int(r["trade_id"]) in pt) for r in base["_top_red"].to_dict("records")]
     P = protocols()
-    out["protocol_lots"] = len(P.trade_ids)
+    out["protocol_lots"] = int((tot or {}).get("protocols_total", len(P.trade_ids)))
     out["protocol_bids"] = int(len(P.bids))
     return out
 
@@ -297,8 +398,9 @@ def bidders_table(trade_id: int, lot_row: dict, mask: bool) -> dict:
     P = protocols()
     g = P.bids[P.bids["trade_id"] == trade_id]
     if len(g) == 0:
-        return {"available": False, "message": L.NO_PROTOCOL, "bidders": []}
+        return {"available": False, "message": I.t("no_protocol"), "bidders": []}
     H = history()
+    HT = I.t("hint")
     WS = winner_stats()
     g = g.sort_values(["rank", "final_score"], ascending=[True, False], na_position="last")
 
@@ -318,40 +420,40 @@ def bidders_table(trade_id: int, lot_row: dict, mask: bool) -> dict:
     for _, r in g.iterrows():
         nid = r["node_id"]
         is_w = w is not None and nid == w["node_id"]
-        hints: list[str] = []
+        codes: list[tuple[str, dict]] = []  # supplier–supplier codes except "red_wins" (customer-level history)
         if w is not None and not is_w:
             c = H.cobid.get(frozenset((nid, w["node_id"])), 0)
             lost = H.lost_to.get((nid, w["node_id"]), 0)
             if c >= 2 and lost >= c:
-                hints.append(f"G'olib bilan {c} ta savdoda birga qatnashgan va har safar g'olib yutgan.")
+                codes.append(("never_beat", {"c": c}))
         nb, nw, n2 = H.n_bids.get(nid, 0), H.n_wins.get(nid, 0), H.n_second.get(nid, 0)
         if nb >= 3 and n2 / nb >= 0.8:
-            hints.append(f"Doim 2-o'rinda: {nb} ta savdodan {n2} tasida.")
+            codes.append(("always_second", {"nb": nb, "n2": n2}))
         elif nb >= 3 and nw == 0:
-            hints.append(f"{nb} ta savdoda qatnashgan, birortasida yutmagan.")
+            codes.append(("never_won", {"nb": nb}))
         if pd.notna(r.get("submitted_at")):
             gaps = []
             for _, o in g.iterrows():
                 if o["node_id"] == nid or pd.isna(o.get("submitted_at")):
                     continue
                 mins = abs((r["submitted_at"] - o["submitted_at"]).total_seconds()) / 60
-                if mins <= 15:
+                if mins <= 10:
                     gaps.append((mins, disp(o)))
             if gaps:
                 mins, other = min(gaps)
-                hints.append(f"Taklif {other} taklifidan {mins:.0f} daqiqa farq bilan yuborilgan.")
+                codes.append(("time_gap", {"other": other, "mins": f"{mins:.0f}"}))
         ts = r.get("tech_score")
         if pd.notna(ts) and float(ts) > 0:
             same = [disp(o) for _, o in g.iterrows()
                     if o["node_id"] != nid and pd.notna(o.get("tech_score")) and float(o["tech_score"]) == float(ts)]
             if same:
-                ts_txt = f"{float(ts):g}".replace(".", ",")
-                hints.append(f"Texnik ball {same[0]} bilan bir xil ({ts_txt}).")
+                codes.append(("same_tech", {"other": same[0], "score": f"{float(ts):g}".replace(".", ",")}))
         stir = r["stir"]
         red_wins = WS["red"].get(stir, 0) if stir else 0
         tot_wins = WS["wins"].get(stir, 0) if stir else 0
         if red_wins:
-            hints.append(f"G'olib sifatida {red_wins} ta qizil savdo (jami {tot_wins} ta g'alaba).")
+            codes.append(("red_wins", {"red": red_wins, "total": tot_wins}))
+        hints = [HT[k](p) for k, p in codes]
         has_signal = bool(hints) or (is_w and lot_red)
         price = r["price_total"] if pd.notna(r.get("price_total")) else r.get("price_no_vat")
         diff = None
@@ -376,6 +478,7 @@ def bidders_table(trade_id: int, lot_row: dict, mask: bool) -> dict:
             "is_winner": bool(is_w),
             "is_reserve": bool(r.get("is_reserve")) if pd.notna(r.get("is_reserve")) else False,
             "hints": hints,
+            "hint_codes": [k for k, _ in codes],
             "has_signal": has_signal,
             "history": {"bids": nb, "wins": nw, "second": n2},
         })
@@ -392,26 +495,23 @@ def bidders_table(trade_id: int, lot_row: dict, mask: bool) -> dict:
 
 
 def recommendation(lot_row: dict, prot: dict) -> dict:
+    R = I.t("rec")
+    closing = I.t("closing")
     level = lot_row["risk_level"]
     reasons = split_reasons(lot_row.get("reasons", ""))
     if level != "qizil":
         if reasons and lot_row["risk_score"] >= 40:
-            return {"case": "green_watch", "text": L.REC_GREEN_WATCH, "notes": []}
-        return {"case": "green", "text": L.REC_GREEN, "notes": []}
+            return {"case": "green_watch", "text": R["green_watch"], "notes": []}
+        return {"case": "green", "text": R["green"], "notes": []}
     bidders = prot.get("bidders", []) if prot.get("available") else []
     qualified = [b for b in bidders if b["qualified"] is not False]
     if bidders:
         others = [b for b in qualified if not b["is_winner"]]
         clean_alt = [b for b in others if not b["has_signal"]]
         if not others or not clean_alt:
-            return {"case": "no_competition", "text": L.REC_RED_NO_COMP, "notes": [L.CLOSING]}
-        alt = sorted(clean_alt, key=lambda b: (b["rank"] if b["rank"] is not None else 99))[0]
-        diff = alt["price_diff"]
-        diff_s = (f"{diff:+.1%}".replace(".", ",")) if diff is not None else "noma'lum"
-        txt = L.REC_RED_ALT.format(rank=int(alt["rank"]) if alt["rank"] is not None else "?",
-                                   name=alt["name"], diff=diff_s)
-        return {"case": "alternative", "text": txt, "notes": [L.REC_RED_ALT_NOTE, L.CLOSING]}
-    return {"case": "red", "text": L.REC_RED, "notes": [L.CLOSING]}
+            return {"case": "no_competition", "text": R["no_competition"], "notes": [closing]}
+    # The system never names or ranks an alternative winner (user decision); it points to the legal routes.
+    return {"case": "red", "text": R["red"], "notes": [closing]}
 
 
 DETAIL_EXTRA = [
@@ -420,28 +520,52 @@ DETAIL_EXTRA = [
 ]
 
 
-def lot_detail(trade_id: int, deal_id: int | None, mask: bool) -> dict | None:
+def find_lot_rows(key: int) -> pd.DataFrame:
+    """Rows for a trade_id, or for a full 14-digit lot number."""
     d = lots().df
-    rows = d[d["trade_id"] == trade_id]
+    rows = d[d["trade_id"] == key]
+    if len(rows) == 0:
+        rows = d[d["lot_number"] == str(key)]
+    return rows
+
+
+def lot_detail(trade_id: int, deal_id: int | None, mask: bool) -> dict | None:
+    from . import review
+
+    rows = find_lot_rows(trade_id)
     if len(rows) == 0:
         return None
+    trade_id = int(rows["trade_id"].iloc[0])
     if deal_id is not None and (rows["deal_id"] == deal_id).any():
         row = rows[rows["deal_id"] == deal_id].iloc[0]
     else:
         row = rows.sort_values("risk_score", ascending=False).iloc[0]
     r = row.to_dict()
     item = lot_item(r, mask)
-    reasons = split_reasons(r.get("reasons", ""))
+    reasons = reasons_for(r)
     item["reasons"] = reasons
+    RL = I.t("rules")
     item["rules"] = [
-        {"key": k, "label": L.RULES[k]["label"], "description": L.RULES[k]["description"],
-         "active": bool(r.get(f"r_{k}", 0))}
+        {"key": k, "label": RL[k][0], "description": RL[k][1], "active": bool(r.get(f"r_{k}", 0))}
         for k in RULE_KEYS if f"r_{k}" in r
     ]
+    n_rules = len(item["rules"])
+    n_fired = sum(1 for x in item["rules"] if x["active"])
+    d_all = lots().df
+    red_min = d_all.loc[d_all["risk_level"] == "qizil", "risk_score"]
+    thr = int(red_min.min()) if len(red_min) else 70
+    item["verdict"] = (I.t("verdict_red")(n_fired, n_rules, thr) if r["risk_level"] == "qizil"
+                       else I.t("verdict_green")(n_fired, n_rules))
+    item["red_threshold"] = thr
+    item["model_version"] = clean(r.get("model_version")) or "v1"
     item["features"] = {k: clean(r.get(k)) for k in DETAIL_EXTRA if k in r}
     taf = r.get("top_anomaly_feature") or ""
-    item["top_anomaly_feature"] = {"key": taf, "label": L.FEATURE_UZ.get(taf, taf)} if taf else None
-    item["level_label"] = L.LEVEL_LABEL.get(r["risk_level"], r["risk_level"])
+    anomaly_in_reasons = _num(r.get("anomaly_gated")) >= 0.9 and bool(reasons)
+    # Show the anomaly factor once: either inside the reasons or as the separate note, not both.
+    item["top_anomaly_feature"] = (
+        {"key": taf, "label": I.t("features").get(taf, taf)} if taf and not anomaly_in_reasons else None
+    )
+    item["level_label"] = I.t("level").get(r["risk_level"], r["risk_level"])
     others = rows[rows["deal_id"] != row["deal_id"]]
     item["other_deals"] = [
         {"deal_id": int(o["deal_id"]),
@@ -452,7 +576,13 @@ def lot_detail(trade_id: int, deal_id: int | None, mask: bool) -> dict | None:
     prot = bidders_table(int(trade_id), r, mask)
     item["protocol"] = prot
     item["recommendation"] = recommendation(r, prot)
-    item["disclaimer"] = L.DISCLAIMER
+    st = review.load()["items"].get(str(trade_id)) or {}
+    item["review"] = {
+        "status": st.get("status", "yangi"),
+        "status_label": I.t("statuses").get(st.get("status", "yangi"), ""),
+        "commission_last": (st.get("commission") or [None])[-1],
+    }
+    item["disclaimer"] = I.t("disclaimer")
     item["sources"] = L.SOURCES_LIST
     item["lot_url"] = f"https://etender.uzex.uz/lot/{int(trade_id)}"
     return item
@@ -502,7 +632,7 @@ def company(cid: str, mask: bool) -> dict | None:
     person = person or is_person(name, stir)
     disp_name, disp_stir = entity(name, stir, person, alias_for(stir or name) if person else "", mask)
     pt = P.trade_ids
-    cols = LIST_COLS + ["customer_is_person", "customer_alias", "winner_is_person", "winner_alias"]
+    cols = present(d, LIST_COLS + ["customer_is_person", "customer_alias", "winner_is_person", "winner_alias"])
 
     def amt_sum(x: pd.DataFrame) -> float:
         return float(x.drop_duplicates(["trade_id", "contract_amount"])["_amount"].sum())
@@ -593,5 +723,5 @@ def company(cid: str, mask: bool) -> dict | None:
             ],
             "trades": sorted(int(t) for t in bids["trade_id"].unique()),
         }
-    out["disclaimer"] = L.DISCLAIMER
+    out["disclaimer"] = I.t("disclaimer")
     return out

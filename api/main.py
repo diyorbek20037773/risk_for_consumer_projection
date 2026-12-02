@@ -11,13 +11,14 @@ import os
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import graph as graph_mod
+from . import i18n as I
 from . import labels as L
 from . import nazorat as N
 from . import review as R
@@ -56,9 +57,20 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Risk API", version="0.1.0", lifespan=lifespan,
+async def _lang_dep(lang: str = Query("uz", pattern="^(uz|ru|en)$", description="Response language")) -> None:
+    # Async dependency: the ContextVar set here is copied into the threadpool that runs sync endpoints.
+    I.set_current(lang)
+
+
+app = FastAPI(title="Risk API", version="0.1.0", lifespan=lifespan, dependencies=[Depends(_lang_dep)],
               docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.include_router(network_router)
+try:
+    from .eda import router as eda_router
+
+    app.include_router(eda_router)
+except Exception as _e:  # noqa: BLE001
+    log.warning("EDA router not mounted: %s", _e)
 app.add_middleware(GZipMiddleware, minimum_size=2000)
 app.add_middleware(
     CORSMiddleware,
@@ -210,8 +222,8 @@ def export_csv(
             row.append("" if v is None else v)
         w.writerow(row)
     w.writerow([])
-    w.writerow([L.DISCLAIMER])
-    w.writerow([L.SOURCES])
+    w.writerow([I.t("disclaimer")])
+    w.writerow([I.t("sources")])
     data = buf.getvalue().encode("utf-8")
     return Response(data, media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="risk_lots.csv"'})
@@ -223,7 +235,7 @@ def report_pdf(trade_id: int, deal_id: int | None = None, mask: int = Mask, down
     d = S.lot_detail(trade_id, deal_id, bool(mask))
     if d is None:
         raise HTTPException(404, "Savdo topilmadi")
-    pdf = build_pdf(d)
+    pdf = build_pdf(d, audience="committee")
     disp = "attachment" if download else "inline"
     return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
                              headers={"Content-Disposition": f'{disp}; filename="risk_{d["lot_number"]}.pdf"'})
@@ -252,6 +264,7 @@ class SettingsIn(BaseModel):
 
 class ReviewIn(BaseModel):
     actor: str
+    reason: str | None = Field(default=None, max_length=2000)
     status: str | None = None
     assignee: str | None = None
     urgent: bool | None = None
@@ -267,8 +280,9 @@ class CommissionIn(BaseModel):
 @app.get("/api/review")
 def review_state(audit: int = Query(50, ge=0, le=1000)):
     s = R.load()
-    return {"settings": s["settings"], "items": s["items"], "audit": list(reversed(s["audit"][-audit:])) if audit else [],
-            "statuses": L.REVIEW_STATUSES, "state_path": str(R.state_path())}
+    return {"settings": s["settings"], "items": s["items"],
+            "audit": [R.audit_view(e) for e in reversed(s["audit"][-audit:])] if audit else [],
+            "statuses": I.t("statuses"), "state_path": str(R.state_path())}
 
 
 @app.post("/api/review/settings")
@@ -276,7 +290,7 @@ def review_settings(body: SettingsIn):
     try:
         return R.update_settings(body.actor, body.staff, body.per_day, body.sla_hours)
     except R.ReviewError as e:
-        raise HTTPException(422, str(e)) from e
+        raise HTTPException(422, e.message) from e
 
 
 @app.post("/api/review/{trade_id}")
@@ -290,7 +304,7 @@ def review_item(trade_id: int, body: ReviewIn):
     try:
         return R.update_item(trade_id, body.actor, patch)
     except R.ReviewError as e:
-        raise HTTPException(422, str(e)) from e
+        raise HTTPException(422, e.message) from e
 
 
 # ---------------------------------------------------------------- Customer commission view (/komissiya)
@@ -306,7 +320,7 @@ def komissiya_lots(customer_stir: str, mask: int = Mask):
     return {"lots": N.commission_lots(customer_stir, bool(mask))}
 
 
-@app.get("/api/komissiya/report/{trade_id}")
+@app.get("/api/komissiya/report/{trade_id:int}")
 def komissiya_report(trade_id: int, deal_id: int | None = None, mask: int = Mask):
     _need_data()
     d = N.commission_report(trade_id, deal_id, bool(mask))
@@ -323,4 +337,31 @@ def komissiya_action(trade_id: int, body: CommissionIn):
     try:
         return R.commission_action(trade_id, body.action, body.comment)
     except R.ReviewError as e:
-        raise HTTPException(422, str(e)) from e
+        raise HTTPException(422, e.message) from e
+
+
+@app.get("/api/komissiya/report/{trade_id}.pdf")
+def komissiya_report_pdf(trade_id: int, deal_id: int | None = None, mask: int = Mask, download: int = 0):
+    """Commission PDF: built from the commission-filtered report (no score, level or customer–supplier reasons)."""
+    _need_data()
+    d = N.commission_report(trade_id, deal_id, bool(mask))
+    if d is None:
+        raise HTTPException(404, "Shartnomagacha bo'lgan savdo topilmadi")
+    pdf = build_pdf(d, audience="commission")
+    disp = "attachment" if download else "inline"
+    return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
+                             headers={"Content-Disposition": f'{disp}; filename="risk_komissiya_{d["lot_number"]}.pdf"'})
+
+
+@app.get("/api/totals")
+def totals_endpoint():
+    """Full-population totals (totals.json) used by the overview and About pages; computed when absent."""
+    from .store import totals
+
+    t = totals()
+    if t:
+        return {**t, "source": "totals.json"}
+    _need_data()
+    o = S.overview(True)
+    return {"lots_total": o["total_lots"], "red_total": o["red_count"], "red_share": o["red_share"],
+            "red_contract_amount": o["red_amount"], "protocols_total": o["protocol_lots"], "source": "computed"}

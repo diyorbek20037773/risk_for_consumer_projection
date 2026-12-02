@@ -14,7 +14,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "re
   return (
     <div className="px-4 py-4 sm:px-5">
       <p className="text-sm text-muted">{label}</p>
-      <p className={`mt-0.5 text-[28px] font-semibold leading-tight tnum ${tone === "red" ? "text-risk-red-ink" : "text-ink"}`}>{value}</p>
+      <p className={`mt-0.5 figure text-[28px] font-bold leading-tight ${tone === "red" ? "text-risk-red-ink" : "text-ink"}`}>{value}</p>
     </div>
   );
 }
@@ -51,7 +51,7 @@ function Supplier({ c, id }: { c: NonNullable<CompanyData["supplier"]>; id: stri
                   <span className="line-clamp-2 text-[15px]">{t.customer_name}</span>
                   <span className="shrink-0 text-sm tnum">
                     {fmtInt(t.wins)}
-                    {t.red > 0 && <span className="ml-2 font-semibold text-risk-red-ink">{fmtInt(t.red)} qizil</span>}
+                    {t.red > 0 && <span className="ml-2 font-semibold text-risk-red-ink">{fmtInt(t.red)} {uz.company.redShort}</span>}
                   </span>
                 </Link>
               </li>
@@ -191,7 +191,7 @@ export default function Company() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm text-muted">{uz.company.title}</p>
-          <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">{c.name}</h1>
+          <h1 className="page-title">{c.name}</h1>
           <p className="mt-1 text-muted">
             {c.stir && (
               <>
@@ -203,7 +203,6 @@ export default function Company() {
         </div>
         <div className="flex flex-wrap gap-2">
           {(c.stir || c.id) && <ButtonLink to={`/kompaniya/${encodeURIComponent(c.stir || c.id)}`}>{uz.tarmoq.openProfile}</ButtonLink>}
-          {c.roles.includes("bidder") && <ButtonLink to={`/graph?company=${encodeURIComponent(c.id)}`}>{uz.company.viewGraph}</ButtonLink>}
         </div>
       </div>
       {c.supplier && <Supplier c={c.supplier} id={linkId} />}

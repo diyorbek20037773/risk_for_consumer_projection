@@ -14,6 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from . import i18n as I
 from . import labels as L
 from .store import data_dir
 
@@ -65,23 +66,61 @@ def _now() -> str:
     return datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
 
 
-def _audit(s: dict, actor: str, action: str, trade_id: int | None, details: str) -> dict:
-    e = {"ts": _now(), "actor": actor, "action": action, "trade_id": trade_id, "details": details}
+def _audit(s: dict, actor: str, action: str, trade_id: int | None, events: list[dict]) -> dict:
+    """Append an audit entry. `events` are structured so the log can be shown in any UI language;
+    `details` keeps an Uzbek rendering for plain-file readers."""
+    e = {"ts": _now(), "actor": actor, "action": action, "trade_id": trade_id, "events": events,
+         "details": render_events(events, "uz")}
     s["audit"].append(e)
     if len(s["audit"]) > AUDIT_MAX:
         s["audit"] = s["audit"][-AUDIT_MAX:]
     return e
 
 
+def render_events(events: list[dict], lang: str) -> str:
+    A = I.tr(lang, "audit")
+    st = I.tr(lang, "statuses")
+    ca = I.tr(lang, "commission_actions")
+    parts = []
+    for ev in events:
+        p = dict(ev)
+        typ = p.pop("type")
+        if typ == "status":
+            p = {"from": st.get(p["from"], p["from"]), "to": st.get(p["to"], p["to"])}
+        if typ == "commission":
+            p = {"label": ca.get(p["action"], p["action"]), "comment": p.get("comment", "")[:200]}
+        parts.append(A[typ](p))
+    return "; ".join(parts)
+
+
+def audit_view(e: dict) -> dict:
+    """Audit entry with details in the current request language."""
+    out = dict(e)
+    if e.get("events"):
+        out["details"] = render_events(e["events"], I.cur())
+    out.pop("events", None)
+    return out
+
+
+def commission_view(c: dict) -> dict:
+    return {**c, "label": I.t("commission_actions").get(c.get("action"), c.get("label", ""))}
+
+
 class ReviewError(ValueError):
-    pass
+    def __init__(self, code: str):
+        self.code = code
+        super().__init__(code)
+
+    @property
+    def message(self) -> str:
+        return I.t("errors").get(self.code, self.code)
 
 
 def valid_actor(actor: str, staff: int) -> str:
     actor = (actor or "").strip()
-    allowed = {"Bo'lim boshlig'i"} | {f"Inspektor {i}" for i in range(1, staff + 1)}
+    allowed = {"Bo'lim boshlig'i", "Rahbar"} | {f"Inspektor {i}" for i in range(1, staff + 1)}
     if actor not in allowed:
-        raise ReviewError("Noma'lum xodim. Ro'yxatdan xodimni tanlang.")
+        raise ReviewError("actor")
     return actor
 
 
@@ -89,84 +128,88 @@ def update_settings(actor: str, staff: int, per_day: int, sla_hours: int) -> dic
     with _lock:
         s = load()
         old = s["settings"]
-        actor = valid_actor(actor, max(int(old["staff"]), staff))
+        actor = valid_actor(actor, max(int(old["staff"]), staff, 3))
         new = {"staff": staff, "per_day": per_day, "sla_hours": sla_hours}
         changes = [f"{k}: {old.get(k)} → {v}" for k, v in new.items() if old.get(k) != v]
         if changes:
             s["settings"] = new
-            _audit(s, actor, "settings", None, "Sig'im sozlamalari o'zgartirildi (" + "; ".join(changes) + ")")
+            _audit(s, actor, "settings", None, [{"type": "settings", "changes": changes}])
             _save(s)
         return s["settings"]
+
+
+FINAL_STATUSES = {"asossiz", "ogohlantirish", "toxtatish"}
 
 
 def update_item(trade_id: int, actor: str, patch: dict) -> dict:
     with _lock:
         s = load()
         staff = int(s["settings"]["staff"])
-        actor = valid_actor(actor, staff)
+        actor = valid_actor(actor, max(staff, 3))
         key = str(trade_id)
         cur = dict(s["items"].get(key) or {"status": "yangi", "assignee": None, "comment": "", "urgent": False})
-        msgs: list[str] = []
+        ev: list[dict] = []
+        reason = (patch.get("reason") or "").strip()[:2000]
         if "status" in patch and patch["status"] is not None:
             st = patch["status"]
             if st not in L.REVIEW_STATUSES:
-                raise ReviewError("Noma'lum holat.")
+                raise ReviewError("status")
             urgent = patch.get("urgent", cur.get("urgent", False))
             if urgent and st == "toxtatish":
-                raise ReviewError("Shoshilinch xarid uchun faqat ogohlantirish beriladi, to'xtatish tavsiyasi berilmaydi.")
+                raise ReviewError("urgent_stop")
             if st != cur.get("status"):
-                msgs.append(f"Holat: {L.REVIEW_STATUSES.get(cur.get('status'), cur.get('status'))} → {L.REVIEW_STATUSES[st]}")
+                if st in FINAL_STATUSES and not reason:
+                    raise ReviewError("reason")
+                ev.append({"type": "status", "from": cur.get("status", "yangi"), "to": st})
                 cur["status"] = st
         if "assignee" in patch:
             a = patch["assignee"] or None
-            if a is not None and a not in {f"Inspektor {i}" for i in range(1, staff + 1)}:
-                raise ReviewError("Inspektor raqami xodimlar sonidan oshmasligi kerak.")
+            if a is not None and a not in {f"Inspektor {i}" for i in range(1, max(staff, 3) + 1)}:
+                raise ReviewError("assignee")
             if a != cur.get("assignee"):
-                msgs.append(f"Biriktirildi: {a}" if a else "Biriktirish bekor qilindi")
+                ev.append({"type": "assign", "to": a} if a else {"type": "unassign"})
                 cur["assignee"] = a
         if "urgent" in patch and patch["urgent"] is not None:
             u = bool(patch["urgent"])
             if u and cur.get("status") == "toxtatish":
-                raise ReviewError("Shoshilinch xarid uchun to'xtatish tavsiyasi berilmaydi. Avval holatni o'zgartiring.")
+                raise ReviewError("urgent_stop")
             if u != bool(cur.get("urgent")):
-                msgs.append("Shoshilinch xarid belgilandi" if u else "Shoshilinch xarid belgisi olib tashlandi")
+                ev.append({"type": "urgent_on" if u else "urgent_off"})
                 cur["urgent"] = u
         if "comment" in patch and patch["comment"] is not None:
             c = str(patch["comment"]).strip()[:2000]
             if c != cur.get("comment", ""):
-                msgs.append("Izoh yangilandi")
+                ev.append({"type": "comment"})
                 cur["comment"] = c
-        if msgs:
+        if reason and ev:
+            ev.append({"type": "reason", "text": reason})
+            cur["reason"] = reason
+        if ev:
             cur["updated_at"] = _now()
             cur["updated_by"] = actor
             s["items"][key] = cur
-            _audit(s, actor, "item", trade_id, "; ".join(msgs))
+            _audit(s, actor, "item", trade_id, ev)
             _save(s)
         return cur
 
 
-COMMISSION_ACTIONS = {
-    "explain": "Ishtirokchilardan tushuntirish so'raldi",
-    "refer": "Raqobat qo'mitasiga murojaat yuborildi",
-    "no_risk": "Xavf yo'q deb belgilandi",
-}
+COMMISSION_ACTIONS = ("explain", "refer", "no_risk")
 COMMISSION_ACTOR = "Buyurtmachi komissiyasi"
 
 
 def commission_action(trade_id: int, action: str, comment: str) -> dict:
     if action not in COMMISSION_ACTIONS:
-        raise ReviewError("Noma'lum amal.")
+        raise ReviewError("action")
     comment = (comment or "").strip()[:2000]
     if action == "no_risk" and not comment:
-        raise ReviewError("Xavf yo'q deb belgilash uchun izoh yozing.")
+        raise ReviewError("no_risk_comment")
     with _lock:
         s = load()
         key = str(trade_id)
         cur = dict(s["items"].get(key) or {"status": "yangi", "assignee": None, "comment": "", "urgent": False})
-        entry = {"ts": _now(), "action": action, "label": COMMISSION_ACTIONS[action], "comment": comment}
+        entry = {"ts": _now(), "action": action, "comment": comment}
         cur.setdefault("commission", []).append(entry)
         s["items"][key] = cur
-        _audit(s, COMMISSION_ACTOR, "commission", trade_id,
-               COMMISSION_ACTIONS[action] + (f": {comment[:200]}" if comment else ""))
+        _audit(s, COMMISSION_ACTOR, "commission", trade_id, [{"type": "commission", "action": action, "comment": comment}])
         _save(s)
-        return entry
+        return commission_view(entry)
