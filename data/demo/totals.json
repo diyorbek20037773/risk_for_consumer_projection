@@ -1,0 +1,13 @@
+{
+ "lots_total": 88945,
+ "red_total": 2847,
+ "red_share": 0.032,
+ "red_contract_amount": 1688517000634.08,
+ "contract_amount_total": 58893679361624.0,
+ "pre_contract_total": 1705,
+ "pre_contract_red": 63,
+ "protocols_total": 665,
+ "date_from": "2023-05-12",
+ "date_to": "2026-12-02",
+ "model": "vaqtinchalik baseline (ml/engine.py, percentile kalibrlash: qizil ~ eng yuqori 3%)"
+}
