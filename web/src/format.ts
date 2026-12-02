@@ -1,5 +1,5 @@
 // Number/date formatting per dashboard-ui: space thousands separator, amounts in mln/mlrd (language-aware units).
-import { uz } from "./i18n/uz";
+import { getLang, uz } from "./i18n/uz";
 
 const NBSP = " ";
 
@@ -10,7 +10,9 @@ export function fmtInt(n: number | null | undefined): string {
 
 export function fmtDec(n: number | null | undefined, digits = 1): string {
   if (n === null || n === undefined || Number.isNaN(n)) return "—";
-  return n.toFixed(digits).replace(".", ",");
+  // one decimal separator per language: comma for uz/ru, point for en
+  const v = n.toFixed(digits);
+  return getLang() === "en" ? v : v.replace(".", ",");
 }
 
 /** Amount in so'm → "12,4 mlrd so'm" / "340 mln so'm" / "850 ming so'm". */

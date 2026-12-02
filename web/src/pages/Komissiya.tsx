@@ -64,7 +64,7 @@ function Actions({ r, onDone }: { r: CommissionReport; onDone: () => void }) {
       setBusy(false);
     }
   };
-  const btn = "inline-flex h-11 items-center justify-center rounded-md px-4 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-50";
+  const btn = "inline-flex min-h-11 flex-col items-start justify-center rounded-md px-4 py-1.5 text-left text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-50";
   const primary = `${btn} bg-accent-solid text-on-accent hover:bg-accent-solid-hover`;
   const secondary = `${btn} border border-line-strong bg-surface hover:bg-surface-hover`;
   // When bidder signals are strong, asking the bidders first could tip them off: refer to the Committee instead.
@@ -76,7 +76,8 @@ function Actions({ r, onDone }: { r: CommissionReport; onDone: () => void }) {
   );
   const referBtn = (
     <button key="refer" type="button" disabled={busy} onClick={() => run("refer")} className={referFirst ? primary : secondary}>
-      {t.actRefer}
+      <span>{t.actRefer}</span>
+      <span className="text-xs font-normal opacity-90">{t.actReferNote}</span>
     </button>
   );
   return (
@@ -89,7 +90,8 @@ function Actions({ r, onDone }: { r: CommissionReport; onDone: () => void }) {
       <div className="mt-3 flex flex-wrap gap-2">
         {referFirst ? [referBtn, explainBtn] : [explainBtn, referBtn]}
         <button type="button" disabled={busy || !comment.trim()} onClick={() => run("no_risk")} className={secondary}>
-          {t.actNoRisk}
+          <span>{t.actNoRisk}</span>
+          <span className="text-xs font-normal opacity-90">{t.actNoRiskNote}</span>
         </button>
       </div>
       {msg && (

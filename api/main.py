@@ -190,7 +190,7 @@ CSV_COLS = [
     ("lot_number", "Lot raqami"), ("trade_id", "Savdo ID"), ("protocol_date", "Sana"), ("title", "Predmet"),
     ("customer_name", "Buyurtmachi"), ("customer_stir", "Buyurtmachi STIR"), ("winner_name", "G'olib"),
     ("winner_stir", "G'olib STIR"), ("start_amount", "Boshlang'ich narx"), ("contract_amount", "Shartnoma narxi"),
-    ("price_drop", "Narx pasayishi"), ("n_participants", "Ishtirokchilar"), ("risk_score", "Xavf balli"),
+    ("price_drop", "Narx pasayishi"), ("n_participants", "Ishtirokchilar"), ("risk_score", "Xavf balli (0–100)"), ("n_indicators", "Indikatorlar soni"),
     ("risk_level", "Xavf darajasi"), ("top_reason", "Asosiy signal"),
 ]
 
@@ -359,6 +359,34 @@ def komissiya_report_pdf(trade_id: int, deal_id: int | None = None, mask: int = 
     disp = "attachment" if download else "inline"
     return StreamingResponse(io.BytesIO(pdf), media_type="application/pdf",
                              headers={"Content-Disposition": f'{disp}; filename="risk_komissiya_{d["lot_number"]}.pdf"'})
+
+
+@app.get("/api/model/indicators")
+def model_indicators():
+    """Risk indicators and their fixed points (100-point system of model v2), route, VM-653 reference and source."""
+    _need_data()
+    return S.indicators_table()
+
+
+@app.get("/api/scenario/integration")
+def scenario_integration():
+    """SYNTHETIC integration scenario (ml/synthetic_integration.py, docs/synthetic_integration.md).
+
+    Not real accuracy: closed data (founders, kinship, IP, e-signature, tax, customs) are simulated on top of real
+    lots under pseudonyms. Served only to the /ssenariy page; never joined to lot cards or the qizil list.
+    """
+    import json
+
+    from .store import DEMO_DIR, data_dir
+
+    for d in (data_dir(), DEMO_DIR):
+        f = d / "synthetic_integration.json"
+        if f.exists():
+            out = json.loads(f.read_text(encoding="utf-8"))
+            out["synthetic"] = True
+            out.setdefault("label", "SINTETIK SSENARIY — real aniqlik emas")
+            return out
+    raise HTTPException(404, "synthetic_integration.json topilmadi")
 
 
 @app.get("/api/totals")

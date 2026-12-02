@@ -18,14 +18,26 @@ MODEL_FEATURES = [
 ]
 
 
-def _prior_rate(group, col: str, d: pd.DataFrame, denom: pd.Series) -> pd.Series:
-    """Share of earlier lots in the group with flag `col` set (current lot excluded)."""
-    return (group[col].cumsum() - d[col]) / denom.replace(0, np.nan)
+def _prior_count(d: pd.DataFrame, keys: list[str]) -> pd.Series:
+    """Number of lots in the group on strictly EARLIER days (same-day lots are not 'history': a batch published the
+    same day was not known when each of its lots was decided)."""
+    return d.groupby(keys).cumcount() - d.groupby(keys + ["_day"]).cumcount()
+
+
+def _prior_sum(d: pd.DataFrame, keys: list[str], col: str) -> pd.Series:
+    """Sum of `col` over the group's lots on strictly earlier days."""
+    return d.groupby(keys)[col].cumsum() - d.groupby(keys + ["_day"])[col].cumsum()
+
+
+def _prior_rate(d: pd.DataFrame, keys: list[str], col: str, denom: pd.Series) -> pd.Series:
+    """Share of earlier-day lots in the group with flag `col` set."""
+    return _prior_sum(d, keys, col) / denom.replace(0, np.nan)
 
 
 def build_features(deals: pd.DataFrame) -> pd.DataFrame:
     d = deals[(deals.currency == "Сум") & (deals.start_amount > 0) & (deals.contract_amount > 0)].copy()
     d = d.sort_values(["protocol_date", "deal_id"]).reset_index(drop=True)
+    d["_day"] = pd.to_datetime(d.protocol_date).dt.normalize()
 
     d["price_drop"] = d.price_drop.clip(-0.5, 1.0)
     d["log_start"] = np.log10(d.start_amount)
@@ -40,22 +52,23 @@ def build_features(deals: pd.DataFrame) -> pd.DataFrame:
     d["drop_vs_expected"] = d.price_drop - d.expected_drop
 
     # Customer history (before this lot)
-    gc = d.groupby("customer_stir")
-    d["cust_prior_lots"] = gc.cumcount()
-    d["cust_prior_single_rate"] = _prior_rate(gc, "single", d, d.cust_prior_lots)
-    d["cust_prior_lowcomp_rate"] = _prior_rate(gc, "low_comp", d, d.cust_prior_lots)
-    d["cust_prior_lowdrop_rate"] = _prior_rate(gc, "lowdrop", d, d.cust_prior_lots)
+    c = ["customer_stir"]
+    d["cust_prior_lots"] = _prior_count(d, c)
+    d["cust_prior_single_rate"] = _prior_rate(d, c, "single", d.cust_prior_lots)
+    d["cust_prior_lowcomp_rate"] = _prior_rate(d, c, "low_comp", d.cust_prior_lots)
+    d["cust_prior_lowdrop_rate"] = _prior_rate(d, c, "lowdrop", d.cust_prior_lots)
 
     # Customer -> winner pair history
-    d["pair_prior_wins"] = d.groupby(["customer_stir", "winner_stir"]).cumcount()
+    d["pair_prior_wins"] = _prior_count(d, ["customer_stir", "winner_stir"])
     d["winner_share_at_customer"] = d.pair_prior_wins / d.cust_prior_lots.replace(0, np.nan)
 
     # Winner history
-    gw = d.groupby("winner_stir")
-    d["winner_prior_wins"] = gw.cumcount()
-    d["winner_prior_lowdrop_rate"] = _prior_rate(gw, "lowdrop", d, d.winner_prior_wins)
-    d["_first_pair"] = (d.pair_prior_wins == 0).astype(int)
-    d["winner_prior_customers"] = gw["_first_pair"].cumsum() - d["_first_pair"]
+    w = ["winner_stir"]
+    d["winner_prior_wins"] = _prior_count(d, w)
+    d["winner_prior_lowdrop_rate"] = _prior_rate(d, w, "lowdrop", d.winner_prior_wins)
+    # first lot of each (customer, winner) pair, by row order -> distinct customers known on earlier days
+    d["_first_pair"] = (d.groupby(["customer_stir", "winner_stir"]).cumcount() == 0).astype(int)
+    d["winner_prior_customers"] = _prior_sum(d, w, "_first_pair")
 
     for c in ("cust_prior_lots", "pair_prior_wins", "winner_prior_wins", "winner_prior_customers"):
         d["log_" + c] = np.log1p(d[c])
@@ -64,4 +77,4 @@ def build_features(deals: pd.DataFrame) -> pd.DataFrame:
     for c in ("cust_prior_single_rate", "cust_prior_lowcomp_rate", "cust_prior_lowdrop_rate", "winner_prior_lowdrop_rate"):
         d[c] = d[c].fillna(d[c].median())
     d["winner_share_at_customer"] = d.winner_share_at_customer.fillna(0.0)
-    return d.drop(columns=["_first_pair"])
+    return d.drop(columns=["_first_pair", "_day"])

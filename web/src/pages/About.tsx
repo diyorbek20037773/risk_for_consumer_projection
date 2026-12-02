@@ -4,6 +4,9 @@ import { api } from "../api";
 import { useApi } from "../useApi";
 import { fmtInt } from "../format";
 import { Panel } from "../components/Panel";
+import IndicatorsTable from "../components/IndicatorsTable";
+import { Link } from "react-router-dom";
+import { uz } from "../i18n/uz";
 
 function ExtLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -88,6 +91,8 @@ export default function About() {
         </Panel>
       </div>
 
+      <IndicatorsTable />
+
       <Panel title={a.legal.title}>
         <p className="max-w-4xl text-[15px] leading-relaxed">{a.legal.text}</p>
       </Panel>
@@ -125,6 +130,9 @@ export default function About() {
         </Panel>
         <Panel title={a.links.title}>
           <ul className="space-y-2">
+            <li className="text-[15px]">
+              <Link to="/ssenariy" className="font-semibold text-accent hover:underline">{uz.ssenariy.open}</Link>
+            </li>
             {a.links.items.map((l) => (
               <li key={l.url} className="text-[15px]">
                 <ExtLink href={l.url}>{l.label}</ExtLink>

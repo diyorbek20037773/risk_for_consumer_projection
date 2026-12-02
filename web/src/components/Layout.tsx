@@ -8,7 +8,7 @@ import { ButtonLink } from "./Buttons";
 import { EmptyState } from "./States";
 import ErrorBoundary from "./ErrorBoundary";
 
-type NavKey = "overview" | "nazorat" | "lots" | "tarmoq" | "xarita" | "tahlil" | "komissiya" | "about";
+type NavKey = "overview" | "nazorat" | "lots" | "tarmoq" | "xarita" | "tahlil" | "ssenariy" | "komissiya" | "about";
 interface NavItem {
   key: NavKey;
   to: string;
@@ -28,6 +28,7 @@ const NAV: Record<Role, NavItem[]> = {
     { key: "tarmoq", to: "/tarmoq", roles: COMMITTEE },
     { key: "xarita", to: "/xarita", roles: COMMITTEE },
     { key: "tahlil", to: "/tahlil", roles: COMMITTEE },
+    { key: "ssenariy", to: "/ssenariy", roles: COMMITTEE },
     { key: "komissiya", to: "/komissiya", roles: ALL },
     { key: "about", to: "/haqida", roles: ALL },
   ],
@@ -38,6 +39,7 @@ const NAV: Record<Role, NavItem[]> = {
     { key: "tarmoq", to: "/tarmoq", roles: COMMITTEE },
     { key: "xarita", to: "/xarita", roles: COMMITTEE },
     { key: "tahlil", to: "/tahlil", roles: COMMITTEE },
+    { key: "ssenariy", to: "/ssenariy", roles: COMMITTEE },
     { key: "komissiya", to: "/komissiya", roles: ALL },
     { key: "about", to: "/haqida", roles: ALL },
   ],
@@ -255,6 +257,7 @@ function crumbs(pathname: string): { label: string; to?: string }[] {
     komissiya: { label: uz.nav.komissiya, to: "/komissiya" },
     haqida: { label: uz.nav.about, to: "/haqida" },
     tahlil: { label: uz.nav.tahlil, to: "/tahlil" },
+    ssenariy: { label: uz.nav.ssenariy, to: "/ssenariy" },
     xarita: { label: uz.nav.xarita, to: "/xarita" },
     guruhlar: { label: uz.nav.guruhlar, to: "/guruhlar" },
     guruh: { label: uz.nav.guruhlar, to: "/guruhlar" },

@@ -37,8 +37,8 @@ Ball 0–100. Ikki xil qoida birga ishlaydi:
 
 | Daraja | Shart | Kimga | Tavsiya etilgan harakat | Muddat |
 |---|---|---|---|---|
-| 🟢 **Yashil** | ball < 70 va qattiq signal yo'q | Komissiya (hisobotda) | Odatdagi tartibda davom etish | — |
-| 🔴 **Qizil** | ball ≥ 70 **yoki** kamida bitta qattiq signal | **Risk bo'limiga darhol alert** + komissiyaga ogohlantirish | Shartnoma imzolanishidan oldin qo'shimcha tekshiruv tavsiya etiladi | Masalan, 5 ish kuni (kelishiladi) |
+| 🟢 **Yashil** | ball beruvchi indikatorlar < 2 yoki kunlik navbatga sig'magan | Komissiya (hisobotda) | Odatdagi tartibda davom etish | — |
+| 🔴 **Qizil** | kamida 2 ta ball beruvchi indikator (100 ballik tizim) **va** kunlik navbatga sig'gan (10 × 8) | **Risk bo'limiga darhol alert** + komissiyaga ogohlantirish | Shartnoma imzolanishidan oldin qo'shimcha tekshiruv tavsiya etiladi | Masalan, 5 ish kuni (kelishiladi) |
 
 **Qattiq signallar:**
 - `same_ip` — ikki taklif bitta IP'dan;

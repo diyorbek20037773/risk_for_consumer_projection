@@ -20,6 +20,8 @@ RUN pip install -r requirements-api.txt
 # missing, the API falls back per file to /app/data/demo.
 COPY api/ ./api/
 COPY data/demo/ ./data/demo/
+# Model v2 weights table (points per indicator) for /api/model/indicators.
+COPY docs/model_v2.md ./docs/model_v2.md
 
 RUN useradd --create-home --uid 10001 app && chown -R app:app /app
 USER app

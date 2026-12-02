@@ -183,6 +183,7 @@ export default function Overview() {
     <div className="space-y-6">
       <div>
         <h1 className="page-title">{uz.overview.title}</h1>
+        <p className="mt-1 max-w-3xl text-lg font-semibold text-ink-2">{uz.overview.purpose}</p>
         {data ? (
           <p className="mt-1 max-w-3xl text-muted">
             {uz.overview.lead(fmtDate(data.date_min), fmtDate(data.date_max))}{" "}

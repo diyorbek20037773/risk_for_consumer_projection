@@ -2,6 +2,11 @@
 
   python -m ml.protocol_profiles
 
+DESCRIPTIVE ONLY (red-team review 2026-12-02): these profiles are computed over the WHOLE protocol sample at once
+(look-ahead: a firm's later lots count too). They are for EDA tables and profile pages, never for the score.
+The score uses the prior-only, day-level versions in ml/engine_v2.py (e.g. perennial there = >= 3 prior protocol
+participations, >= 2 prior reserve-winner positions, and a binomial test of its wins, p < 0.05).
+
 Profiles (each is a risk SIGNAL for review, never an accusation):
   P1 perennial_runner_up     firm is reserve winner in >= 3 lots and never wins (supplier–supplier)
   P2 filler_bidder           firm disqualified in >= 2 lots (often the same reason)         (customer side, B8)

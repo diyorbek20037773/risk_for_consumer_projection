@@ -15,8 +15,14 @@ def norm_lang(lang: str | None) -> str:
 
 
 def dec(x: float, nd: int = 1) -> str:
-    """Decimal with a comma separator (one separator everywhere)."""
-    return f"{x:.{nd}f}".replace(".", ",")
+    """Decimal in the request language: comma for uz/ru, point for en."""
+    s = f"{x:.{nd}f}"
+    return s if cur() == "en" else s.replace(".", ",")
+
+
+def loc_num(s: str) -> str:
+    """A formatted number string with the request language's decimal separator."""
+    return s if cur() == "en" else s.replace(".", ",")
 
 
 def pct(x: float, nd: int = 1) -> str:
@@ -31,8 +37,9 @@ T: dict[str, dict[str, Any]] = {
         "sources": "Manba: etender.uzex.uz, xarid.icppa.uz",
         "no_protocol": "Bayonnoma ma'lumoti yo'q",
         "level": {"qizil": "Qizil — tekshiruvga tavsiya etiladi", "yashil": "Yashil — sezilarli xavf signali yo'q"},
-        "verdict_red": lambda k, n, thr=70: f"Qizil: {n} ta qoidadan {k} tasi ishga tushdi (ball ≥ {thr})",
-        "verdict_green": lambda k, n: f"Yashil: {n} ta qoidadan {k} tasi ishga tushdi",
+        "verdict_red": lambda n: f"Bu lotda {n} ta indikator yongan. Qizil: kamida 2 ta indikator va kunlik navbatga sig'gan.",
+        "verdict_green": lambda n: (f"Bu lotda {n} ta indikator yongan. Yashil: 2 ta indikator bor, lekin bugungi kunlik navbatga sig'madi."
+                                    if n >= 2 else f"Bu lotda {n} ta indikator yongan. Yashil: qizil uchun kamida 2 ta indikator va kunlik navbatga sig'ish kerak."),
         "rules": {
             "low_comp_no_drop": ("Kam raqobat va narx deyarli tushmagan", "Ishtirokchilar 2 tadan ko'p emas va narx pasayishi 1% dan kam."),
             "captive_customer": ("Buyurtmachida doimiy g'olib", "G'olib shu buyurtmachining oldingi savdolarining kamida yarmini yutgan (kamida 10 ta savdo)."),
@@ -79,8 +86,11 @@ T: dict[str, dict[str, Any]] = {
         "rec": {
             "green": "Baholash natijasini tasdiqlash mumkin. Sezilarli xavf signali yo'q.",
             "green_watch": "Daraja yashil. Quyidagi sabablar faqat e'tibor uchun ko'rsatiladi, harakat talab qilinmaydi.",
-            "red": "Shartnoma imzolanishidan oldin qo'shimcha tekshiruv tavsiya etiladi (risk bo'limiga yuborish).",
-            "no_competition": "Haqiqiy raqobat bo'lmagan bo'lishi mumkin. Savdoni risk bo'limiga yuborish yoki qayta e'lon qilish tavsiya etiladi.",
+            "green_capacity": "Daraja yashil: 2 ta indikator yongan, lekin lot bugungi kunlik navbatga sig'madi. Navbat bo'shaganda ko'rib chiqish mumkin.",
+            "red_pre": "Shartnoma imzolanishidan oldin qo'shimcha tekshiruv tavsiya etiladi (risk bo'limiga yuborish).",
+            "red": "Shartnoma allaqachon imzolangan: shartnoma ijrosi va to'lovlarni qo'shimcha tekshirish tavsiya etiladi (risk bo'limiga yuborish).",
+            "no_competition_pre": "Haqiqiy raqobat bo'lmagan bo'lishi mumkin. Savdoni risk bo'limiga yuborish yoki qayta e'lon qilish tavsiya etiladi.",
+            "no_competition": "Haqiqiy raqobat bo'lmagan bo'lishi mumkin. Shartnoma imzolangan: savdoni risk bo'limiga yuborish tavsiya etiladi.",
             "ss_strong": "Ishtirokchilar o'rtasida bir nechta xavf belgisi bor. Raqobat qo'mitasiga murojaat qilish tavsiya etiladi.",
             "ss_some": "Ishtirokchilar o'rtasida xavf belgisi bor. Qo'shimcha o'rganish tavsiya etiladi.",
             "ss_none": "Ishtirokchilar o'rtasida sezilarli xavf belgisi yo'q.",
@@ -122,15 +132,15 @@ T: dict[str, dict[str, Any]] = {
             "lot": "Lot №", "made": "Tuzilgan", "subject": "Savdo predmeti", "customer": "Buyurtmachi", "winner": "G'olib",
             "date": "Bayonnoma sanasi", "start": "Boshlang'ich narx", "contract": "Shartnoma narxi", "drop": "Narx pasayishi",
             "n": "Ishtirokchilar soni", "eval": "Baholash usuli", "min_score": "minimal ball", "commission_size": "Komissiya a'zolari soni",
-            "level_red": lambda s: f"LOT XAVF DARAJASI: QIZIL ({s}/100) — tekshiruvga tavsiya etiladi",
-            "level_green": lambda s: f"LOT XAVF DARAJASI: YASHIL ({s}/100) — sezilarli xavf signali yo'q",
+            "level_red": lambda s: f"LOT XAVF DARAJASI: QIZIL — tekshiruvga tavsiya etiladi · Xavf balli (0–100): {s}",
+            "level_green": lambda s: f"LOT XAVF DARAJASI: YASHIL — sezilarli xavf signali yo'q · Xavf balli (0–100): {s}",
             "ss_indicator": "ISHTIROKCHILAR O'RTASIDAGI SIGNAL", "compare": "ISHTIROKCHILARNI SOLISHTIRISH",
             "cols": ["O'rin", "Ishtirokchi", "Narx (QQS bilan)", "Narx farqi", "Tex. ball", "Yakuniy", "Holat", "Signallar"],
             "st_disq": "Malakadan o'tmagan", "st_win": "G'olib", "st_res": "Zaxira g'olib", "st_ok": "Muvofiq",
             "winner_lot_signal": "Lot signallari g'olibga tegishli",
             "dot_note": "● — ishtirokchi bo'yicha bayonnomalar tarixidan xavf belgisi mavjud.",
             "no_protocol": "Bayonnoma ma'lumoti hali yuklanmagan. Solishtirish jadvali bayonnoma yuklangandan keyin paydo bo'ladi.",
-            "why": "NEGA SHUBHALI (asosiy sabablar)", "none": "Sezilarli xavf signali yo'q.", "fired": "Ishga tushgan qoidalar",
+            "why": "XAVF INDIKATORLARI VA BALLARI", "none": "Sezilarli xavf signali yo'q.", "fired": "Ishga tushgan qoidalar",
             "anomaly": "Anomaliya modeli bo'yicha asosiy omil", "rec": "TAVSIYA", "lot_page": "Lot sahifasi", "checks": "TEKSHIRISH RO'YXATI",
             "footer": "Xavf signali, ayblov emas", "page": lambda n: f"{n}-sahifa",
         },
@@ -142,8 +152,9 @@ T: dict[str, dict[str, Any]] = {
         "sources": "Источник: etender.uzex.uz, xarid.icppa.uz",
         "no_protocol": "Нет данных протокола",
         "level": {"qizil": "Красный — рекомендуется к проверке", "yashil": "Зелёный — значимых сигналов риска нет"},
-        "verdict_red": lambda k, n, thr=70: f"Красный: сработало правил {k} из {n} (балл ≥ {thr})",
-        "verdict_green": lambda k, n: f"Зелёный: сработало правил {k} из {n}",
+        "verdict_red": lambda n: f"В этом лоте сработало индикаторов: {n}. Красный: не менее 2 индикаторов и лот вошёл в дневную очередь.",
+        "verdict_green": lambda n: (f"В этом лоте сработало индикаторов: {n}. Зелёный: 2 индикатора есть, но лот не вошёл в сегодняшнюю дневную очередь."
+                                    if n >= 2 else f"В этом лоте сработало индикаторов: {n}. Зелёный: для красного нужны не менее 2 индикаторов и место в дневной очереди."),
         "rules": {
             "low_comp_no_drop": ("Низкая конкуренция без снижения цены", "Участников не больше двух, снижение цены менее 1%."),
             "captive_customer": ("Постоянный победитель у заказчика", "Победитель выиграл не менее половины прошлых лотов этого заказчика (не менее 10 лотов)."),
@@ -190,8 +201,11 @@ T: dict[str, dict[str, Any]] = {
         "rec": {
             "green": "Результат оценки можно утвердить. Значимых сигналов риска нет.",
             "green_watch": "Уровень зелёный. Причины ниже приведены только для сведения, действий не требуется.",
-            "red": "До подписания договора рекомендуется дополнительная проверка (направить в отдел рисков).",
-            "no_competition": "Реальной конкуренции могло не быть. Рекомендуется направить торги в отдел рисков или объявить их повторно.",
+            "green_capacity": "Уровень зелёный: сработали 2 индикатора, но лот не вошёл в сегодняшнюю дневную очередь. Его можно рассмотреть, когда очередь освободится.",
+            "red_pre": "До подписания договора рекомендуется дополнительная проверка (направить в отдел рисков).",
+            "red": "Договор уже подписан: рекомендуется дополнительно проверить исполнение договора и платежи (направить в отдел рисков).",
+            "no_competition_pre": "Реальной конкуренции могло не быть. Рекомендуется направить торги в отдел рисков или объявить их повторно.",
+            "no_competition": "Реальной конкуренции могло не быть. Договор подписан: рекомендуется направить торги в отдел рисков.",
             "ss_strong": "Между участниками есть несколько признаков риска. Рекомендуется обратиться в Комитет по конкуренции.",
             "ss_some": "Между участниками есть признак риска. Рекомендуется дополнительное изучение.",
             "ss_none": "Значимых признаков риска между участниками нет.",
@@ -233,15 +247,15 @@ T: dict[str, dict[str, Any]] = {
             "lot": "Лот №", "made": "Составлено", "subject": "Предмет закупки", "customer": "Заказчик", "winner": "Победитель",
             "date": "Дата протокола", "start": "Стартовая цена", "contract": "Сумма договора", "drop": "Снижение цены",
             "n": "Число участников", "eval": "Метод оценки", "min_score": "минимальный балл", "commission_size": "Число членов комиссии",
-            "level_red": lambda s: f"УРОВЕНЬ РИСКА ЛОТА: КРАСНЫЙ ({s}/100) — рекомендуется к проверке",
-            "level_green": lambda s: f"УРОВЕНЬ РИСКА ЛОТА: ЗЕЛЁНЫЙ ({s}/100) — значимых сигналов риска нет",
+            "level_red": lambda s: f"УРОВЕНЬ РИСКА ЛОТА: КРАСНЫЙ — рекомендуется к проверке · Балл риска (0–100): {s}",
+            "level_green": lambda s: f"УРОВЕНЬ РИСКА ЛОТА: ЗЕЛЁНЫЙ — значимых сигналов риска нет · Балл риска (0–100): {s}",
             "ss_indicator": "СИГНАЛ МЕЖДУ УЧАСТНИКАМИ", "compare": "СРАВНЕНИЕ УЧАСТНИКОВ",
             "cols": ["Место", "Участник", "Цена (с НДС)", "Разница", "Тех. балл", "Итог", "Статус", "Сигналы"],
             "st_disq": "Не прошёл квалификацию", "st_win": "Победитель", "st_res": "Резервный победитель", "st_ok": "Соответствует",
             "winner_lot_signal": "Сигналы лота относятся к победителю",
             "dot_note": "● — по истории протоколов у участника есть признак риска.",
             "no_protocol": "Данные протокола ещё не загружены. Таблица сравнения появится после загрузки протокола.",
-            "why": "ПОЧЕМУ ЭТО ПОДОЗРИТЕЛЬНО (основные причины)", "none": "Значимых сигналов риска нет.", "fired": "Сработавшие правила",
+            "why": "ИНДИКАТОРЫ РИСКА И БАЛЛЫ", "none": "Значимых сигналов риска нет.", "fired": "Сработавшие правила",
             "anomaly": "Главный фактор по модели аномалий", "rec": "РЕКОМЕНДАЦИЯ", "lot_page": "Страница лота", "checks": "СПИСОК ПРОВЕРОК",
             "footer": "Сигнал риска, а не обвинение", "page": lambda n: f"стр. {n}",
         },
@@ -253,8 +267,9 @@ T: dict[str, dict[str, Any]] = {
         "sources": "Source: etender.uzex.uz, xarid.icppa.uz",
         "no_protocol": "No protocol data",
         "level": {"qizil": "Red — recommended for review", "yashil": "Green — no significant risk signal"},
-        "verdict_red": lambda k, n, thr=70: f"Red: {k} of {n} rules fired (score ≥ {thr})",
-        "verdict_green": lambda k, n: f"Green: {k} of {n} rules fired",
+        "verdict_red": lambda n: f"{n} indicators fired on this lot. Red: at least 2 indicators and the lot fits the daily review queue.",
+        "verdict_green": lambda n: (f"{n} indicators fired on this lot. Green: 2 indicators are present, but the lot did not fit today's daily queue."
+                                    if n >= 2 else f"{n} indicator(s) fired on this lot. Green: red needs at least 2 indicators and a place in the daily queue."),
         "rules": {
             "low_comp_no_drop": ("Low competition, no price drop", "Two or fewer bidders and a price drop below 1%."),
             "captive_customer": ("Regular winner at this customer", "The winner took at least half of the customer's previous lots (at least 10 lots)."),
@@ -301,8 +316,11 @@ T: dict[str, dict[str, Any]] = {
         "rec": {
             "green": "The evaluation result can be approved. No significant risk signal.",
             "green_watch": "Level is green. The reasons below are for information only; no action is required.",
-            "red": "An additional review is recommended before the contract is signed (refer to the risk unit).",
-            "no_competition": "There may have been no real competition. Referring the lot to the risk unit or re-tendering is recommended.",
+            "green_capacity": "Level is green: 2 indicators fired, but the lot did not fit today's daily queue. It can be reviewed once the queue frees up.",
+            "red_pre": "An additional review is recommended before the contract is signed (refer to the risk unit).",
+            "red": "The contract is already signed: an additional review of contract performance and payments is recommended (refer to the risk unit).",
+            "no_competition_pre": "There may have been no real competition. Referring the lot to the risk unit or re-tendering is recommended.",
+            "no_competition": "There may have been no real competition. The contract is signed: referring the lot to the risk unit is recommended.",
             "ss_strong": "There are several risk signs between bidders. Referring the lot to the Competition Committee is recommended.",
             "ss_some": "There is a risk sign between bidders. Further study is recommended.",
             "ss_none": "No significant risk signs between bidders.",
@@ -344,20 +362,236 @@ T: dict[str, dict[str, Any]] = {
             "lot": "Lot No.", "made": "Prepared", "subject": "Subject", "customer": "Customer", "winner": "Winner",
             "date": "Protocol date", "start": "Starting price", "contract": "Contract value", "drop": "Price drop",
             "n": "Number of bidders", "eval": "Evaluation method", "min_score": "minimum score", "commission_size": "Commission members",
-            "level_red": lambda s: f"LOT RISK LEVEL: RED ({s}/100) — recommended for review",
-            "level_green": lambda s: f"LOT RISK LEVEL: GREEN ({s}/100) — no significant risk signal",
+            "level_red": lambda s: f"LOT RISK LEVEL: RED — recommended for review · Risk score (0–100): {s}",
+            "level_green": lambda s: f"LOT RISK LEVEL: GREEN — no significant risk signal · Risk score (0–100): {s}",
             "ss_indicator": "SIGNAL BETWEEN BIDDERS", "compare": "BIDDER COMPARISON",
             "cols": ["Rank", "Bidder", "Price (incl. VAT)", "Diff.", "Tech.", "Final", "Status", "Signals"],
             "st_disq": "Not qualified", "st_win": "Winner", "st_res": "Reserve winner", "st_ok": "Qualified",
             "winner_lot_signal": "Lot signals relate to the winner",
             "dot_note": "● — the bidder's protocol history contains a risk sign.",
             "no_protocol": "Protocol data not loaded yet. The comparison table appears once the protocol is loaded.",
-            "why": "WHY IT IS FLAGGED (main reasons)", "none": "No significant risk signal.", "fired": "Rules fired",
+            "why": "RISK INDICATORS AND POINTS", "none": "No significant risk signal.", "fired": "Rules fired",
             "anomaly": "Main factor in the anomaly model", "rec": "RECOMMENDATION", "lot_page": "Lot page", "checks": "CHECKLIST",
             "footer": "Risk signal, not an accusation", "page": lambda n: f"page {n}",
         },
     },
 }
+
+
+
+# ---------------------------------------------------------------- model v2 indicators (100-point system)
+def _ln(s: Any) -> str:
+    """A number taken from the engine's Uzbek text, with the request language's decimal separator."""
+    s = str(s)
+    return s.replace(",", ".") if cur() == "en" else s.replace(".", ",")
+
+
+def _nth(p: dict, i: int, default: str) -> str:
+    nums = p.get("nums") or []
+    return _ln(nums[i]) if len(nums) > i else default
+
+
+# Short indicator names (points table, lot card, PDF).
+IND_LABELS: dict[str, dict[str, str]] = {
+    "uz": {
+        "low_comp_no_drop": "Kam raqobat, narx tushmagan", "single_bidder": "Yagona ishtirokchi",
+        "winner_never_discounts": "G'olib narxni tushirmaydi", "drop_below_expected": "Narx pasayishi kutilganidan past",
+        "handoff_repeat": "Takroriy lot o'tkazish", "cover_pair": "Soxta taklif juftligi", "refusal_ring": "Rad etish halqasi",
+        "fast_submissions": "Takliflar ≤10 daqiqa farq", "registered_same_period": "Bir davrda ro'yxatdan o'tgan",
+        "commission_concentration": "Komissiya konsentratsiyasi", "captive_customer": "Buyurtmachida doimiy g'olib",
+        "perennial_runner_up": "Doimiy 2-o'rin", "repeat_pair": "Takroriy juftlik", "vat_anomaly": "QQS anomaliyasi",
+        "decorative_bidder": "Ko'rinish uchun ishtirokchi", "subjective_decides": "Ekspert bali hal qilgan",
+        "inn_history": "INN tarixidagi hodisalar", "same_address": "Bir xil manzil", "near_address": "Yaqin manzil",
+        "new_firm_winner": "Yangi firma g'olib", "customer_supplier_address": "Buyurtmachi va g'olib manzili",
+        "brand_in_spec": "Texnik topshiriqda brend", "info_leak": "Ma'lumot sizishi belgisi",
+    },
+    "ru": {
+        "low_comp_no_drop": "Низкая конкуренция без снижения цены", "single_bidder": "Единственный участник",
+        "winner_never_discounts": "Победитель не снижает цену", "drop_below_expected": "Снижение цены ниже ожидаемого",
+        "handoff_repeat": "Повторная передача лота", "cover_pair": "Пара прикрывающих предложений", "refusal_ring": "Кольцо отказов",
+        "fast_submissions": "Предложения с разницей ≤10 мин", "registered_same_period": "Регистрация в один период",
+        "commission_concentration": "Концентрация комиссии", "captive_customer": "Постоянный победитель у заказчика",
+        "perennial_runner_up": "Постоянное 2-е место", "repeat_pair": "Повторяющаяся пара", "vat_anomaly": "Аномалия НДС",
+        "decorative_bidder": "Декоративный участник", "subjective_decides": "Решил экспертный балл",
+        "inn_history": "События в истории ИНН", "same_address": "Одинаковый адрес", "near_address": "Близкий адрес",
+        "new_firm_winner": "Победитель — новая фирма", "customer_supplier_address": "Адрес заказчика и победителя",
+        "brand_in_spec": "Бренд в техзадании", "info_leak": "Признак утечки информации",
+    },
+    "en": {
+        "low_comp_no_drop": "Low competition, no price drop", "single_bidder": "Single bidder",
+        "winner_never_discounts": "Winner never discounts", "drop_below_expected": "Price drop below expected",
+        "handoff_repeat": "Repeated lot hand-over", "cover_pair": "Cover-bid pair", "refusal_ring": "Refusal ring",
+        "fast_submissions": "Bids ≤10 min apart", "registered_same_period": "Registered in the same period",
+        "commission_concentration": "Commission concentration", "captive_customer": "Regular winner at the customer",
+        "perennial_runner_up": "Perennial runner-up", "repeat_pair": "Repeat pair", "vat_anomaly": "VAT anomaly",
+        "decorative_bidder": "Decorative bidder", "subjective_decides": "Expert score decided",
+        "inn_history": "INN history events", "same_address": "Same address", "near_address": "Nearby address",
+        "new_firm_winner": "New firm wins", "customer_supplier_address": "Customer–winner address",
+        "brand_in_spec": "Brand in the specification", "info_leak": "Possible information leak",
+    },
+}
+
+# ru/en sentences for the v2 indicators (uz uses the engine's own text). `p["nums"]` = numbers parsed from it.
+_REASON_V2: dict[str, dict[str, Any]] = {
+    "ru": {
+        "refusal_ring": lambda p: "Победитель входил в замкнутое кольцо отказов (3–4 фирмы) или во взаимную передачу лотов в прошлых цепочках отказов.",
+        "handoff_repeat": lambda p: "После отказа победителя лот перешёл к резервному победителю; такая передача между этими двумя фирмами уже была раньше.",
+        "fast_submissions": lambda p: f"Два предложения поданы с разницей менее {_nth(p, 0, '10')} мин.",
+        "new_firm_winner": lambda p: f"Фирма-победитель зарегистрирована менее чем за {_nth(p, 0, '6')} мес. до торгов.",
+        "inn_history": lambda p: (f"В истории ИНН победителя или участников до этой даты зафиксировано событий риска: {_nth(p, 0, '—')} "
+                                  "(резервный победитель без побед, цена близко к цене победителя, предложение по стартовой цене, проверка квалификации)."),
+        "brand_in_spec": lambda p: "В предмете закупки указан конкретный бренд или модель без слова «эквивалент».",
+        "vat_anomaly": lambda p: "В одном из предложений сумма НДС необычно мала относительно цены.",
+        "cover_pair": lambda p: (f"Победитель и фирма на {_nth(p, 0, '2')}-м месте и раньше участвовали вместе; каждый раз побеждала та же фирма, "
+                                 f"а вторая предлагала цену менее чем на {_nth(p, 1, '—')}% выше."),
+        "info_leak": lambda p: (f"Победитель подал предложение последним, и оно дешевле предложения на {_nth(p, 0, '2')}-м месте менее чем на "
+                                f"{_nth(p, 1, '—')}%; у этого заказчика такое уже бывало."),
+        "registered_same_period": lambda p: f"Два участника зарегистрированы с разницей не более {_nth(p, 0, '—')} дн.",
+        "subjective_decides": lambda p: "При балльной оценке самое дешёвое предложение не победило (победителя определил технический балл); у этого заказчика такое уже бывало.",
+        "decorative_bidder": lambda p: "Проигравший участник и в прошлых торгах всегда подавал предложение, равное стартовой цене.",
+        "commission_concentration": lambda p: "Более половины прошлых лотов комиссии этого состава выиграла та же фирма.",
+        "same_address": lambda p: "Юридические адреса двух участников в госреестре совпадают.",
+        "near_address": lambda p: "Юридические адреса двух участников в госреестре находятся рядом.",
+        "customer_supplier_address": lambda p: "Адрес победителя совпадает с адресом заказчика или находится рядом с ним.",
+        "perennial_runner_up": lambda p: (f"Один из участников в прошлых торгах не менее {_nth(p, 0, '—')} раз был резервным победителем и выигрывал "
+                                          f"значительно реже ожидаемого (биномиальный тест, p < {_nth(p, 1, '0.05')})."),
+    },
+    "en": {
+        "refusal_ring": lambda p: "The winner was part of a closed refusal loop (3–4 firms) or a reciprocal lot hand-over in earlier refusal chains.",
+        "handoff_repeat": lambda p: "The lot passed to the reserve winner after the winner refused; such a hand-over between these two firms has happened before.",
+        "fast_submissions": lambda p: f"Two bids were submitted less than {_nth(p, 0, '10')} minutes apart.",
+        "new_firm_winner": lambda p: f"The winning firm was registered less than {_nth(p, 0, '6')} months before the tender.",
+        "inn_history": lambda p: (f"The INN history of the winner or bidders shows {_nth(p, 0, '—')} risk events up to this date "
+                                  "(reserve winner that never wins, price close to the winner's, bid at the starting price, qualification check)."),
+        "brand_in_spec": lambda p: "The subject of the purchase names a specific brand or model without the word \"equivalent\".",
+        "vat_anomaly": lambda p: "In one bid the VAT amount is unusually small relative to the price.",
+        "cover_pair": lambda p: (f"The winner and the firm in place {_nth(p, 0, '2')} have bid together before; the same firm won every time "
+                                 f"and the other bid less than {_nth(p, 1, '—')}% higher."),
+        "info_leak": lambda p: (f"The winner submitted last and was less than {_nth(p, 1, '—')}% cheaper than place {_nth(p, 0, '2')}; "
+                                "this has happened at this customer before."),
+        "registered_same_period": lambda p: f"Two bidders were registered within {_nth(p, 0, '—')} days of each other.",
+        "subjective_decides": lambda p: "In a points-based lot the cheapest bid did not win (the technical score decided); this has happened at this customer before.",
+        "decorative_bidder": lambda p: "The losing bidder has always bid the starting price in past lots too.",
+        "commission_concentration": lambda p: "More than half of the past lots of a commission with this composition were won by the same firm.",
+        "same_address": lambda p: "Two bidders have the same legal address in the state register.",
+        "near_address": lambda p: "Two bidders' legal addresses in the state register are next to each other.",
+        "customer_supplier_address": lambda p: "The winner's address matches or is next to the customer's address.",
+        "perennial_runner_up": lambda p: (f"One of the bidders was the reserve winner at least {_nth(p, 0, '—')} times in past lots and won far less "
+                                          f"often than expected (binomial test, p < {_nth(p, 1, '0.05')})."),
+    },
+}
+for _lg, _m in _REASON_V2.items():
+    T[_lg]["reason"].update(_m)
+
+# "What to check" steps (uz = the engine's own text; these are the ru/en versions, one per indicator).
+CHECKS: dict[str, dict[str, str]] = {
+    "ru": {
+        "low_comp_no_drop": "Проверьте, почему участников было мало: срок объявления, требования и отстранённые участники.",
+        "drop_below_expected": "Сравните снижение цены с похожими торгами этой категории.",
+        "captive_customer": "Изучите последние договоры заказчика с этим поставщиком и состав комиссии.",
+        "repeat_pair": "Проверьте связь между победителем и заказчиком (учредитель, руководитель, адрес).",
+        "winner_never_discounts": "Сравните цены победителя с рыночной ценой на похожий товар.",
+        "handoff_repeat": "Проверьте историю передачи лотов между двумя фирмами и удержан ли задаток.",
+        "refusal_ring": "Проверьте учредителей, адреса и историю взаимных передач лотов фирм кольца (страница группы).",
+        "single_bidder": "Проверьте, не ограничивало ли техническое задание конкуренцию (бренд, требования к опыту).",
+        "fast_submissions": "Запросите у UZEX IP-адреса подачи предложений и владельцев ЭЦП.",
+        "new_firm_winner": "Проверьте опыт недавно созданного победителя и его связь с заказчиком.",
+        "inn_history": "Изучите прошлые события в истории ИНН фирмы (профиль компании).",
+        "brand_in_spec": "Проверьте, подпадает ли указание конкретного бренда/модели под законное исключение (обслуживание имеющегося оборудования).",
+        "vat_anomaly": "Запросите, как был рассчитан НДС и кто подготовил предложение.",
+        "cover_pair": "Запросите у UZEX автора, шаблон и IP-адрес подачи обоих предложений.",
+        "info_leak": "Проверьте, кто имел доступ к ценам конкурентов до вскрытия предложений (журналы системы, секретарь комиссии).",
+        "registered_same_period": "Проверьте, не совпадают ли учредители фирм, созданных в одно время.",
+        "subjective_decides": "Проверьте обоснованность технических баллов и комментариев экспертов.",
+        "decorative_bidder": "Проверьте, пытался ли проигравший действительно победить: посмотрите его предложения в других торгах.",
+        "commission_concentration": "Проверьте отсутствие конфликта интересов между членами комиссии и победителем.",
+        "same_address": "Сравните по госреестру учредителей и руководителей участников с одним адресом.",
+        "near_address": "Сравните по госреестру учредителей и руководителей участников с близкими адресами.",
+        "customer_supplier_address": "Проверьте связь между заказчиком и победителем с совпадающим или близким адресом.",
+        "perennial_runner_up": "Сравните учредителей и руководителей постоянного второго участника и победителя.",
+    },
+    "en": {
+        "low_comp_no_drop": "Check why so few bidders took part: notice period, requirements and excluded bidders.",
+        "drop_below_expected": "Compare the price drop with similar lots in this category.",
+        "captive_customer": "Review the customer's recent contracts with this supplier and the commission's composition.",
+        "repeat_pair": "Check links between the winner and the customer (founder, director, address).",
+        "winner_never_discounts": "Compare the winner's prices with the market price of similar goods.",
+        "handoff_repeat": "Check the history of lot hand-overs between the two firms and whether the deposit was kept.",
+        "refusal_ring": "Check the founders, addresses and mutual lot hand-over history of the firms in the ring (group page).",
+        "single_bidder": "Check that the specification did not restrict competition (brand, experience requirements).",
+        "fast_submissions": "Ask UZEX for the IP addresses and e-signature holders behind the bids.",
+        "new_firm_winner": "Check the experience of the newly registered winner and any link to the customer.",
+        "inn_history": "Review the earlier events in the firm's INN history (company profile).",
+        "brand_in_spec": "Check whether naming a specific brand/model falls under a legal exception (servicing existing equipment).",
+        "vat_anomaly": "Ask how the VAT was calculated and who prepared the bid.",
+        "cover_pair": "Ask UZEX for the author, template and submission IP address of both bids.",
+        "info_leak": "Check who could access competitors' prices before the bids were opened (system logs, commission secretary).",
+        "registered_same_period": "Check that the founders of the firms registered at the same time are not the same.",
+        "subjective_decides": "Check that the technical scores and expert comments are justified.",
+        "decorative_bidder": "Check whether the losing firm really tried to win: look at its bids in other lots.",
+        "commission_concentration": "Check for conflicts of interest between commission members and the winner.",
+        "same_address": "Compare the founders and directors of bidders at the same address in the state register.",
+        "near_address": "Compare the founders and directors of bidders at nearby addresses in the state register.",
+        "customer_supplier_address": "Check links between the customer and the winner at the same or a nearby address.",
+        "perennial_runner_up": "Compare the founders and directors of the perennial runner-up and the winner.",
+    },
+}
+
+# Points table / lot card / PDF labels for the 100-point system.
+POINTS: dict[str, dict[str, Any]] = {
+    "uz": {
+        "score_label": "Xavf balli (0–100)",
+        "score_hint": "Har bir xavf indikatori o'z balliga ega; ball qancha yuqori bo'lsa, signal shuncha ko'p. "
+                      "Bu ayb emas — tekshirish navbatini belgilaydi.",
+        "observed": "kuzatuvda", "observed_note": "ball berilmagan — tasdiqlash uchun holatlar yetarli emas",
+        "cols": ["Indikator", "Ball", "Sabab", "Tekshirish", "VM-653"], "total": "Jami ball",
+        "rule": "Lot balli = yongan indikatorlar ballari yig'indisi. Qizil: kamida 2 ta ballik indikator va lot Qo'mitaning "
+                "kunlik navbatiga sig'gan (inspektorlar × kuniga lot).",
+        "route": {"A": "Ishtirokchilar o'rtasida", "B": "Buyurtmachi–ishtirokchi"},
+    },
+    "ru": {
+        "score_label": "Балл риска (0–100)",
+        "score_hint": "У каждого индикатора риска свой балл; чем выше балл, тем больше сигналов. "
+                      "Это не обвинение — балл определяет очередь проверки.",
+        "observed": "под наблюдением", "observed_note": "балл не присвоен — недостаточно случаев для подтверждения",
+        "cols": ["Индикатор", "Балл", "Причина", "Проверка", "VM-653"], "total": "Итого баллов",
+        "rule": "Балл лота = сумма баллов сработавших индикаторов. Красный: не менее 2 индикаторов с баллами и лот вошёл "
+                "в дневную очередь Комитета (инспекторы × лотов в день).",
+        "route": {"A": "Между участниками", "B": "Заказчик–участник"},
+    },
+    "en": {
+        "score_label": "Risk score (0–100)",
+        "score_hint": "Each risk indicator carries its own points; the higher the score, the more signals. "
+                      "It is not guilt — it sets the review queue.",
+        "observed": "observed only", "observed_note": "no points yet — not enough cases to validate",
+        "cols": ["Indicator", "Points", "Reason", "Check", "VM-653"], "total": "Total points",
+        "rule": "Lot score = sum of the points of the indicators that fired. Red: at least 2 indicators with points and the lot "
+                "fits the Committee's daily queue (inspectors × lots per day).",
+        "route": {"A": "Between bidders", "B": "Customer–bidder"},
+    },
+}
+
+# docs/model_v2.md "Manba" column phrases -> ru/en (longest first).
+_SOURCE_TR: dict[str, list[tuple[str, str]]] = {
+    "ru": [("tashqi benchmark (narx skrininglari)", "внешний бенчмарк (ценовые скрининги)"),
+           ("ekspert (VM-653 №25; y o'lchay olmaydi)", "экспертная оценка (VM-653 №25; цель не измеряет)"),
+           ("placebo testi (kuzatilgan ÷ tasodifiy)", "плацебо-тест (наблюдаемое ÷ случайное)"),
+           ("placebo: tasodifdan farqsiz", "плацебо: не отличается от случайного"),
+           ("tanlanmagan bayonnomalar (MH)", "невыборочные протоколы (MH)"),
+           ("lotlar, 12 oy CAL_END gacha (MH)", "лоты, 12 мес. до CAL_END (MH)"), (", kam", ", мало случаев")],
+    "en": [("tashqi benchmark (narx skrininglari)", "external benchmark (price screens)"),
+           ("ekspert (VM-653 №25; y o'lchay olmaydi)", "expert (VM-653 No.25; the target cannot measure it)"),
+           ("placebo testi (kuzatilgan ÷ tasodifiy)", "placebo test (observed ÷ random)"),
+           ("placebo: tasodifdan farqsiz", "placebo: no different from random"),
+           ("tanlanmagan bayonnomalar (MH)", "unselected protocols (MH)"),
+           ("lotlar, 12 oy CAL_END gacha (MH)", "lots, 12 months to CAL_END (MH)"), (", kam", ", few cases")],
+}
+
+
+def source_text(s: str) -> str:
+    for a, b in _SOURCE_TR.get(cur(), []):
+        s = s.replace(a, b)
+    return s
 
 
 def tr(lang: str, key: str) -> Any:

@@ -1,13 +1,13 @@
 {
  "lots_total": 88945,
- "red_total": 58,
- "red_share": 0.0007,
- "red_contract_amount": 4422459142.2,
+ "red_total": 4214,
+ "red_share": 0.0474,
+ "red_contract_amount": 1957074786731.67,
  "contract_amount_total": 58893679361624.0,
  "pre_contract_total": 1705,
- "pre_contract_red": 44,
+ "pre_contract_red": 141,
  "protocols_total": 1065,
  "date_from": "2023-05-12",
  "date_to": "2026-12-02",
- "model": "model v2 (ml/engine_v2.py): O'zbekiston signallari, faqat oldingi ma'lumot, og'irliklar ma'lumotdan; chegara 70 vaqtinchalik (pilotda kalibrlanadi)"
+ "model": "model v2 (ml/engine_v2.py): O'zbekiston signallari, faqat oldingi ma'lumot, og'irliklar ma'lumotdan; 100 ballik indikator tizimi; qizil = kamida 2 indikator va kunlik sig'im (10×8)"
 }

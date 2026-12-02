@@ -332,7 +332,12 @@ function QueueTable({ q, onDecide }: { q: Queue; onDecide: (it: QueueItem, el: H
                     {fmtHours(it.hours_since)}
                     <p className="text-sm text-faint">{fmtDate(it.protocol_date)}</p>
                   </td>
-                  <td className="max-w-[260px] px-2 py-3"><p className="line-clamp-3 text-sm text-ink-2">{it.top_reason || "—"}</p></td>
+                  <td className="max-w-[260px] px-2 py-3">
+                    <p className="line-clamp-3 text-sm text-ink-2">
+                      {it.top_reason_source === "pu" && <span className="mr-1 font-semibold text-accent">{t.aiReason}:</span>}
+                      {it.top_reason || "—"}
+                    </p>
+                  </td>
                   <td className="max-w-[170px] px-2 py-3"><RoutingTags it={it} /></td>
                   <td className="px-2 py-3">
                     <StatusChip it={it} />

@@ -22,7 +22,7 @@ export function RiskBadge({ level, score, size = "md" }: { level: Level; score?:
 export function ScoreBar({ score, level }: { score: number; level: Level }) {
   const red = level === "qizil";
   return (
-    <span className="inline-flex items-center gap-2" title={`${uz.risk.score}: ${score} / 100`}>
+    <span className="inline-flex items-center gap-2" title={`${uz.risk.score}: ${score}. ${uz.risk.scoreHint}`}>
       <span className={`w-7 text-right font-semibold tnum ${red ? "text-risk-red-ink" : "text-ink-2"}`}>{score}</span>
       <span className="relative h-1.5 w-14 rounded-full bg-line" aria-hidden>
         <span
@@ -35,10 +35,10 @@ export function ScoreBar({ score, level }: { score: number; level: Level }) {
 }
 
 /**
- * The risk ruler: a 0–100 instrument scale with the decision threshold marked and a pointer
- * at the lot's score. Used as the hero of the lot card.
+ * The risk ruler: a 0–100 instrument scale with a pointer at the lot's score. Model v2 has no score threshold
+ * (qizil = at least 2 indicators + a place in the daily queue), so no cut-off is drawn.
  */
-export function RiskRuler({ score, level, threshold }: { score: number; level: Level; threshold: number | null }) {
+export function RiskRuler({ score, level }: { score: number; level: Level }) {
   const red = level === "qizil";
   const s = Math.max(0, Math.min(100, score));
   const ticks = Array.from({ length: 11 }, (_, i) => i * 10);
@@ -55,9 +55,6 @@ export function RiskRuler({ score, level, threshold }: { score: number; level: L
         </div>
       </div>
       <div className="relative h-3 rounded-full bg-line overflow-hidden">
-        {threshold !== null && (
-          <div className="absolute inset-y-0 right-0 bg-risk-red-soft" style={{ left: `${threshold}%` }} />
-        )}
         <div
           className={`absolute inset-y-0 left-0 ${red ? "bg-risk-red" : "bg-risk-green"}`}
           style={{ width: `${s}%` }}
@@ -69,15 +66,7 @@ export function RiskRuler({ score, level, threshold }: { score: number; level: L
             {t === 0 || t === 100 || t % 20 === 0 ? t : ""}
           </span>
         ))}
-        {threshold !== null && (
-          <span
-            className="absolute -top-5 h-4 border-l-2 border-dashed border-risk-red-ink"
-            style={{ left: `${threshold}%` }}
-            aria-hidden
-          />
-        )}
       </div>
-      {threshold !== null && <p className="text-sm text-muted">{uz.risk.scaleHint(threshold)}</p>}
     </div>
   );
 }

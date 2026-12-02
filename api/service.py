@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Any
@@ -24,7 +25,7 @@ LIST_COLS = [
     "r_low_comp_no_drop", "r_captive_customer", "r_winner_never_discounts", "r_single_bidder", "r_repeat_pair",
     "r_drop_below_expected",
     # v2 model (optional columns)
-    "signals_json", "score_supplier", "score_customer", "has_protocol",
+    "signals_json", "score_supplier", "score_customer", "has_protocol", "n_indicators", "queue_rank",
 ]
 
 
@@ -72,17 +73,21 @@ def _num(v: Any, default: float = 0.0) -> float:
     return default if v is None else float(v)
 
 
-def reason_codes(r: dict) -> list[tuple[str, dict]]:
-    """Explanation codes in the same order/logic as ml/engine.py explain()."""
-    active = [k for k in RULE_ORDER if r.get(f"r_{k}")]
-    if "low_comp_no_drop" in active and "single_bidder" in active:
-        active.remove("single_bidder")
-    p = {
+def _reason_params(r: dict) -> dict:
+    return {
         "n": int(_num(r.get("n_participants"))), "drop": _num(r.get("price_drop")), "cust_lots": int(_num(r.get("cust_prior_lots"))),
         "share": _num(r.get("winner_share_at_customer")), "wins": int(_num(r.get("winner_prior_wins"))),
         "lowdrop": _num(r.get("winner_prior_lowdrop_rate")), "pair": int(_num(r.get("pair_prior_wins"))),
         "expected": _num(r.get("expected_drop")),
     }
+
+
+def reason_codes(r: dict) -> list[tuple[str, dict]]:
+    """Explanation codes in the same order/logic as ml/engine.py explain()."""
+    active = [k for k in RULE_ORDER if r.get(f"r_{k}")]
+    if "low_comp_no_drop" in active and "single_bidder" in active:
+        active.remove("single_bidder")
+    p = _reason_params(r)
     codes = [(k, p) for k in active]
     if _num(r.get("anomaly_gated")) >= 0.9:
         feat = r.get("top_anomaly_feature") or ""
@@ -92,8 +97,24 @@ def reason_codes(r: dict) -> list[tuple[str, dict]]:
     return codes[:3]
 
 
+def _points(x: dict) -> int:
+    v = x.get("points")
+    try:
+        return int(v) if v is not None else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+def _observed(x: dict) -> bool:
+    """A reason shown as "kuzatuvda": the indicator carries 0 points (not validated yet)."""
+    if "observed_only" in x:
+        return bool(x.get("observed_only"))
+    return "points" in x and _points(x) == 0
+
+
 def signals(r: dict) -> list[dict]:
-    """v2 model signals [{key, route 'A'|'B', weight, text}], strongest first; [] for v1 files."""
+    """v2 model signals [{key, route, weight, points, observed_only, text, check, vm653}]: point-carrying
+    indicators first (most points first), observed-only last; [] for v1 files."""
     import json
 
     sj = r.get("signals_json")
@@ -103,7 +124,10 @@ def signals(r: dict) -> list[dict]:
         out = json.loads(sj)
     except (TypeError, ValueError):
         return []
-    return sorted(out, key=lambda x: -float(x.get("weight", 0)))
+    return sorted(out, key=lambda x: (_observed(x), -_points(x), -float(x.get("weight", 0) or 0)))
+
+
+_NUM_RE = re.compile(r"\d+(?:[.,]\d+)?")
 
 
 def signal_text(sig: dict, r: dict) -> str:
@@ -113,19 +137,37 @@ def signal_text(sig: dict, r: dict) -> str:
     tmpl = I.t("reason")
     key = sig.get("key", "")
     if key in tmpl:
-        codes = {k: p for k, p in reason_codes({**r, **{f"r_{key}": 1}})} if key in RULE_ORDER else {}
-        return tmpl[key](codes.get(key, {}))
+        if key in RULE_ORDER:
+            return tmpl[key](_reason_params(r))
+        return tmpl[key]({"nums": _NUM_RE.findall(sig.get("text") or "")})
     return I.uz_reason_cleanup(sig.get("text", key), None)
 
 
-def reason_items(r: dict, route: str | None = None, top: int = 3) -> list[dict]:
-    """Top signals as {key, route, text, check}; `check` is the model's "what to check" step (Uzbek source text)."""
+def check_text(sig: dict) -> str:
+    """The signal's "what to check" step in the current language (uz: the engine's own text)."""
+    key = sig.get("key", "")
+    if I.cur() != "uz":
+        c = I.CHECKS.get(I.cur(), {}).get(key)
+        if c:
+            return c
+    return I.uz_reason_cleanup(sig.get("check", ""), None) if sig.get("check") else ""
+
+
+def ind_label(key: str) -> str:
+    return I.IND_LABELS.get(I.cur(), I.IND_LABELS["uz"]).get(key) or I.IND_LABELS["uz"].get(key, key)
+
+
+def reason_items(r: dict, route: str | None = None, top: int | None = None) -> list[dict]:
+    """Signals as the points table rows {key, label, route, points, observed_only, text, check, vm653};
+    point-carrying indicators first. `top=None` returns all of them."""
     sigs = signals(r)
     if route:
         sigs = [x for x in sigs if x.get("route") == route]
-    return [{"key": x.get("key", ""), "route": x.get("route", ""), "text": signal_text(x, r),
-             "check": I.uz_reason_cleanup(x.get("check", ""), None) if x.get("check") else "",
-             "vm653": x.get("vm653") or ""} for x in sigs[:top]]
+    if top is not None:
+        sigs = sigs[:top]
+    return [{"key": x.get("key", ""), "label": ind_label(x.get("key", "")), "route": x.get("route", ""),
+             "points": _points(x), "observed_only": _observed(x), "text": signal_text(x, r),
+             "check": check_text(x), "vm653": x.get("vm653") or ""} for x in sigs]
 
 
 def checks_for(r: dict, route: str | None = None) -> list[str]:
@@ -134,9 +176,9 @@ def checks_for(r: dict, route: str | None = None) -> list[str]:
     for x in signals(r):
         if route and x.get("route") != route:
             continue
-        c = (x.get("check") or "").strip()
+        c = check_text(x).strip()
         if c and c not in out:
-            out.append(I.uz_reason_cleanup(c, None))
+            out.append(c)
     return out
 
 
@@ -181,6 +223,10 @@ def lot_item(r: dict, mask: bool, has_protocol: bool | None = None) -> dict:
         "risk_level": r["risk_level"],
         "top_reason": reasons[0] if reasons else "",
     }
+    if "n_indicators" in r:
+        out["n_indicators"] = int(_num(r.get("n_indicators")))
+    if "queue_rank" in r and clean(r.get("queue_rank")) is not None:
+        out["queue_rank"] = int(_num(r.get("queue_rank")))
     if has_protocol is not None:
         out["has_protocol"] = has_protocol
     return out
@@ -299,7 +345,7 @@ def _overview_base() -> dict:
             "customer_is_person": bool(row["customer_is_person"]), "customer_alias": row["customer_alias"],
             "red": int(r.red), "red_amount": float(r.red_amount), "total": int(cust_total.get(r.stir, 0)),
         })
-    rule_rates = [
+    rule_rates = _indicator_rates(rd) if "signals_json" in d.columns else [
         {"key": k, "label": k, "rate": float(rd[f"r_{k}"].mean()) if n_red else 0.0,
          "count": int(rd[f"r_{k}"].sum())}
         for k in RULE_KEYS if f"r_{k}" in d
@@ -317,7 +363,7 @@ def _overview_base() -> dict:
         "red_share": n_red / total if total else 0.0,
         "total_amount": float(amt.sum()),
         "red_amount": float(ramt.sum()),
-        "red_threshold": int(d.loc[red, "risk_score"].min()) if n_red else None,
+        "red_threshold": None,  # model v2: no score threshold (qizil = >= 2 indicators + daily capacity)
         "date_min": d["protocol_date"].min().strftime("%Y-%m-%d") if total else None,
         "date_max": d["protocol_date"].max().strftime("%Y-%m-%d") if total else None,
         "n_customers": int(d["customer_stir"].nunique()),
@@ -331,12 +377,35 @@ def _overview_base() -> dict:
     }
 
 
+def _indicator_rates(rd: pd.DataFrame) -> list[dict]:
+    """Share of red lots on which each point-carrying indicator fired (v2 signals_json)."""
+    cnt: Counter = Counter()
+    for sj in rd["signals_json"]:
+        for x in signals({"signals_json": sj}):
+            if not _observed(x):
+                cnt[x.get("key", "")] += 1
+    n = len(rd)
+    return [{"key": k, "label": k, "rate": c / n if n else 0.0, "count": int(c)} for k, c in cnt.items() if k]
+
+
+def _rule_label(key: str) -> str:
+    rules = I.t("rules")
+    return rules[key][0] if key in rules and key not in I.IND_LABELS["uz"] else ind_label(key)
+
+
 def overview(mask: bool) -> dict:
     from .store import population_totals as totals
+    from .store import totals as totals_file
 
     base = cache.derived("overview", ("lot_scores",), _overview_base)
     out = {k: v for k, v in base.items() if not k.startswith("_")}
-    out["rule_hit_rates_red"] = [{**r, "label": I.t("rules")[r["key"]][0]} for r in base["rule_hit_rates_red"]]
+    out["rule_hit_rates_red"] = [{**r, "label": _rule_label(r["key"])} for r in base["rule_hit_rates_red"]][:8]
+    tf = totals_file()
+    if tf:
+        # Amounts always from totals.json (one definition of "contract amount" across pages).
+        out["total_amount"] = float(tf.get("contract_amount_total", out["total_amount"]))
+        if int(tf.get("red_total", -1)) == out["red_count"]:
+            out["red_amount"] = float(tf.get("red_contract_amount", out["red_amount"]))
     tot = totals()
     out["totals_source"] = "computed"
     if tot:
@@ -419,7 +488,7 @@ def winner_stats() -> dict:
 
 
 def _fmt_pct(x: float) -> str:
-    return f"{x:+.1%}".replace(".", ",") if abs(x) < 0.1 else f"{x:+.0%}"
+    return I.loc_num(f"{x:+.1%}") if abs(x) < 0.1 else f"{x:+.0%}"
 
 
 def bidders_table(trade_id: int, lot_row: dict, mask: bool) -> dict:
@@ -475,7 +544,7 @@ def bidders_table(trade_id: int, lot_row: dict, mask: bool) -> dict:
             same = [disp(o) for _, o in g.iterrows()
                     if o["node_id"] != nid and pd.notna(o.get("tech_score")) and float(o["tech_score"]) == float(ts)]
             if same:
-                codes.append(("same_tech", {"other": same[0], "score": f"{float(ts):g}".replace(".", ",")}))
+                codes.append(("same_tech", {"other": same[0], "score": I.loc_num(f"{float(ts):g}")}))
         stir = r["stir"]
         red_wins = WS["red"].get(stir, 0) if stir else 0
         tot_wins = WS["wins"].get(stir, 0) if stir else 0
@@ -523,13 +592,39 @@ def bidders_table(trade_id: int, lot_row: dict, mask: bool) -> dict:
     return {"available": True, "bidders": rows, **meta}
 
 
+def _pre_contract_ids() -> set:
+    from . import labels as LB
+
+    e = cache.table("etender_deals")
+    if e is None or "deal_status" not in e.columns:
+        return set()
+    return set(int(x) for x in e.loc[e["deal_status"] == LB.PRE_CONTRACT_STATUS, "deal_id"].tolist())
+
+
+def is_pre_contract(deal_id: Any) -> bool:
+    """Protocol formed, contract not signed yet (etender deal_status, same rule as scripts/make_totals.py)."""
+    try:
+        return int(deal_id) in cache.derived("pre_contract_ids", ("etender_deals",), _pre_contract_ids)
+    except (TypeError, ValueError):
+        return False
+
+
+def n_indicators(r: dict) -> int:
+    if r.get("n_indicators") is not None and clean(r.get("n_indicators")) is not None:
+        return int(_num(r.get("n_indicators")))
+    return sum(1 for x in signals(r) if not _observed(x))
+
+
 def recommendation(lot_row: dict, prot: dict) -> dict:
     R = I.t("rec")
     closing = I.t("closing")
     level = lot_row["risk_level"]
-    reasons = split_reasons(lot_row.get("reasons", ""))
+    pre = is_pre_contract(lot_row.get("deal_id"))
+    n_ind = n_indicators(lot_row)
     if level != "qizil":
-        if reasons and lot_row["risk_score"] >= 40:
+        if n_ind >= 2:
+            return {"case": "green_capacity", "text": R["green_capacity"], "notes": []}
+        if n_ind >= 1 or signals(lot_row) or split_reasons(lot_row.get("reasons", "")):
             return {"case": "green_watch", "text": R["green_watch"], "notes": []}
         return {"case": "green", "text": R["green"], "notes": []}
     bidders = prot.get("bidders", []) if prot.get("available") else []
@@ -538,9 +633,11 @@ def recommendation(lot_row: dict, prot: dict) -> dict:
         others = [b for b in qualified if not b["is_winner"]]
         clean_alt = [b for b in others if not b["has_signal"]]
         if not others or not clean_alt:
-            return {"case": "no_competition", "text": R["no_competition"], "notes": [closing]}
+            key = "no_competition_pre" if pre else "no_competition"
+            return {"case": key, "text": R[key], "notes": [closing]}
     # The system never names or ranks an alternative winner (user decision); it points to the legal routes.
-    return {"case": "red", "text": R["red"], "notes": [closing]}
+    key = "red_pre" if pre else "red"
+    return {"case": key, "text": R[key], "notes": [closing]}
 
 
 DETAIL_EXTRA = [
@@ -574,7 +671,9 @@ def lot_detail(trade_id: int, deal_id: int | None, mask: bool) -> dict | None:
     reasons = reasons_for(r)
     item["reasons"] = reasons
     items = reason_items(r)
-    item["reason_items"] = items if items else [{"key": "", "route": "", "text": x, "check": "", "vm653": ""} for x in reasons]
+    item["reason_items"] = items if items else [
+        {"key": "", "label": "", "route": "", "points": 0, "observed_only": False, "text": x, "check": "", "vm653": ""}
+        for x in reasons]
     from .pu import pu_view
 
     item["pu"] = pu_view(trade_id)
@@ -594,14 +693,16 @@ def lot_detail(trade_id: int, deal_id: int | None, mask: bool) -> dict | None:
         {"key": k, "label": RL[k][0], "description": RL[k][1], "active": bool(r.get(f"r_{k}", 0))}
         for k in RULE_KEYS if f"r_{k}" in r
     ]
-    n_rules = len(item["rules"])
-    n_fired = sum(1 for x in item["rules"] if x["active"])
-    d_all = lots().df
-    red_min = d_all.loc[d_all["risk_level"] == "qizil", "risk_score"]
-    thr = int(red_min.min()) if len(red_min) else 70
-    item["verdict"] = (I.t("verdict_red")(n_fired, n_rules, thr) if r["risk_level"] == "qizil"
-                       else I.t("verdict_green")(n_fired, n_rules))
-    item["red_threshold"] = thr
+    n_ind = n_indicators(r)
+    item["n_indicators"] = n_ind
+    item["queue_rank"] = int(_num(r.get("queue_rank"))) if clean(r.get("queue_rank")) is not None else None
+    item["pre_contract"] = is_pre_contract(r.get("deal_id"))
+    item["verdict"] = I.t("verdict_red")(n_ind) if r["risk_level"] == "qizil" else I.t("verdict_green")(n_ind)
+    item["red_threshold"] = None  # model v2 has no score threshold
+    P = I.POINTS[I.cur()]
+    item["score_label"] = P["score_label"]
+    item["score_hint"] = P["score_hint"]
+    item["observed_note"] = P["observed_note"]
     item["model_version"] = clean(r.get("model_version")) or "v1"
     item["features"] = {k: clean(r.get(k)) for k in DETAIL_EXTRA if k in r}
     taf = r.get("top_anomaly_feature") or ""
@@ -770,3 +871,120 @@ def company(cid: str, mask: bool) -> dict | None:
         }
     out["disclaimer"] = I.t("disclaimer")
     return out
+
+
+# ---------------------------------------------------------------- model v2 points table
+# Mirrors ml/engine_v2.py VM653 (used only for indicators that never fired, so no signals_json row carries the ref).
+VM653_FALLBACK = {
+    "low_comp_no_drop": "VM-653, 2-ilova, №7", "single_bidder": "VM-653, 2-ilova, №7",
+    "captive_customer": "VM-653, 2-ilova, №8", "repeat_pair": "VM-653, 2-ilova, №8",
+    "commission_concentration": "VM-653, 2-ilova, №8", "registered_same_period": "VM-653, 2-ilova, №8",
+    "new_firm_winner": "VM-653, 2-ilova, №8",
+    "perennial_runner_up": "VM-653, 2-ilova, №9", "cover_pair": "VM-653, 2-ilova, №9",
+    "decorative_bidder": "VM-653, 2-ilova, №9",
+    "subjective_decides": "VM-653, 2-ilova, №5", "vat_anomaly": "VM-653, 2-ilova, №11",
+    "same_address": "VM-653, 2-ilova, №21", "near_address": "VM-653, 2-ilova, №21",
+    "fast_submissions": "VM-653, 2-ilova, №22 (bilvosita)", "customer_supplier_address": "VM-653, 2-ilova, №23",
+    "handoff_repeat": "VM-653, 2-ilova, №25", "refusal_ring": "VM-653, 2-ilova, №25 va №9", "brand_in_spec": "VM-653, 2-ilova, №1",
+    "info_leak": "VM-653, 2-nizom 6-band (ma'lumotni oshkor etish)",
+    "winner_never_discounts": "VM-653, 2-nizom 17-d", "drop_below_expected": "VM-653, 2-nizom 17-d",
+    "inn_history": "VM-653, 2-nizom 17-d",
+}
+
+
+def _model_doc_rows() -> dict[str, dict]:
+    """docs/model_v2.md weights table (written by ml/engine_v2.py): source, fires, customers, weight, points."""
+    from .store import ROOT
+
+    f = ROOT / "docs" / "model_v2.md"
+    if not f.exists():
+        return {}
+    out: dict[str, dict] = {}
+    header_seen = False
+    for line in f.read_text(encoding="utf-8").splitlines():
+        if line.startswith("| Signal |"):
+            header_seen = True
+            continue
+        if not header_seen:
+            continue
+        if not line.startswith("|"):
+            if out:
+                break
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 8 or set(cells[0]) <= {"-"}:
+            continue
+
+        def num(x: str) -> float | None:
+            x = x.replace(",", "").strip()
+            try:
+                return float(x)
+            except ValueError:
+                return None
+
+        out[cells[0]] = {"route": cells[1], "source": cells[2], "fires": num(cells[3]), "customers": num(cells[4]),
+                         "weight": num(cells[6]), "points": num(cells[7])}
+    return out
+
+
+def _signal_stats() -> dict[str, dict]:
+    """Per indicator from lot_scores.signals_json: points, weight, route, VM-653 ref and how many lots fired it."""
+    import json
+
+    d = lots().df
+    out: dict[str, dict] = {}
+    if "signals_json" not in d.columns:
+        return out
+    for sj in d["signals_json"].dropna():
+        try:
+            items = json.loads(sj)
+        except (TypeError, ValueError):
+            continue
+        for x in items:
+            k = x.get("key")
+            if not k:
+                continue
+            e = out.get(k)
+            if e is None:
+                e = out[k] = {"points": _points(x), "weight": float(x.get("weight", 0) or 0), "route": x.get("route", ""),
+                              "vm653": x.get("vm653") or "", "observed_only": _observed(x), "fires": 0}
+            e["fires"] += 1
+    return out
+
+
+def indicators_table() -> dict:
+    """All model-v2 indicators with their fixed points (100 × weight / Σweights), route, VM-653 ref and source."""
+    sig = cache.derived("signal_stats", ("lot_scores",), _signal_stats)
+    doc = _model_doc_rows()  # ~5 KB markdown, parsed per call
+    keys = list(doc) + [k for k in sig if k not in doc]
+    P = I.POINTS[I.cur()]
+    items = []
+    for k in keys:
+        dm, sm = doc.get(k, {}), sig.get(k, {})
+        pts = sm.get("points") if sm else None
+        if pts is None:
+            pts = int(dm.get("points") or 0)
+        route = sm.get("route") or dm.get("route") or ""
+        items.append({
+            "key": k,
+            "label": ind_label(k),
+            "points": int(pts),
+            "weight": clean(sm.get("weight") if sm else dm.get("weight")),
+            "observed_only": int(pts) == 0,
+            "route": route,
+            "route_label": P["route"].get(route, route),
+            "vm653": sm.get("vm653") or VM653_FALLBACK.get(k, ""),
+            "source": I.source_text(dm.get("source", "")) if dm else "",
+            # docs/model_v2.md "Yonish soni" (engine's own count) when present, else lots carrying the signal
+            "fires": int(dm["fires"]) if dm.get("fires") is not None else int(sm.get("fires", 0)),
+        })
+    items.sort(key=lambda x: (x["observed_only"], -x["points"], x["key"]))
+    return {
+        "items": items,
+        "total_points": int(sum(x["points"] for x in items)),
+        "rule": P["rule"],
+        "score_label": P["score_label"],
+        "score_hint": P["score_hint"],
+        "observed_note": P["observed_note"],
+        "source": "docs/model_v2.md + lot_scores" if doc else "lot_scores",
+    }

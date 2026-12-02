@@ -81,13 +81,13 @@ Volumes and endpoints: `docs/data_plan.md`. Licences of the external datasets ar
 
 ## 4. Pipeline (`pipeline/`)
 - `build.py` → `data/processed/etender_deals.parquet` (deduplicated by `deal_id`, adds `price_drop`) and `icppa_lots.parquet`.
-- `protocols.py --jobs 4` (pdfplumber) → `protocol_bids`, `protocol_lots`, `protocol_tech_scores`, `protocol_commission` Parquet. Current sample: 665 parsed protocols, 1,595 bids (`docs/eda_v2.md`).
+- `protocols.py --jobs 4` (pdfplumber) → `protocol_bids`, `protocol_lots`, `protocol_tech_scores`, `protocol_commission` Parquet. Current sample: 1,065 parsed protocols, 2,775 bids.
 - Storage is Parquet. DuckDB is listed in `requirements*.txt` but the current code reads Parquet with pandas; no DuckDB database file is built yet.
 
 ## 5. ML (`ml/`)
 | Module | What it does | Output | Used by API/UI today? |
 |---|---|---|---|
-| `features.py` + `engine.py` | Lot features with history from **earlier lots only** (no look-ahead). Score = 0.6 × weighted rules (6 rules: low competition with no price drop, captive customer, winner never discounts, single bidder, repeat pair, drop below expected) + 0.4 × IsolationForest anomaly (counted only when the price fell less than expected). Percentile-calibrated to 0–100; `qizil` if ≥ 70. SHAP (TreeExplainer on the IsolationForest) names the top anomaly feature; up to 3 Uzbek reason sentences for scores ≥ 40. | `lot_scores.parquet` | **Yes** — the red/green level, score and reasons in every view |
+| `features.py` + `engine.py` | v1 baseline (kept only to produce history features; history counts use **earlier days only**). Not used for scoring in any view. | `lot_scores_v1.parquet` | Superseded by `engine_v2.py`: 100-point indicator system (points = 100·w/Σw), qizil = ≥ 2 point-carrying indicators AND fits the daily capacity queue (10 inspectors × 8 lots); see `docs/model_v2.md` |
 | `protocol_profiles.py` | Protocol profiles P1 perennial runner-up, P2 filler bidder, P3 cover pair, P4 subjective score decides, P5 commission concentration, P6 bids ≤ 10 min apart, P7 losing bid ≥ 99% of start price, P8 VAT anomaly; each tagged route A (supplier–supplier) or B (customer–supplier). | `protocol_{lot,firm,pair,commission}_profiles.parquet` | Not in the score. `api/eda.py` can serve them but is **not mounted** in `api/main.py` yet |
 | `refusal_chains.py` | Winner refuses → lot passes to the reserve winner; repeated, reciprocal and closed-loop (3–4 firm) hand-offs. Current result: 2,211 lots, 158 repeated pairs, 29 reciprocal pairs, 10 loops (`docs/risk_profiles.md`). | `refusal_pairs.parquet` | Not in the score. Hand-offs appear only as `handoff` edges / radar axis in the network graph |
 | `graph_build.py` | Multi-type graph: supplier, customer, category, region nodes; contract, co-bid, hand-off, sells, located edges. PageRank, sampled betweenness (k = 256), Louvain communities (seed 42), node risk = red lots over-represented ≥ 2× the global red share (descriptive), radar of 6 signals. | `graph_{nodes,edges,clusters,timeline}.parquet`, `graph_meta.json` | **Yes** — `/tarmoq` network page, company profile |

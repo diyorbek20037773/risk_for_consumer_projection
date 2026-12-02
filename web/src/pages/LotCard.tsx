@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { api, ApiError, type Bidder, type LotDetail } from "../api";
+import { api, ApiError, type Bidder, type LotDetail, type ReasonItem } from "../api";
 import { ButtonLink, ExternalButton } from "../components/Buttons";
 import { Panel } from "../components/Panel";
 import { RiskBadge, RiskRuler } from "../components/Risk";
@@ -175,25 +175,72 @@ export function Bidders({ protocol: p, linkCompanies = true }: { protocol: LotDe
   );
 }
 
-function Rules({ d }: { d: LotDetail }) {
-  const sorted = [...d.rules].sort((a, b) => Number(b.active) - Number(a.active));
+/** Points table: every fired indicator with its fixed points; 0-point ("kuzatuvda") reasons greyed at the end. */
+export function PointsTable({ items, red }: { items: ReasonItem[]; red: boolean }) {
+  const t = uz.lot;
+  const pts = (r: ReasonItem) =>
+    r.observed_only ? (
+      <span className="whitespace-nowrap rounded-full border border-line px-2 py-0.5 text-xs font-medium text-muted">{t.observed}</span>
+    ) : (
+      <span className={`whitespace-nowrap font-semibold tnum ${red ? "text-risk-red-ink" : "text-ink"}`}>{t.plusPoints(r.points)}</span>
+    );
+  const text = (r: ReasonItem) => (
+    <>
+      <span className={r.observed_only ? "text-muted" : "text-ink"}>{r.text}</span>
+      {r.observed_only && <span className="mt-0.5 block text-sm text-faint">{t.observedNote}</span>}
+    </>
+  );
+  const sum = items.reduce((a, r) => a + (r.observed_only ? 0 : r.points), 0);
   return (
-    <ul className="grid gap-2 sm:grid-cols-2">
-      {sorted.map((r) => (
-        <li
-          key={r.key}
-          className={`rounded-md border px-3 py-2.5 ${r.active ? "border-risk-red/40 bg-risk-red-soft" : "border-line bg-surface"}`}
-        >
-          <div className="flex items-start justify-between gap-3">
-            <span className={`text-[15px] font-semibold ${r.active ? "text-ink" : "text-muted"}`}>{r.label}</span>
-            <span className={`shrink-0 text-sm ${r.active ? "font-semibold text-risk-red-ink" : "text-faint"}`}>
-              {r.active ? uz.lot.ruleOn : uz.lot.ruleOff}
-            </span>
-          </div>
-          <p className="mt-0.5 text-sm text-muted">{r.description}</p>
-        </li>
-      ))}
-    </ul>
+    <>
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full border-collapse text-left text-[15px]">
+          <thead>
+            <tr className="border-b border-line text-sm text-muted">
+              <th scope="col" className="py-2 pr-3 font-semibold">{t.colIndicator}</th>
+              <th scope="col" className="px-3 py-2 font-semibold">{t.colPoints}</th>
+              <th scope="col" className="px-3 py-2 font-semibold">{t.colReason}</th>
+              <th scope="col" className="px-3 py-2 font-semibold">{t.checkPrefix}</th>
+              <th scope="col" className="py-2 pl-3 font-semibold">{t.colLaw}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((r, i) => (
+              <tr key={`${r.key}-${i}`} className={`border-b border-line align-top last:border-b-0 ${r.observed_only ? "bg-canvas" : ""}`}>
+                <td className={`max-w-[180px] py-3 pr-3 font-semibold ${r.observed_only ? "text-muted" : "text-ink"}`}>{r.label || "—"}</td>
+                <td className="px-3 py-3">{pts(r)}</td>
+                <td className="max-w-[360px] px-3 py-3 leading-relaxed">{text(r)}</td>
+                <td className={`max-w-[300px] px-3 py-3 text-sm ${r.observed_only ? "text-faint" : "text-ink-2"}`}>{r.check || "—"}</td>
+                <td className="py-3 pl-3"><LegalRef code={r.vm653} /></td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t border-line-strong">
+              <td className="py-2 pr-3 text-sm font-semibold text-ink-2" colSpan={5}>{t.pointsSum(sum)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <ul className="space-y-3 md:hidden">
+        {items.map((r, i) => (
+          <li key={`${r.key}-${i}`} className={`rounded-md border border-line p-3 ${r.observed_only ? "bg-canvas" : ""}`}>
+            <div className="flex items-start justify-between gap-3">
+              <span className={`font-semibold ${r.observed_only ? "text-muted" : "text-ink"}`}>{r.label || "—"}</span>
+              {pts(r)}
+            </div>
+            <p className="mt-1 text-[15px] leading-relaxed">{text(r)}</p>
+            {r.check && (
+              <p className={`mt-1 text-sm ${r.observed_only ? "text-faint" : "text-ink-2"}`}>
+                <span className="font-semibold">{t.checkPrefix}:</span> {r.check}
+              </p>
+            )}
+            {r.vm653 && <div className="mt-1"><LegalRef code={r.vm653} /></div>}
+          </li>
+        ))}
+        <li className="text-sm font-semibold text-ink-2">{t.pointsSum(sum)}</li>
+      </ul>
+    </>
   );
 }
 
@@ -260,7 +307,6 @@ export default function LotCard() {
   useEffect(() => {
     if (d && String(d.trade_id) !== tradeId) navigate(`/lots/${d.trade_id}?deal=${d.deal_id}`, { replace: true });
   }, [d, tradeId, navigate]);
-  const threshold = d?.red_threshold ?? null;
 
   if (error && !d) {
     if (error instanceof ApiError && error.status === 404) {
@@ -308,7 +354,10 @@ export default function LotCard() {
       >
         <div className="grid items-end gap-6 lg:grid-cols-[auto_1fr_auto]">
           <div>
-            <p className="text-sm text-muted">{uz.risk.score}</p>
+            <p className="inline-flex items-center gap-1.5 text-sm text-muted" title={uz.risk.scoreHint}>
+              {uz.risk.score}
+              <span aria-hidden className="inline-flex size-4 items-center justify-center rounded-full border border-line-strong text-[10px] font-semibold">i</span>
+            </p>
             <p className={`figure text-[56px] font-bold leading-none ${red ? "text-risk-red-ink" : "text-risk-green-ink"}`}>
               {d.risk_score}
               <span className="text-2xl font-normal text-faint">/100</span>
@@ -322,10 +371,11 @@ export default function LotCard() {
                 </span>
               )}
             </div>
-            <p className="mt-2 text-sm font-semibold text-ink-2">{d.verdict}</p>
+            <p className="mt-3 max-w-md text-[15px] font-semibold text-ink">{d.verdict}</p>
           </div>
           <div className="min-w-0 lg:px-4">
-            <RiskRuler score={d.risk_score} level={d.risk_level} threshold={threshold} />
+            <RiskRuler score={d.risk_score} level={d.risk_level} />
+            <p className="mt-1 text-sm text-muted">{uz.risk.scoreHint}</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
             <ExternalButton href={api.pdfUrl(d.trade_id, d.deal_id, mask)} variant="primary">
@@ -336,34 +386,10 @@ export default function LotCard() {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <Panel title={uz.lot.why} className="lg:col-span-3">
+      <div className="grid gap-6">
+        <Panel title={uz.lot.why}>
           {d.reason_items.length ? (
-            <ol className="space-y-3">
-              {d.reason_items.map((r, i) => (
-                <li key={`${r.key}-${i}`} className="flex gap-3">
-                  <span
-                    aria-hidden
-                    className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold tnum ${
-                      red ? "bg-risk-red-soft text-risk-red-ink" : "bg-surface-2 text-ink-2"
-                    }`}
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-[17px] leading-relaxed text-ink">
-                      {r.text}
-                      <LegalRef code={r.vm653} />
-                    </span>
-                    {r.check && (
-                      <span className="mt-0.5 block text-sm text-ink-2">
-                        <span className="font-semibold">{uz.lot.checkPrefix}:</span> {r.check}
-                      </span>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <PointsTable items={d.reason_items} red={red} />
           ) : (
             <p className="text-muted">{uz.lot.whyEmpty}</p>
           )}
@@ -382,7 +408,7 @@ export default function LotCard() {
             ))}
           </div>
         </Panel>
-        <Panel title={uz.lot.facts} className="lg:col-span-2" bodyClassName="px-4 pb-2 sm:px-5">
+        <Panel title={uz.lot.facts} bodyClassName="px-4 pb-2 sm:px-5">
           <Facts d={d} />
           <a
             href={d.lot_url}
@@ -418,10 +444,6 @@ export default function LotCard() {
 
       <Panel title={uz.lot.bidders} note={uz.lot.biddersNote}>
         <Bidders protocol={d.protocol} />
-      </Panel>
-
-      <Panel title={uz.lot.rules} note={uz.lot.rulesNote}>
-        <Rules d={d} />
       </Panel>
 
       {d.other_deals.length > 0 && (

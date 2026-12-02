@@ -283,7 +283,7 @@ def test_vm653_refs_and_unknown_key_fallback(client, red_lot):
     assert all("vm653" in x for x in j["reason_items"])
     # unknown keys (e.g. new route-B keys) fall back to the model's Uzbek text instead of failing
     set_current("en")
-    assert signal_text({"key": "brand_in_spec", "route": "B", "text": "Matn"}, {}) == "Matn"
+    assert signal_text({"key": "some_future_key", "route": "B", "text": "Matn"}, {}) == "Matn"
     set_current("uz")
 
 
@@ -345,3 +345,81 @@ def test_commission_referral_goes_to_top_of_queue(client, review_tmp):
     client.post(f"/api/review/{tid}", json={"actor": "Inspektor 3", "status": "asossiz", "reason": "test"})
     q2 = client.get("/api/nazorat", params={"window": 0, "level": "commission"}).json()
     assert all(i["trade_id"] != tid for i in q2["items"])
+
+
+# ---------------------------------------------------------------- model v2: 100-point indicator system
+def test_points_table_endpoint(client):
+    r = client.get("/api/model/indicators")
+    assert r.status_code == 200
+    j = r.json()
+    items = {x["key"]: x for x in j["items"]}
+    assert items, "no indicators"
+    # every indicator carries fixed points; 0-point ones are observed-only
+    assert all(isinstance(x["points"], int) and 0 <= x["points"] <= 100 for x in items.values())
+    assert all(x["observed_only"] == (x["points"] == 0) for x in items.values())
+    assert 90 <= j["total_points"] <= 101  # 100 x weight / sum(weights), rounded per indicator
+    if "refusal_ring" in items:
+        assert items["refusal_ring"]["route"] == "A" and "№25" in items["refusal_ring"]["vm653"]
+    # point-carrying indicators first, most points first
+    pts = [x["points"] for x in j["items"]]
+    assert pts == sorted(pts, reverse=True)
+    for lang in ("ru", "en"):
+        jl = client.get("/api/model/indicators", params={"lang": lang}).json()
+        assert jl["rule"] != j["rule"] and jl["score_label"] != j["score_label"]
+
+
+def test_lot_points_and_verdict(client, red_lot):
+    j = client.get(f"/api/lots/{red_lot['trade_id']}", params={"deal_id": red_lot["deal_id"]}).json()
+    assert j["red_threshold"] is None
+    pointed = [x for x in j["reason_items"] if not x["observed_only"]]
+    assert len(pointed) >= 2 and j["n_indicators"] >= 2  # qizil = at least 2 point-carrying indicators
+    assert all(x["points"] > 0 for x in pointed)
+    assert sum(x["points"] for x in pointed) == j["risk_score"]
+    assert f"{j['n_indicators']} ta indikator" in j["verdict"] and "ball ≥" not in j["verdict"]
+    case = j["recommendation"]["case"]
+    assert case.endswith("_pre") == j["pre_contract"]
+    for lang in ("ru", "en"):
+        jl = client.get(f"/api/lots/{red_lot['trade_id']}", params={"deal_id": red_lot["deal_id"], "lang": lang}).json()
+        assert all(x["check"] for x in jl["reason_items"] if x["key"])
+        assert "ta indikator" not in jl["verdict"]
+
+
+def test_english_decimal_point(client, red_lot):
+    j = client.get(f"/api/lots/{red_lot['trade_id']}", params={"deal_id": red_lot["deal_id"], "lang": "en"}).json()
+    import re
+
+    assert not any(re.search(r"\d,\d", x["text"]) for x in j["reason_items"])
+
+
+def test_overview_amount_from_totals(client):
+    from api.store import totals
+
+    t = totals()
+    if not t:
+        pytest.skip("totals.json absent")
+    j = client.get("/api/stats/overview").json()
+    assert j["total_amount"] == pytest.approx(float(t["contract_amount_total"]))
+
+
+# ---------------------------------------------------------------- synthetic integration scenario
+def test_scenario_integration(client):
+    r = client.get("/api/scenario/integration")
+    if r.status_code == 404:
+        pytest.skip("synthetic_integration.json absent")
+    assert r.status_code == 200
+    j = r.json()
+    assert j["synthetic"] is True and "SINTETIK" in j["label"]
+    lvl = j["results"]["o'rta"]
+    for ds in ("faqat_ochiq_data", "integratsiya_bilan"):
+        for m in ("pr_auc", "recall_at_k"):
+            v = lvl[ds][m]
+            assert v["min"] <= v["mean"] <= v["max"]
+
+
+def test_synthetic_flags_never_on_real_lots(client, red_lot):
+    """Synthetic links (founders, IP, e-signature…) must never appear on real lot cards or in the qizil list."""
+    synth = ("same_founder", "relative_founders", "same_ip", "same_esign", "same_phone", "einvoice_link",
+             "customs_link", "official_relative", "SF-")
+    j = client.get(f"/api/lots/{red_lot['trade_id']}").text
+    lst = client.get("/api/lots", params={"level": "qizil", "limit": 200}).text
+    assert not any(s in j or s in lst for s in synth)

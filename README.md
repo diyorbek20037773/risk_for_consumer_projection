@@ -9,10 +9,12 @@ Team **NeoTech** · AI Competition & Consumer Protection Challenge 2026 · Track
 ## Problem
 Bid-rigging cartels in public procurement are typically detected only after complaints. Risk screens every completed deal on open UZEX procurement data and ranks lots and company groups by collusion risk, with a plain-language explanation for each score.
 
-## Features (planned)
+## Features
 - Ingestion of public completed deals from etender.uzex.uz and xarid.uzex.uz
 - Screening signals: price drop, low competition, winner concentration (HHI), co-bidding pairs, bid rotation, market sharing, cover bidding screens, name similarity
-- 0–100 risk score (rules + IsolationForest + weak-label LightGBM) with SHAP-based Uzbek explanations
+- 100-point risk-indicator score (model v2, `docs/model_v2.md`): data-driven points per indicator, reasons + "what to check" in Uzbek/Russian/English, VM-653 references; qizil = ≥ 2 indicators and fits the Committee's daily capacity queue
+- PU learning (CatBoost + SHAP) for "who to check first"; placebo test and competition-effect estimate (`docs/benchmark.md`)
+- Integration catalogue for VM-653 item 4 (`docs/integrations.md`) and a clearly labelled SYNTHETIC "after integration" scenario (`docs/synthetic_integration.md`)
 - Company co-bidding network with community detection
 - Dashboard (Uzbek UI), pseudonymization mode, CSV/PDF case export
 - Benchmark on injected synthetic cartel scenarios

@@ -47,6 +47,35 @@ BOX = ParagraphStyle("BOX", parent=B, backColor=SOFT, borderPadding=7, borderCol
 P = ROOT / "data" / "processed"
 T = json.loads((P / "totals.json").read_text(encoding="utf-8"))
 E = json.loads((P / "eda_summary.json").read_text(encoding="utf-8"))
+PL = json.loads((P / "placebo_results.json").read_text(encoding="utf-8"))
+SAV = json.loads((P / "entry_effect.json").read_text(encoding="utf-8"))["savings_estimate"]
+
+# Indicator points table, parsed from the generated docs/model_v2.md (single source of truth: ml/engine_v2.py)
+PLAIN = {
+    "low_comp_no_drop": ("Kam raqobat: ≤ 2 ishtirokchi va narx 1% dan kam tushgan · №7", "E'lon muddati, talablar, chetlatilganlar"),
+    "winner_never_discounts": ("G'olib oldingi g'alabalarida narxni deyarli tushirmagan · 17-d", "G'olib narxlari va bozor narxi"),
+    "drop_below_expected": ("Narx shu raqobat darajasida kutilganidan ancha kam tushgan · 17-d", "Bozor narxi bilan solishtirish"),
+    "single_bidder": ("Yagona ishtirokchi · №7", "Nega boshqa firmalar qatnashmagan"),
+    "cover_pair": ("Soxta taklif juftligi: shu juftlikda doim bir firma yutgan, ikkinchisi ≤ 5% qimmat · №9", "Ikki taklif hujjatining muallifi, IP (UZEX)"),
+    "handoff_repeat": ("Lotni bir-biriga o'tkazish (rad etish → zaxira g'olib) takrorlangan · №25", "O'tkazishlar tarixi, zakalat"),
+    "refusal_ring": ("Rad etish halqasi: g'olib ikki tomonlama yoki 3–4 firmalik yopiq lot almashinuvi a'zosi · №25, №9", "Halqa firmalarining ta'sischi va manzillari"),
+    "fast_submissions": ("Takliflar bir-biridan 10 daqiqadan kam farq bilan yuborilgan · №22 (bilvosita)", "Takliflar IP/ERI (UZEX)"),
+    "registered_same_period": ("Ishtirokchi firmalar bir vaqtda ro'yxatdan o'tgan (reyestr) · №8", "Ta'sischilar"),
+    "commission_concentration": ("Shu tarkibdagi komissiya lotlarini ko'pincha bir firma yutgan · №8", "Manfaatlar to'qnashuvi"),
+    "captive_customer": ("Bog'langan buyurtmachi: g'olib buyurtmachi lotlarining ≥ 50% ini yutgan (kommunal sohalar chiqarilgan) · №8", "Shartnomalar va komissiya tarkibi"),
+    "perennial_runner_up": ("Doimiy 2-o'rin: kutilganidan ancha kam yutgan (binomial test) · №9", "Ikki firmaning ta'sischi va rahbarlari"),
+}
+ROUTE_UZ = {"A": "Komissiya + qo'mita", "B": "Faqat qo'mita"}
+
+
+def model_rows():
+    rows, observed = [], []
+    for line in (ROOT / "docs" / "model_v2.md").read_text(encoding="utf-8").splitlines():
+        c = [x.strip() for x in line.strip().strip("|").split("|")]
+        if len(c) == 8 and c[0] != "Signal" and not c[0].startswith("---"):
+            key, route, source, fires, _, _, _, pts = c
+            (rows if int(pts) > 0 else observed).append((key, route, source, fires, int(pts)))
+    return rows, observed
 
 
 def n(x) -> str:
@@ -111,7 +140,7 @@ def build() -> Path:
             "shartnoma allaqachon imzolangandan keyin aniqlanadi (\"posle\"). Raqobat qo'mitasining tegishli boshqarmasida 9–10 xodim ishlaydi, "
             "xaridlar esa juda ko'p."),
           p("<b>Yechim.</b> Risk har bir tugagan savdoni ochiq ma'lumot asosida avtomatik tekshiradi va <b>shartnoma tuzilgunga qadar</b> "
-            "(\"до контракт\") xavf signalini beradi: 0–100 ball, <b>qizil</b> yoki <b>yashil</b> daraja, oddiy tildagi 3 ta sabab va "
+            "(\"до контракт\") xavf signalini beradi: 100 ballik xavf balli (har bir indikator o'z balli bilan), <b>qizil</b> yoki <b>yashil</b> daraja, sabablar va "
             "\"nimani tekshirish kerak\" ro'yxati."),
           p("<b>Kim uchun.</b>"),
           *bullets(["<b>Raqobat qo'mitasi boshqarmasi</b> (inspektor): kunlik tekshiruv navbati, xodimlar soniga moslangan.",
@@ -127,8 +156,9 @@ def build() -> Path:
                  ["Ulardan qizil", n(T["pre_contract_red"])],
                  ["O'qilgan bayonnomalar (barcha takliflar bilan)", n(T["protocols_total"])]],
                 [W * 0.65, W * 0.35]),
-          p("Qizil ulushi oldindan belgilanmagan — u signallar va ularning ma'lumotdan olingan og'irliklaridan kelib chiqadi. "
-            "Chegara (ball ≥ 70) vaqtinchalik: real aniqlik qo'mitaning tasdiqlangan ishlari bilan pilotda o'lchanadi.", SM),
+          p("<b>Qizil</b> = kamida 2 ta ball beruvchi xavf indikatori yongan va lot qo'mitaning kunlik navbatiga sig'gan "
+            "(10 inspektor × kuniga 8 lot). Qat'iy ball chegarasi yo'q — qizil soni oldindan belgilanmagan. "
+            "Real aniqlik qo'mitaning tasdiqlangan ishlari bilan pilotda o'lchanadi.", SM),
           PageBreak()]
 
     # ---------------------------------------------------------------- 2
@@ -199,7 +229,7 @@ def build() -> Path:
                  ["1. Yig'ish", "Bitimlar ro'yxati, bayonnomalar, portal lotlari, reyestr."],
                  ["2. Tozalash", "PDF'lar jadvalga aylantiriladi (1 065 tadan 1 065 tasi, 100%)."],
                  ["3. Signallar", "Har bir savdo uchun 23 ta risk signali hisoblanadi — faqat shu kungacha bo'lgan tarix ishlatiladi."],
-                 ["4. Ball", "Signallar ma'lumotdan olingan og'irliklar bilan qo'shiladi → 0–100 ball → qizil/yashil."],
+                 ["4. Ball", "Har bir yongan indikator o'z ballini qo'shadi (100 ballik tizim) → kamida 2 indikator + kunlik navbat → qizil/yashil."],
                  ["5. AI navbati", "PU learning modeli \"kimni birinchi tekshirish kerak\" tartibini qo'shimcha beradi."],
                  ["6. Yo'naltirish", "Ishtirokchilar o'rtasidagi signallar → buyurtmachi komissiyasi; buyurtmachi bilan bog'liq signallar → faqat Raqobat qo'mitasi."],
                  ["7. Navbat va qaror", "Kunlik navbat = xodimlar × bir xodim kuniga tekshiradigan lot. Har bir qaror sabab bilan jurnalga yoziladi."]],
@@ -207,43 +237,36 @@ def build() -> Path:
           PageBreak()]
 
     # ---------------------------------------------------------------- 6
-    sig = [["Signal (oddiy tilda) · VM-653 indikatori", "Kim ko'radi", "Og'irlik", "Nimani tekshirish kerak"],
-           ["\"Bezak\" taklif: yutqazgan firma oldin ham doim boshlang'ich narxga teng taklif bergan · №9", "Komissiya + qo'mita", "1,23",
-            "Yutqazgan firma boshqa savdolarda yutishga harakat qilganmi"],
-           ["Soxta taklif juftligi: shu juftlikda doim bir firma yutgan, ikkinchisi ≤ 5% qimmat · №9", "Komissiya + qo'mita", "1,06",
-            "Ikki taklif hujjatining muallifi, shabloni, IP manzili (UZEX)"],
-           ["Bog'langan buyurtmachi: g'olib buyurtmachining oldingi lotlarining 50% dan ko'pini yutgan · №8", "Faqat qo'mita", "1,06",
-            "Buyurtmachi bilan shartnomalar va komissiya tarkibi"],
-           ["Yangi firma g'olib: g'olib tenderdan 6 oydan kam vaqt oldin ro'yxatdan o'tgan (reyestr) · №8", "Faqat qo'mita", "1,05",
-            "Yangi firmaning tajribasi va buyurtmachi bilan bog'liqligi"],
-           ["Komissiya konsentratsiyasi: shu tarkibdagi komissiyaning lotlarini doim bir firma yutgan · №8", "Faqat qo'mita", "0,81",
-            "Komissiya a'zolari va g'olib o'rtasida manfaatlar to'qnashuvi"],
-           ["Doimiy 2-o'rin: firma bir necha bor zaxira g'olib, lekin hech qayerda yutmagan · №9", "Komissiya + qo'mita", "0,61",
-            "Ikki firmaning ta'sischi va rahbarlari"],
-           ["Kam raqobat va narx tushmagan / kutilganidan kam tushgan / g'olib doim narxni tushirmaydi · №7, 17-d", "Faqat qo'mita",
-            "0,50 har biri (ekspert)", "E'lon muddati, talablar, bozor narxi"],
-           ["Ekspert bali hal qilgan: eng arzon taklif yutmagan · №5", "Faqat qo'mita", "0,39", "Texnik ballar asosliligi"],
-           ["INN tarixi: firmada 3+ oldingi xavf hodisasi · 17-d", "Komissiya + qo'mita", "0,30", "Kompaniya profilidagi tarix"],
-           ["Lotni bir-biriga o'tkazish (rad etish → zaxira g'olib) · №25", "Komissiya + qo'mita", "0,20", "O'tkazishlar tarixi, zakalat"]]
-    s += [p("7. Risk signallari (risk profillari)", H1),
-          p("Har bir signalning og'irligi <b>ma'lumotdan</b> olingan: signal bayonnomasi bor \"shubhali\" savdolarda (2–3 ishtirokchi, narx 1% dan kam tushgan) "
-            "tasodifiy savdolarga nisbatan necha marta ko'p uchrashi o'lchangan (lift). Narx orqali aniqlangan signallar og'irligi 2 ga bo'lingan, "
-            "chunki shubhali guruh narx bo'yicha tanlangan. Tanlash qoidasining o'zi bo'lgan signallarga 0,5 lik qat'iy \"ekspert\" og'irligi berilgan."),
-          table(sig, [W * 0.38, W * 0.15, W * 0.12, W * 0.35]),
-          p("<b>Ma'lumot \"signal emas\" degan belgilar:</b> takliflar 10 daqiqadan kam farq bilan yuborilgani, QQS xatosi, yagona ishtirokchi; "
-            "reyestrdan: bir vaqtda ochilgan firmalar, hujjatda brend, bitta manzil (atigi 4 lot), buyurtmachi va g'olib bir manzilda "
-            "(380 buyurtmachi tekshirildi — 0 holat). Ular oddiy savdolarda ham bir xil yoki ko'proq uchraydi yoki juda kam, shuning uchun og'irlik olmagan. "
-            "Biz faqat ma'lumot tasdiqlagan signallarga ishonamiz. Xulosa: manzil asosidagi affillanganlik ochiq ma'lumotda deyarli ko'rinmaydi — "
-            "asosiy dalil (ta'sischi, qarindoshlik) yopiq ma'lumotda va VM-653 bo'yicha uni portal o'zi tekshiradi.", SM),
+    rows, observed = model_rows()
+    sig = [["Xavf indikatori (oddiy tilda) · VM-653", "Kim ko'radi", "Ball", "Nimani tekshirish kerak"]]
+    for key, route, source, fires, pts in rows:
+        name, chk = PLAIN.get(key, (key, ""))
+        sig.append([name, ROUTE_UZ.get(route, route), f"+{pts}", chk])
+    obs = ", ".join(k for k, *_ in observed)
+    ps = PL["signals"]
+    s += [p("7. Xavf indikatorlari va 100 ballik tizim", H1),
+          p("Har bir indikatorning balli <b>ma'lumotdan</b> olingan og'irlikka proporsional: ball = 100 × og'irlik ÷ barcha og'irliklar "
+            "yig'indisi (100 = barcha tasdiqlangan indikatorlar yongan). Lot balli = yongan indikatorlar ballari yig'indisi. "
+            "Og'irliklar uch usulda o'lchangan: (1) narx/raqobat indikatorlari — tashqi labelli benchmark asosida teng og'irlik; "
+            "(2) juftlik/tarix indikatorlari — <b>placebo testi</b> (firmalar lotlar orasida 200 marta tasodifiy aralashtirilgan); "
+            "(3) boshqalari — tanlanmagan lotlarda qatlamli (Mantel–Haenszel) bog'liqlik. Bitta buyurtmachining ko'p loti bitta dalil "
+            "deb sanaladi (mustaqil buyurtmachilar soni bo'yicha kichraytirish)."),
+          table(sig, [W * 0.42, W * 0.15, W * 0.08, W * 0.35]),
+          p(f"<b>Kuzatuvdagi indikatorlar</b> (ball bermaydi, sabab sifatida ko'rsatiladi): {obs}. Ular juda kam uchraydi "
+            "yoki tasodifdan farq qilmadi — ma'lumot yig'ilgach qayta baholanadi.", SM),
+          p(f"<b>Placebo testi natijasi:</b> soxta taklif juftligi {ps['cover_pair']['observed_fires']} marta yondi, tasodifiy holatda "
+            f"o'rtacha {ps['cover_pair']['placebo_mean_fires']:.0f} marta — 41 ta buyurtmachida tasdiqlandi. \"Bezak\" taklif tasodifdan farq "
+            "qilmadi (yutqazgan takliflarning yarmi baribir boshlang'ich narxga teng) — ball olmadi. Doimiy 2-o'rin va komissiya "
+            "konsentratsiyasi faqat bitta buyurtmachida kuchli — shuning uchun kichik ball.", SM),
           p("№ — Vazirlar Mahkamasining 01.12.2026 dagi 653-son qarori, 2-ilovadagi xavf indikatori raqami; 17-d — 2-nizomning 17-bandi \"d\" kichik bandi.", SM),
-          p("<b>Ball:</b> ball = 100 × (1 − e<super>−S/2</super>), bu yerda S = yonga signallar og'irliklarining yig'indisi. Ball ≥ 70 bo'lsa — qizil "
-            "(masalan, bitta juda kuchli yoki bir nechta o'rta signal).", B),
+          p("<b>Qizil:</b> kamida 2 ta ball beruvchi indikator (bitta belgi hech qachon yetarli emas — OECD tavsiyasi) va lot kunlik "
+            "navbatga sig'gan (10 inspektor × 8 lot = kuniga 80). Navbat ball bo'yicha tartiblanadi.", B),
           PageBreak()]
 
     # ---------------------------------------------------------------- 7
     s += [p("8. AI qismi: qaysi model va nega", H1),
           table([["Qatlam", "Model", "Vazifasi", "Nega aynan shu"],
-                 ["1. Asosiy ball", "Model v2: 23 ta signal, ma'lumotdan olingan og'irliklar", "Qizil/yashil, sabablar, tekshiruv qadamlari",
+                 ["1. Asosiy ball", "Model v2: 100 ballik xavf indikatorlari tizimi, ballar ma'lumotdan", "Qizil/yashil, sabablar, tekshiruv qadamlari",
                   "O'zbekistonda label yo'q; har bir qaror tushuntirilishi shart; benchmark yangi bozorda oddiy screen ML'dan ishonchliroq ekanini ko'rsatdi"],
                  ["2. AI tekshiruv navbati", "PU learning + CatBoost + SHAP", "\"Kimni birinchi tekshirish kerak\" — inson ko'rmaydigan narx/vaqt/ball kombinatsiyalari",
                   "Jadvalli ma'lumotda eng kuchli usul; PU learning aynan \"bir qism musbat, qolgani noma'lum\" holatga mos"],
@@ -317,7 +340,11 @@ def build() -> Path:
                  ["Label yo'q bo'lsa, AI qayerda?", "Signal og'irliklari ma'lumotdan olinadi; PU learning (CatBoost) tekshiruv navbatini beradi; tarmoq algoritmlari guruhlarni topadi; "
                   "benchmark real kartel ma'lumotida qilingan."],
                  ["Aniqlik qancha?", "Chet el real ma'lumotida PR-AUC 0,74 (bir davlat ichida). O'zbekiston uchun aniqlik pilotda o'lchanadi — buni ochiq aytamiz."],
-                 ["Yolg'on signal ko'p bo'lsa?", "Tizim navbatni tartiblaydi, qarorni inson qiladi; qizil soni xodimlar sig'imiga mos (bugun 44 ta shartnomagacha qizil lot)."],
+                 ["Yolg'on signal ko'p bo'lsa?", f"Tizim navbatni tartiblaydi, qarorni inson qiladi; qizil uchun kamida 2 indikator va kunlik sig'im (bugun {n(T['pre_contract_red'])} ta shartnomagacha qizil lot)."],
+                 ["O'zbekistondagi real ishlarda tekshirdingizmi?", "Matbuot va qo'mita e'lon qilgan 5 ta lotda tekshirdik: 0/5 qizil. Ularning hammasi affillanganlik turida "
+                  "(bir egasi, manzil, IP) — bu ochiq savdo ma'lumotida ko'rinmaydi. Demak aniqlikni ochadigan narsa VM-653 4-bandidagi integratsiya. n = 5, faqat yo'nalish."],
+                 ["Qancha pul tejash mumkin?", f"Taxmin (isbot emas): ishtirokchi 2 tadan 4+ ga ko'paysa narx ~11 p.p. ko'proq tushadi; shartnomagacha qizil lotlarda bu "
+                  f"~{SAV['red_precontract']['conservative_effect_only']['est'] / 1e9:,.1f}–{SAV['red_precontract']['headline_expected_minus_actual']['est'] / 1e9:,.1f} mlrd so'm."],
                  ["Shaxsiy ma'lumot?", "Faqat ochiq ma'lumot; YTT niqoblanadi; komissiya ismlari ko'rsatilmaydi; ma'lumot O'zbekistonda qoladi."],
                  ["Mavjud tizimlardan farqi?", "Shartnomagacha ishlaydi, har bir signal tushuntirilgan, ikki yo'nalishli yo'naltirish (komissiya / qo'mita), ochiq kod."]],
                 [W * 0.30, W * 0.70]),

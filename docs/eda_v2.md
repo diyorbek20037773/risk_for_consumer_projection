@@ -1,5 +1,7 @@
 # EDA v2 — bayonnomalar va labelli datasetlar
 
+> **Eslatma:** bu jadvallar tavsifiy — butun bayonnoma namunasi bo'yicha bir martada hisoblangan (firmaning keyingi lotlari ham kiradi). Ballga kirmaydi; modeldagi signallar faqat oldingi ma'lumotdan (`ml/engine_v2.py`). Model'dagi doimiy 2-o'rin: oldin ≥ 3 ta bayonnomada qatnashgan, ≥ 2 marta zaxira g'olib bo'lgan va binomial test bo'yicha kutilganidan kam yutgan (p < 0,05).
+
 Avtomatik yaratilgan: `python scripts/eda_protocols.py`. Barcha raqamlar xavf signallari bo'yicha statistika, ayblov emas.
 
 ## A. Bayonnomalar (taklif darajasi)

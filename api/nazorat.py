@@ -19,7 +19,7 @@ import pandas as pd
 from . import i18n as I
 from . import labels as L
 from . import review
-from .service import LIST_COLS, bidders_table, checks_for, clean, entity, lot_item, present, signals
+from .service import LIST_COLS, bidders_table, checks_for, clean, entity, lot_item, present, reason_items, signals
 from .pairs import pair_history
 from .store import cache, lots, protocols
 from .store import population_totals as totals
@@ -296,6 +296,11 @@ def queue(window_days: int | None, level: str | None, status: str | None, limit:
     rows = []
     for r in page[present(page, ROW_COLS) + ["_h", "_ai", "_kom", "_ref"]].to_dict("records"):
         it = lot_item(r, mask)
+        pu_row = pu.get(int(r["trade_id"])) or {}
+        if not it.get("top_reason") and pu_row.get("reasons"):
+            # AI-tagged lot without a lot-level reason: show the AI pattern reason instead of an empty cell
+            it["top_reason"] = pu_row["reasons"][0]
+            it["top_reason_source"] = "pu"
         h = float(r["_h"])
         rv = _review_view(items_state.get(str(int(r["trade_id"]))))
         it.update({
@@ -407,6 +412,8 @@ def commission_report(trade_id: int, deal_id: int | None, mask: bool) -> dict | 
         "ss": ind,
         # supplier–supplier (route A) check steps only; route B checks never reach the commission
         "checks": checks_for(r, route="A"),
+        # points table rows: supplier–supplier (route A) indicators only, never route B or the overall score
+        "reason_items": reason_items(r, route="A"),
         "pair": pair_history(trade_id, audience="commission"),
         "protocol": prot,
         "recommendation": _ss_recommendation(ind),

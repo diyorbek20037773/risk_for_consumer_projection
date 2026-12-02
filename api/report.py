@@ -68,6 +68,30 @@ def fdate(s) -> str:
         return str(s)
 
 
+def points_table(items: list[dict], st: dict, W: float) -> Table:
+    """Reasons as a points table: indicator, "+N ball", reason, check step, VM-653 ref; observed-only rows greyed."""
+    PT = I.POINTS[I.cur()]
+    unit = {"uz": "ball", "ru": "балл", "en": "pts"}[I.cur()]
+    grey = ParagraphStyle("g", parent=st["cell"], textColor=MUTED)
+    data = [[Paragraph(h, st["cellb"]) for h in PT["cols"]]]
+    styles = []
+    for i, r in enumerate(items, start=1):
+        obs = bool(r.get("observed_only"))
+        cs = grey if obs else st["cell"]
+        label = r.get("label") or r.get("key") or "—"
+        pts = f"({PT['observed']})" if obs else f"+{int(r.get('points') or 0)} {unit}"
+        text = r.get("text", "") + (f" — {PT['observed_note']}" if obs else "")
+        data.append([Paragraph(escape(label), st["cellb"] if not obs else grey), Paragraph(escape(pts), cs),
+                     Paragraph(escape(text), cs), Paragraph(escape(r.get("check") or "—"), cs),
+                     Paragraph(escape(r.get("vm653") or "—"), cs)])
+        if obs:
+            styles.append(("BACKGROUND", (0, i), (-1, i), SURFACE))
+    t = Table(data, colWidths=[W * x for x in (0.17, 0.09, 0.33, 0.27, 0.14)], repeatRows=1)
+    t.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.5, BORDER), ("BACKGROUND", (0, 0), (-1, 0), SURFACE),
+                           ("VALIGN", (0, 0), (-1, -1), "TOP")] + styles))
+    return t
+
+
 def build_pdf(lot: dict, audience: str = "committee") -> bytes:
     reg, bold = _fonts()
     T = I.t("pdf")
@@ -128,6 +152,9 @@ def build_pdf(lot: dict, audience: str = "committee") -> bytes:
         story.append(P(f"{ind.get('label', '—')} ({ind.get('count', 0)}/{ind.get('total', 0)})"))
         for f in ind.get("flags", []):
             story.append(P(f"• {f['label']}" + (f" [{f['vm653']}]" if f.get("vm653") else "")))
+        if lot.get("reason_items"):
+            story.append(Spacer(1, 4))
+            story.append(points_table(lot["reason_items"], st, W))
     else:
         red = lot["risk_level"] == "qizil"
         lvl = T["level_red"](lot["risk_score"]) if red else T["level_green"](lot["risk_score"])
@@ -138,7 +165,7 @@ def build_pdf(lot: dict, audience: str = "committee") -> bytes:
         story.append(lv)
         if lot.get("verdict"):
             story.append(Spacer(1, 3))
-            story.append(P(lot["verdict"], "small"))
+            story.append(P(lot["verdict"]))
 
     story.append(Paragraph(T["compare"], st["h"]))
     if prot.get("available") and prot.get("bidders"):
@@ -180,14 +207,11 @@ def build_pdf(lot: dict, audience: str = "committee") -> bytes:
         story.append(Paragraph(T["why"], st["h"]))
         items = lot.get("reason_items") or [{"text": x} for x in (lot.get("reasons") or [])]
         if items:
-            for i, r in enumerate(items[:3], 1):
-                story.append(P(f"{i}. {r['text']}" + (f" [{r['vm653']}]" if r.get("vm653") else "")))
+            story.append(points_table(items, st, W))
+            PT = I.POINTS[I.cur()]
+            story.append(P(f"{PT['score_label']}: {lot.get('risk_score', 0)}. {PT['score_hint']}", "small"))
         else:
             story.append(P(T["none"]))
-        active = [r for r in lot.get("rules", []) if r["active"]]
-        if active:
-            story.append(Spacer(1, 3))
-            story.append(P(f"{T['fired']}: " + "; ".join(r["label"] for r in active) + ".", "small"))
         if lot.get("top_anomaly_feature"):
             story.append(P(f"{T['anomaly']}: {lot['top_anomaly_feature']['label']}.", "small"))
 

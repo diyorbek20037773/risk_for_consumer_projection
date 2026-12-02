@@ -21,7 +21,84 @@ export interface LotItem {
   risk_score: number;
   risk_level: Level;
   top_reason: string;
+  /** "pu" when the row has no lot-level reason and shows the AI pattern reason instead (Nazorat). */
+  top_reason_source?: "pu";
+  /** Model v2: number of point-carrying indicators that fired (qizil needs >= 2 and a place in the daily queue). */
+  n_indicators?: number;
+  queue_rank?: number | null;
   has_protocol?: boolean;
+}
+
+/** One row of a lot's points table (model v2, 100-point system). */
+export interface ReasonItem {
+  key: string;
+  label: string;
+  route: string;
+  points: number;
+  /** 0-point indicator shown as a reason only ("kuzatuvda"). */
+  observed_only: boolean;
+  text: string;
+  check: string;
+  vm653: string;
+}
+
+export interface IndicatorRow {
+  key: string;
+  label: string;
+  points: number;
+  weight: number | null;
+  observed_only: boolean;
+  route: string;
+  route_label: string;
+  vm653: string;
+  source: string;
+  fires: number;
+}
+
+export interface IndicatorsTable {
+  items: IndicatorRow[];
+  total_points: number;
+  rule: string;
+  score_label: string;
+  score_hint: string;
+  observed_note: string;
+  source: string;
+}
+
+export interface MetricRange {
+  mean: number;
+  min: number;
+  max: number;
+}
+
+export interface ScenarioMetrics {
+  pr_auc: MetricRange;
+  roc_auc: MetricRange;
+  precision_at_k: MetricRange;
+  recall_at_k: MetricRange;
+}
+
+export interface ScenarioLevel {
+  faqat_ochiq_data: ScenarioMetrics;
+  integratsiya_bilan: ScenarioMetrics;
+  base_rate: number;
+  coef: Record<string, number>;
+  link_rates_pos: Record<string, number>;
+  link_rates_neg: Record<string, number>;
+}
+
+/** SYNTHETIC integration scenario (ml/synthetic_integration.py). Never real accuracy, never on real lot cards. */
+export interface ScenarioData {
+  label: string;
+  synthetic: true;
+  n_lots: number;
+  rate_a: number;
+  rate_b: number;
+  k_share: number;
+  seeds: number[];
+  levels: Record<string, Record<string, number>>;
+  noise: Record<string, number>;
+  results: Record<string, ScenarioLevel>;
 }
 
 export interface LotList {
@@ -37,6 +114,7 @@ export interface Overview {
   red_share: number;
   total_amount: number;
   red_amount: number;
+  /** Always null in model v2 (no score threshold). */
   red_threshold: number | null;
   date_min: string | null;
   date_max: string | null;
@@ -95,13 +173,20 @@ export interface LotDetail extends LotItem {
   };
   recommendation: { case: string; text: string; notes: string[] };
   verdict: string;
-  reason_items: { key: string; route: string; text: string; check: string; vm653: string }[];
+  reason_items: ReasonItem[];
   /** PU review-priority rank (never a probability). */
   pu: { available: boolean; top_pct: number | null; top: boolean; reasons: string[]; checks: string[]; n_scored?: number };
   checks_all: string[];
   pair: PairHistory;
   decorative_signal: boolean;
-  red_threshold: number;
+  red_threshold: number | null;
+  n_indicators: number;
+  queue_rank: number | null;
+  /** Protocol formed, contract not signed yet. */
+  pre_contract: boolean;
+  score_label: string;
+  score_hint: string;
+  observed_note: string;
   model_version: string;
   review: { status: string; status_label: string; commission_last: CommissionAction | null };
   disclaimer: string;
@@ -547,6 +632,8 @@ export const api = {
   komPdfUrl: (tradeId: number | string, dealId: number | null, mask: boolean) =>
     buildUrl(`/komissiya/report/${tradeId}.pdf`, { deal_id: dealId }, mask),
   eda: (mask: boolean, s?: AbortSignal) => get<EdaSummary>("/eda", {}, mask, s),
+  indicators: (s?: AbortSignal) => get<IndicatorsTable>("/model/indicators", {}, false, s),
+  scenario: (s?: AbortSignal) => get<ScenarioData>("/scenario/integration", {}, false, s),
   edaProfiles: (mask: boolean, s?: AbortSignal) => get<EdaProfiles>("/eda/profiles", {}, mask, s),
   groups: (mask: boolean, s?: AbortSignal) =>
     get<{ groups: GroupSummary[]; total: number; lots: number; value: number; disclaimer: string }>("/groups", { limit: 200 }, mask, s),

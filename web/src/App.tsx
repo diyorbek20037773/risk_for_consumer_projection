@@ -22,6 +22,7 @@ const Tahlil = lazy(() => import("./pages/Tahlil"));
 const Xarita = lazy(() => import("./pages/Xarita"));
 const Guruh = lazy(() => import("./pages/Guruh"));
 const Guruhlar = lazy(() => import("./pages/Guruhlar"));
+const Ssenariy = lazy(() => import("./pages/Ssenariy"));
 const lazyFallback = <div className="p-6"><LoadingBlock rows={4} /></div>;
 
 /** "/" is the overview for Committee roles; the commission lands on its own desk. */
@@ -66,6 +67,7 @@ export default function App() {
             <Route path="guruhlar" element={<Suspense fallback={lazyFallback}><Guruhlar /></Suspense>} />
             <Route path="xarita" element={<Suspense fallback={lazyFallback}><Xarita /></Suspense>} />
             <Route path="tahlil" element={<Suspense fallback={lazyFallback}><Tahlil /></Suspense>} />
+            <Route path="ssenariy" element={<Suspense fallback={lazyFallback}><Ssenariy /></Suspense>} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

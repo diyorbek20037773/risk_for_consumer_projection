@@ -37,14 +37,17 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 P = ROOT / "data" / "processed"
 CAL_END = pd.Timestamp("2025-06-01")
-RED = 70
+RED = 70  # legacy display reference only; qizil now comes from the capacity queue (see main)
+# Committee risk department capacity (user decision 2026-12-02): 8 lots per inspector per day; staff from the
+# Nazorat settings (api/review.py DEFAULT_SETTINGS, 10). The daily queue = top lots by points, at most STAFF*PER_DAY.
+STAFF, PER_DAY = 10, 8
 PRICE_DEFINED = {"low_comp_no_drop", "winner_never_discounts", "drop_below_expected", "cover_pair", "decorative_bidder"}
 ROUTE = {"low_comp_no_drop": "B", "captive_customer": "B", "repeat_pair": "B", "winner_never_discounts": "B",
-         "single_bidder": "B", "drop_below_expected": "B", "handoff_repeat": "A", "perennial_runner_up": "A",
+         "single_bidder": "B", "drop_below_expected": "B", "handoff_repeat": "A", "refusal_ring": "A", "perennial_runner_up": "A",
          "cover_pair": "A", "decorative_bidder": "A", "fast_submissions": "A", "vat_anomaly": "A",
          "commission_concentration": "B", "subjective_decides": "B", "inn_history": "A",
          "same_address": "A", "near_address": "A", "registered_same_period": "A", "new_firm_winner": "B",
-         "customer_supplier_address": "B", "brand_in_spec": "B"}
+         "customer_supplier_address": "B", "brand_in_spec": "B", "info_leak": "B"}
 
 # Cabinet of Ministers resolution No. 653 (01.12.2026): which official risk indicator each signal matches.
 # "2-ilova, №N" = annex of the regulation on anti-competitive actions (25 indicators); "17-d" = clause 17(d) signs.
@@ -58,7 +61,8 @@ VM653 = {
     "subjective_decides": "VM-653, 2-ilova, №5", "vat_anomaly": "VM-653, 2-ilova, №11",
     "same_address": "VM-653, 2-ilova, №21", "near_address": "VM-653, 2-ilova, №21",
     "fast_submissions": "VM-653, 2-ilova, №22 (bilvosita)", "customer_supplier_address": "VM-653, 2-ilova, №23",
-    "handoff_repeat": "VM-653, 2-ilova, №25", "brand_in_spec": "VM-653, 2-ilova, №1",
+    "handoff_repeat": "VM-653, 2-ilova, №25", "refusal_ring": "VM-653, 2-ilova, №25 va №9", "brand_in_spec": "VM-653, 2-ilova, №1",
+    "info_leak": "VM-653, 2-nizom 6-band (ma'lumotni oshkor etish)",
     "winner_never_discounts": "VM-653, 2-nizom 17-d", "drop_below_expected": "VM-653, 2-nizom 17-d",
     "inn_history": "VM-653, 2-nizom 17-d",
 }
@@ -69,14 +73,15 @@ TEXT = {
     "winner_never_discounts": lambda r: f"G'olib oldingi {int(r.winner_prior_wins)} ta g'alabasining {r.winner_prior_lowdrop_rate:.0%} ida narxni deyarli tushirmagan.",
     "single_bidder": lambda r: "Savdoda yagona ishtirokchi qatnashgan.",
     "drop_below_expected": lambda r: f"Narx pasayishi ({r.price_drop:.1%}) shu raqobat darajasi uchun odatdagidan ({r.expected_drop_frozen:.1%}) ancha past.",
+    "refusal_ring": lambda r: "G'olib firma oldingi rad etish zanjirlarida yopiq halqa (3–4 firma) yoki ikki tomonlama lot almashinuvi a'zosi.",
     "handoff_repeat": lambda r: "Lot g'olib rad etgach zaxira g'olibga o'tgan; shu ikki firma o'rtasida bunday o'tkazish oldin ham bo'lgan.",
-    "perennial_runner_up": lambda r: "Ishtirokchilardan biri oldingi savdolarda bir necha bor zaxira g'olib bo'lgan, lekin hech yutmagan.",
+    "perennial_runner_up": lambda r: "Ishtirokchilardan biri oldingi savdolarda kamida 2 marta zaxira g'olib bo'lgan va kutilganidan ancha kam yutgan (binomial test, p < 0,05).",
     "cover_pair": lambda r: "G'olib va 2-o'rindagi firma oldin ham birga qatnashgan; har safar o'sha firma yutgan, ikkinchisi 5% dan kam qimmat taklif bergan.",
     "decorative_bidder": lambda r: "Yutqazgan ishtirokchi oldingi savdolarda ham doim boshlang'ich narxga teng taklif bergan.",
     "fast_submissions": lambda r: "Ikki taklif 10 daqiqadan kam farq bilan yuborilgan.",
     "vat_anomaly": lambda r: "Takliflardan birida QQS summasi narxga nisbatan g'ayritabiiy kichik yozilgan.",
     "commission_concentration": lambda r: "Shu tarkibdagi komissiyaning oldingi savdolarining yarmidan ko'pini o'sha firma yutgan.",
-    "subjective_decides": lambda r: "Eng arzon taklif yutmagan: g'olibni ekspert texnik bali hal qilgan.",
+    "subjective_decides": lambda r: "Ball usulida eng arzon taklif yutmagan (g'olibni texnik ball hal qilgan); bu buyurtmachida bunday holat oldin ham bo'lgan.",
     "inn_history": lambda r: f"G'olib yoki ishtirokchilar INN tarixida shu kungacha {int(r.inn_prior_events)} ta xavf hodisasi qayd etilgan "
                              "(zaxira g'olib bo'lib yutmaslik, g'olibga yaqin narx, boshlang'ich narxdagi taklif, malaka tekshiruvi).",
     "same_address": lambda r: "Ikki ishtirokchining yuridik manzili davlat reyestrida bir xil.",
@@ -85,6 +90,7 @@ TEXT = {
     "new_firm_winner": lambda r: "G'olib firma tenderdan 6 oydan kam vaqt oldin ro'yxatdan o'tgan.",
     "customer_supplier_address": lambda r: "Buyurtmachi va g'olibning yuridik manzili davlat reyestrida bir xil.",
     "brand_in_spec": lambda r: "Xarid predmetida aniq brend yoki model ko'rsatilgan, \"ekvivalent\" so'zi yo'q.",
+    "info_leak": lambda r: "G'olib taklifni eng oxirida yuborgan va 2-o'rindan 0,5% dan kam arzon; bu buyurtmachida bunday holat oldin ham bo'lgan.",
 }
 
 
@@ -97,6 +103,7 @@ CHECK = {
     "winner_never_discounts": "G'olib narxlarini o'xshash tovar bo'yicha bozor narxi bilan solishtiring.",
     "single_bidder": "Texnik topshiriq raqobatni cheklamaganini (brend, tajriba talablari) tekshiring.",
     "drop_below_expected": "Narx pasayishini shu toifadagi o'xshash savdolar bilan solishtiring.",
+    "refusal_ring": "Halqadagi firmalarning ta'sischilari, manzillari va o'zaro lot o'tkazishlar tarixini (Guruh sahifasi) tekshiring.",
     "handoff_repeat": "Ikki firma o'rtasidagi lot o'tkazishlar tarixini va zakalat saqlab qolinganini tekshiring.",
     "perennial_runner_up": "Doim 2-o'rinda turgan firma va g'olibning ta'sischilari va rahbarlarini solishtiring.",
     "cover_pair": "Ikki taklif hujjatlarining muallifi, shabloni va yuborilgan IP manzilini UZEX'dan so'rang.",
@@ -112,6 +119,7 @@ CHECK = {
     "new_firm_winner": "Yangi ochilgan g'olibning tajribasi va buyurtmachi bilan bog'liqligini tekshiring.",
     "customer_supplier_address": "Buyurtmachi va g'olib bir manzilda: ular o'rtasida bog'liqlik yoki manfaatlar to'qnashuvi yo'qligini tekshiring.",
     "brand_in_spec": "Hujjatda aniq brend/model ko'rsatilishi qonuniy istisnoga (mavjud uskunaga xizmat) kiradimi — tekshiring.",
+    "info_leak": "Takliflar ochilgunga qadar raqib narxlariga kim kira olganini (tizim loglari, komissiya kotibi) tekshiring.",
 }
 
 
@@ -131,7 +139,18 @@ def lot_rules(s: pd.DataFrame) -> pd.DataFrame:
     dev = s.price_drop - s.expected_drop_frozen
     q10 = (cal.price_drop - comp.loc[cal.index].map(exp_map)).quantile(0.10)
     s["f_low_comp_no_drop"] = ((s.n_participants <= 2) & (s.price_drop < 0.01)).astype(int)
-    s["f_captive_customer"] = ((s.cust_prior_lots >= 10) & (s.winner_share_at_customer >= 0.5)).astype(int)
+    # Captive customer with false-positive control: the customer must have had >= 3 distinct winners before (a real
+    # market, not a sole natural supplier), and utilities/networks (gas, power, water, heat, telecom) are excluded.
+    o = s.sort_values(["protocol_date", "deal_id"]).assign(_day=lambda x: x.protocol_date.dt.normalize())
+    o["_fp"] = (o.groupby(["customer_stir", "winner_stir"]).cumcount() == 0).astype(int)
+    # distinct winners on strictly earlier days
+    prior_winners = o.groupby("customer_stir")._fp.cumsum() - o.groupby(["customer_stir", "_day"])._fp.cumsum()
+    s["cust_prior_winners"] = prior_winners.reindex(s.index)
+    utility = s.customer_name.fillna("").str.lower().str.contains(
+        r"газ|gaz|электр|elektr|энерг|energ|сув|suv|водо|канал|kanaliz|иссиқ|issiq|тепл|телеком|telekom|aloqa|алоқа|uztelecom|hududgaz|худудгаз",
+        regex=True)
+    s["f_captive_customer"] = ((s.cust_prior_lots >= 10) & (s.winner_share_at_customer >= 0.5)
+                               & (s.cust_prior_winners >= 3) & ~utility).astype(int)
     s["f_repeat_pair"] = (s.pair_prior_wins >= 5).astype(int)
     s["f_winner_never_discounts"] = ((s.winner_prior_wins >= 5) & (s.winner_prior_lowdrop_rate >= 0.8)).astype(int)
     s["f_single_bidder"] = (s.n_participants == 1).astype(int)
@@ -154,6 +173,32 @@ def refusal_flags(s: pd.DataFrame) -> pd.Series:
     return pd.Series([int((t, f) in flagged) for t, f in zip(s.trade_id, firm)], index=s.index)
 
 
+def ring_flags(s: pd.DataFrame) -> pd.Series:
+    """Refusal ring (user decision 2026-12-02): the lot's winner is, on strictly EARLIER days, part of a reciprocal
+    refusal pair (A->B and B->A) or a closed refusal loop of 3-4 firms (refuser -> taker edges)."""
+    import networkx as nx
+    rp = pd.read_parquet(P / "refusal_pairs.parquet").dropna(subset=["refuser", "taker"]).sort_values("taken_at")
+    rp_day = pd.to_datetime(rp.taken_at).dt.normalize().to_numpy()
+    edges = list(zip(rp.refuser.astype(str), rp.taker.astype(str)))
+    firm = s.winner_stir.fillna(s.winner_name).astype(str)
+    day = s.protocol_date.dt.normalize()
+    G, i, members, out = nx.DiGraph(), 0, set(), pd.Series(0, index=s.index)
+    for d in sorted(day.unique()):
+        added = False
+        while i < len(edges) and rp_day[i] < d:
+            if edges[i][0] != edges[i][1]:
+                G.add_edge(*edges[i]); added = True
+            i += 1
+        if added:
+            members = {u for u, v in G.edges if G.has_edge(v, u)}
+            for c in nx.simple_cycles(G, length_bound=4):
+                if len(c) >= 3:
+                    members.update(c)
+        idx = day.index[day == d]
+        out.loc[idx] = firm.loc[idx].isin(members).astype(int).to_numpy()
+    return out
+
+
 # ------------------------------------------------------------------ protocol signals (prior-only)
 def protocol_flags() -> pd.DataFrame:
     bids = pd.read_parquet(P / "protocol_bids.parquet")
@@ -174,8 +219,13 @@ def protocol_flags() -> pd.DataFrame:
         d = win_days.get(firm)
         return bisect.bisect_left(d, day) if d else 0
 
+    from scipy.stats import binom
+    cust_of = (pd.read_parquet(P / "etender_deals.parquet", columns=["trade_id", "customer_stir"])
+               .drop_duplicates("trade_id").set_index("trade_id").customer_stir.astype(str).to_dict())
     lots["day"] = pd.to_datetime(lots.protocol_datetime).dt.normalize()
     reserve, loser_n, decor_n = defaultdict(int), defaultdict(int), defaultdict(int)
+    part_n, win_n, p_sum = defaultdict(int), defaultdict(int), defaultdict(float)  # prior protocol participation
+    leak_hist, subj_hist = defaultdict(int), defaultdict(int)  # per customer, prior events
     pair_hist: dict = defaultdict(list)
     comp_hist: dict = defaultdict(list)
     out = []
@@ -194,7 +244,16 @@ def protocol_flags() -> pd.DataFrame:
         win = w.firm.iloc[0] if len(w) else None
         losers = q[~q.is_winner.fillna(False)]
         f = {"trade_id": tid}
-        f["perennial_runner_up"] = int(any(reserve[x] >= 2 and prior_wins(x, day) == 0 for x in g.firm))
+        # Binomial test instead of "never won": a firm that bid k>=3 prior protocol lots (>=2 as reserve) and won w of
+        # them, where its fair win chance per lot is 1/n_bidders, is flagged if P(X <= w) < 0.05 (a cartel may let the
+        # "phantom" win 1 in 6). Wins over all deals must also be rare (<= w) so outside wins are not ignored.
+        def perennial(x):
+            k = part_n[x]
+            if k < 3 or reserve[x] < 2:
+                return False
+            pbar = p_sum[x] / k
+            return binom.cdf(win_n[x], k, pbar) < 0.05 and prior_wins(x, day) <= win_n[x] + 1
+        f["perennial_runner_up"] = int(any(perennial(x) for x in g.firm))
         cover = 0
         if win is not None:
             wp = w.price_total.iloc[0]
@@ -212,16 +271,38 @@ def protocol_flags() -> pd.DataFrame:
         f["fast_submissions"] = int(pd.notna(gap_min) and gap_min <= 10)
         vr = (q.vat / q.price_no_vat).replace([np.inf, -np.inf], np.nan)
         f["vat_anomaly"] = int(((vr > 0) & (vr < 0.01)).any())
-        f["subjective_decides"] = int(win is not None and w.price_total.iloc[0] > q.price_total.min() + 1e-6)
+        cus = cust_of.get(tid)
+        not_cheapest = win is not None and w.price_total.iloc[0] > q.price_total.min() + 1e-6
+        is_ball = str(lots.at[tid, "eval_method"]).startswith("Ball")
+        # Strengthened (VM-653 No.5): in a points-based lot the winner was not the cheapest, and this already happened
+        # at the same customer before (prior days only).
+        f["subjective_decides"] = int(not_cheapest and is_ball and subj_hist[cus] >= 1)
+        # Information-leak proxy (VM-653 2-nizom 6-band: disclosing bid information): the winner submitted LAST and
+        # undercut the 2nd-best bid by < 0.5%, and this pattern already occurred at the same customer before.
+        leak = False
+        if win is not None and len(q) >= 2 and q.submitted_at.notna().all():
+            last_firm = q.sort_values("submitted_at").firm.iloc[-1]
+            second = q[~q.is_winner.fillna(False)].price_total.min()
+            wp_ = w.price_total.iloc[0]
+            leak = last_firm == win and pd.notna(second) and second > 0 and 0 <= (second - wp_) / second < 0.005
+        f["info_leak"] = int(leak and leak_hist[cus] >= 1)
         c = comp.get(tid)
         ch = comp_hist[c] if c else []
         f["commission_concentration"] = int(win is not None and len(ch) >= 5 and ch.count(win) / len(ch) >= 0.5)
         out.append(f)
 
         # ---- state update, deferred to the next day
-        def upd(g=g, losers=losers, w=w, win=win, st=st, c=c):
+        nb = max(len(q), 1)
+
+        def upd(g=g, losers=losers, w=w, win=win, st=st, c=c, cus=cus, leak=leak, subj=not_cheapest and is_ball, nb=nb, q=q):
             for x in g.firm:
                 reserve[x] += int(g.loc[g.firm == x, "is_reserve"].fillna(False).any())
+            for x in q.firm:
+                part_n[x] += 1
+                p_sum[x] += 1.0 / nb
+                win_n[x] += int(x == win)
+            leak_hist[cus] += int(leak)
+            subj_hist[cus] += int(subj)
             for lo in losers.itertuples():
                 loser_n[lo.firm] += 1
                 decor_n[lo.firm] += int(bool(st) and lo.price_total / st >= 0.99)
@@ -236,7 +317,7 @@ def protocol_flags() -> pd.DataFrame:
 PROTOCOL_SIGNALS = {"perennial_runner_up", "cover_pair", "decorative_bidder", "fast_submissions", "vat_anomaly",
                     "commission_concentration", "subjective_decides", "inn_history",
                     "same_address", "near_address", "registered_same_period", "new_firm_winner",
-                    "customer_supplier_address", "brand_in_spec"}
+                    "customer_supplier_address", "brand_in_spec", "info_leak"}
 BRAND_RE = (r"(?:марки|марка|модели|модель|бренд|brend|brand|производства|фирмы|model)\s*[:«\"'(]?\s*[a-z][a-z0-9\-]{1,}")
 EQUIV_RE = r"эквивал|ekvival|аналог|analog|равноценн|yoki unga teng"
 
@@ -296,37 +377,102 @@ PRICE_DEFINED = PRICE_DEFINED | {"inn_history"}  # partly built from cover/decor
 DEFINITIONAL = {"low_comp_no_drop": 0.5, "winner_never_discounts": 0.5, "drop_below_expected": 0.5}
 
 
-def _lift_row(f, sus, ref, source):
-    col = f"f_{f}"
-    ps = (sus[col].sum() + 0.5) / (len(sus) + 1)
-    pr = (ref[col].sum() + 0.5) / (len(ref) + 1)
-    lift = ps / pr
-    w = float(np.clip(np.log2(lift), 0, 2.5)) if lift > 1 else 0.0
-    if f in PRICE_DEFINED:
-        w /= 2
-    return {"signal": f, "route": ROUTE[f], "source": source, "share_suspicious": sus[col].mean(),
-            "share_random": ref[col].mean(), "lift": lift, "price_defined": f in PRICE_DEFINED, "weight": round(w, 3)}
+def _mh_or(df: pd.DataFrame, col: str, y: pd.Series, strata: pd.Series) -> tuple[float, int]:
+    """Mantel-Haenszel odds ratio of outcome y vs signal col, pooled over strata (Haldane +0.5)."""
+    num = den = 0.0
+    for _, idx in df.groupby(strata).groups.items():
+        x, t = df.loc[idx, col].astype(int), y.loc[idx].astype(int)
+        n = len(idx)
+        if n < 2:
+            continue
+        a = ((x == 1) & (t == 1)).sum() + 0.5
+        b = ((x == 1) & (t == 0)).sum() + 0.5
+        c = ((x == 0) & (t == 1)).sum() + 0.5
+        d = ((x == 0) & (t == 0)).sum() + 0.5
+        num += a * d / (n + 2)
+        den += b * c / (n + 2)
+    return (num / den if den else np.nan), int(df[col].sum())
+
+
+PLACEBO_SIGNALS = {"perennial_runner_up", "commission_concentration", "cover_pair", "decorative_bidder"}
+PRICE_CAP = {"cover_pair", "decorative_bidder"}  # price-defined: never above the expert weight 0.5
+
+
+def _placebo_weight(f: str, pl: dict, n_eff: int) -> tuple[float, float, float, str]:
+    """Pair/history signal weight from the placebo test (ml/placebo.py): bidders are shuffled across lots within
+    strata, k=200 times; ratio = observed fires / placebo fires. The STRICTER of the two nulls is used
+    (main strata vs same-customer strata). w = clip(log2 ratio, 0, 2.5) * m/(m+30), m = distinct customers
+    among the fires (cluster-level evidence); 0 if the observed value is
+    inside the placebo 95% band or p >= 0.05 (not distinguishable from chance)."""
+    a, b = pl["signals"][f], pl["sensitivity_same_customer"]["signals"][f]
+    n = a["observed_fires"]
+    null = max(a["placebo_mean_fires"], b["placebo_mean_fires"])
+    ratio = n / (null + 0.5)
+    p = max(a["p_value"], b["p_value"])
+    inside = a["inside_placebo_band"] or b["inside_placebo_band"]
+    if inside or p >= 0.05:
+        return 0.0, ratio, p, "placebo: tasodifdan farqsiz"
+    # lots of one customer are not independent evidence: shrink by the number of DISTINCT customers
+    w = float(np.clip(np.log2(ratio), 0, 2.5)) * n_eff / (n_eff + 30)
+    if f in PRICE_CAP:
+        w = min(w, 0.5)
+    return w, ratio, p, "placebo testi (kuzatilgan ÷ tasodifiy)"
 
 
 def weights(s: pd.DataFrame, flags: list[str]) -> pd.DataFrame:
-    """Protocol signals: protocol 'suspicious' sample vs the RANDOM protocol sample.
-    Lot-level signals: lots matching the same selection rule (2-3 bidders, drop < 1%, last 12 months)
-    vs ALL lots of the last 12 months (the population the random sample was drawn from)."""
+    """Non-circular weights (red-team review, 2026-12-02).
+    The old method compared the 'suspicious' protocol sample (selected by 2-3 bidders AND drop < 1%) with random lots,
+    which mostly measured similarity to that selection rule. New method:
+      * population = UNSELECTED lots only: random + pre-contract protocol samples (protocol signals), or all lots of
+        the last 12 months (lot-level signals);
+      * outcome y = 'uncompetitive result' (<= 3 bidders AND price drop < 1%);
+      * association = Mantel-Haenszel odds ratio within strata of customer type x lot-size band;
+        w = clip(log2(OR), 0, 2.5) * m/(m+30), m = distinct customers among fires; fewer than 10 fires -> 0;
+      * pair/history signals (perennial, commission, cover, decorative): weight from the placebo test instead;
+      * signals DEFINED through price/competition (part of y) cannot be validated this way: fixed expert weight 0.5,
+        backed by the external labelled benchmark (price-dispersion screens);
+      * refusal hand-off (VM-653 No.25) cannot reach a low-competition outcome by construction: expert weight 0.5."""
     tg = pd.read_csv(ROOT / "data/raw/etender/protocols/_targets.csv").set_index("trade_id").group
-    prot = s[s.has_protocol].drop_duplicates("trade_id").assign(group=lambda d: d.trade_id.map(tg))
-    p_sus, p_rnd = prot[prot.group == "suspicious"], prot[prot.group == "random"]
-    last12 = s[s.protocol_date >= s.protocol_date.max() - pd.Timedelta(days=365)]
-    l_sus = last12[last12.n_participants.between(2, 3) & (last12.price_drop < 0.01)]
+    size_band = pd.qcut(s.log_start.rank(method="first"), 3, labels=False)
+    s = s.assign(_y=((s.n_participants <= 3) & (s.price_drop < 0.01)).astype(int),
+                 _strata=s.is_budget.astype(str) + "_" + size_band.astype(str))
+    prot = s[s.has_protocol].drop_duplicates("trade_id")
+    prot = prot[prot.trade_id.map(tg).isin(["random", "precontract"])]
+    # lot-level signals: weights FROZEN on the 12 months before CAL_END (same as the price calibration), so every lot
+    # after CAL_END is scored with weights learned only from earlier data (audit: last-12-month OR was unstable)
+    last12 = s[(s.protocol_date < CAL_END) & (s.protocol_date >= CAL_END - pd.Timedelta(days=365))]
+    expert = {"low_comp_no_drop", "winner_never_discounts", "drop_below_expected", "single_bidder", "handoff_repeat",
+              "refusal_ring"}
+    pl = json.loads((P / "placebo_results.json").read_text(encoding="utf-8"))
     rows = []
     for f in flags:
         col = f"f_{f}"
-        if f in DEFINITIONAL:
-            rows.append({"signal": f, "route": ROUTE[f], "source": "ekspert (doiraviy)", "share_suspicious": l_sus[col].mean(),
-                         "share_random": last12[col].mean(), "lift": np.nan, "price_defined": True, "weight": DEFINITIONAL[f]})
-        elif f in PROTOCOL_SIGNALS:
-            rows.append(_lift_row(f, p_sus, p_rnd, "bayonnoma namunasi"))
-        else:
-            rows.append(_lift_row(f, l_sus, last12, "butun lotlar (12 oy)"))
+        if f in PLACEBO_SIGNALS:
+            m = int(s.loc[s[col] == 1, "customer_stir"].nunique())
+            w, ratio, p, why = _placebo_weight(f, pl, m)
+            rows.append({"signal": f, "route": ROUTE[f], "source": f"{why}, x{ratio:.1f}, p={p:.3f}",
+                         "n_fires": int(s[col].sum()), "n_cust": m, "or_mh": np.nan, "weight": round(w, 3)})
+            continue
+        if f in expert:
+            why = ("ekspert (VM-653 №25; y o'lchay olmaydi)" if f in ("handoff_repeat", "refusal_ring")
+                   else "tashqi benchmark (narx skrininglari)")
+            rows.append({"signal": f, "route": ROUTE[f], "source": why, "n_fires": int(s[col].sum()),
+                         "n_cust": int(s.loc[s[col] == 1, "customer_stir"].nunique()), "or_mh": np.nan,
+                         "weight": 0.5})
+            continue
+        pop = prot if f in PROTOCOL_SIGNALS else last12
+        strata = pop._strata
+        if f == "captive_customer":  # nested in repeat_pair and overlaps winner_never_discounts: count only what it ADDS
+            strata = strata + "_" + pop.f_repeat_pair.astype(str) + pop.f_winner_never_discounts.astype(str)
+        orr, n = _mh_or(pop, col, pop._y, strata)
+        # shrinkage by independent evidence: m = distinct customers among the fires (one customer's 90 lots are one
+        # case, not 90); few fires/customers -> weight pulled towards 0
+        m = int(pop.loc[pop[col] == 1, "customer_stir"].nunique())
+        w = float(np.clip(np.log2(orr), 0, 2.5)) * m / (m + 30) if n >= 10 and pd.notna(orr) and orr > 1 else 0.0
+        rows.append({"signal": f, "route": ROUTE[f],
+                     "source": ("tanlanmagan bayonnomalar (MH)" if f in PROTOCOL_SIGNALS else "lotlar, 12 oy CAL_END gacha (MH)")
+                     + ("" if n >= 10 else ", kam"),
+                     "n_fires": n, "n_cust": m, "or_mh": orr, "weight": round(w, 3)})
     return pd.DataFrame(rows)
 
 
@@ -338,6 +484,7 @@ def main() -> None:
         v1 = pd.read_parquet(P / "lot_scores_v1.parquet")
     s, calib = lot_rules(v1)
     s["f_handoff_repeat"] = refusal_flags(s)
+    s["f_refusal_ring"] = ring_flags(s)
     pf = protocol_flags()
     prot_cols = [c for c in pf.columns if c != "trade_id"]
     s = s.merge(pf.rename(columns={c: f"f_{c}" for c in prot_cols}), on="trade_id", how="left")
@@ -372,21 +519,40 @@ def main() -> None:
     W = weights(s, flags)
     wmap = dict(zip(W.signal, W.weight))
 
+    # 100-point system (user decision 2026-12-02): every risk indicator has a fixed number of points,
+    # points_i = 100 * w_i / sum(w): 100 = every validated indicator fired. Points come from the data-driven weights,
+    # none is set by hand. Indicators whose weight is 0 (too few cases to validate) are still shown as reasons
+    # with 0 points ("kuzatuvda").
+    total_w = float(W.weight.sum())
+    pts = {f: int(round(100 * wmap[f] / total_w)) if total_w else 0 for f in flags}
+    W["points"] = W.signal.map(pts)
+
     def score(cols):
         raw = sum(s[f"f_{f}"] * wmap[f] for f in cols)
-        return raw, (100 * (1 - np.exp(-raw / 2))).round().astype(int)
+        return raw, sum(s[f"f_{f}"] * pts[f] for f in cols).clip(upper=100).astype(int)
 
     s["rule_raw"], s["risk_score"] = score(flags)
     _, s["score_supplier"] = score([f for f in flags if ROUTE[f] == "A"])
     _, s["score_customer"] = score([f for f in flags if ROUTE[f] == "B"])
-    s["risk_level"] = np.where(s.risk_score >= RED, "qizil", "yashil")
+    # qizil = the lot enters the Committee's daily capacity queue: per protocol day, lots with >= 1 scored indicator,
+    # ranked by points (ties: contract amount), at most STAFF*PER_DAY. No fixed score threshold.
+    cap = STAFF * PER_DAY
+    day = s.protocol_date.dt.normalize()
+    rank = (s.assign(_d=day, _a=s.contract_amount.fillna(0))
+            .sort_values(["_d", "risk_score", "_a"], ascending=[True, False, False])
+            .groupby("_d").cumcount() + 1).reindex(s.index)
+    s["queue_rank"] = rank
+    # user decision 2026-12-02: qizil needs >= 2 indicators that carry points (one screen alone is never enough)
+    s["n_indicators"] = sum((s[f"f_{f}"] > 0) & (pts[f] > 0) for f in flags).astype(int)
+    s["risk_level"] = np.where((s.n_indicators >= 2) & (rank <= cap), "qizil", "yashil")
 
     texts, sig_json = [], []
     for r in s.itertuples():
-        act = sorted([(wmap[f], f) for f in flags if getattr(r, f"f_{f}") and wmap[f] > 0], reverse=True)
-        sig_json.append(json.dumps([{"key": f, "route": ROUTE[f], "weight": w, "text": TEXT[f](r), "check": CHECK[f], "vm653": VM653.get(f)}
-                                    for w, f in act], ensure_ascii=False))
-        texts.append(" | ".join(TEXT[f](r) for _, f in act[:3]))
+        act = sorted([(pts[f], wmap[f], f) for f in flags if getattr(r, f"f_{f}")], reverse=True)
+        sig_json.append(json.dumps([{"key": f, "route": ROUTE[f], "weight": w, "points": p, "text": TEXT[f](r),
+                                     "check": CHECK[f], "vm653": VM653.get(f), "observed_only": p == 0}
+                                    for p, w, f in act], ensure_ascii=False))
+        texts.append(" | ".join(f"+{p} — {TEXT[f](r)}" if p else f"(kuzatuvda) {TEXT[f](r)}" for p, _, f in act[:3]))
     s["reasons"], s["signals_json"] = texts, sig_json
     # keep v1 rule-flag columns in sync for the UI (r_* names)
     for f in ("low_comp_no_drop", "captive_customer", "repeat_pair", "winner_never_discounts", "single_bidder", "drop_below_expected"):
@@ -398,18 +564,33 @@ def main() -> None:
     red = s.risk_level == "qizil"
     md = ["# Model v2 — O'zbekiston signallari", "", "Avtomatik: `python -m ml.engine_v2`. Qoidalar: faqat oldingi ma'lumot; kalibrlash "
           f"{calib['cal_end']} gacha muzlatilgan; IsolationForest olib tashlangan (benchmark: tasodifiy darajada).", "",
-          "## Og'irliklar (ma'lumotdan)", "", "lift = shubhali guruhdagi ulush / tasodifiy guruhdagi ulush (bayonnoma namunasi). "
-          "Narx orqali aniqlangan signallar og'irligi 2 ga bo'lingan (tanlash qoidasiga yaqin).", "",
-          "| Signal | Yo'nalish | Manba | Shubhali | Taqqoslash | Lift | Og'irlik |", "|---|---|---|---|---|---|---|"]
+          "## Og'irliklar (ma'lumotdan, doiraviylik tuzatilgan)", "",
+          "Faqat TANLANMAGAN lotlar (tasodifiy + shartnomagacha bayonnomalar; lot signallari uchun 12 oylik barcha lotlar). "
+          "Natija: 'raqobatsiz natija' (≤3 ishtirokchi va narx < 1% tushgan). Bog'liqlik: buyurtmachi turi × lot hajmi qatlamlari "
+          "ichida Mantel–Haenszel odds ratio; w = clip(log2 OR, 0, 2,5) × m/(m+30), m — signal yongan MUSTAQIL buyurtmachilar soni "
+          "(bitta buyurtmachining 90 loti — bitta holat, 90 ta dalil emas; < 10 yonish — 0). Juftlik/tarix signallari (doimiy 2-o'rin, "
+          "komissiya konsentratsiyasi, soxta juftlik, bezak taklif) og'irligi placebo testidan: kuzatilgan ÷ tasodifiy (qattiqroq nol "
+          "gipoteza), xuddi shu m/(m+30) bilan; tasodifdan farqsiz bo'lsa — 0; narx orqali aniqlanganlari 0,5 dan oshmaydi. "
+          "Narx/raqobat orqali aniqlangan lot signallari va rad etish zanjiri — 0,5 lik ekspert og'irligi (tashqi benchmark).", "",
+          "| Signal | Yo'nalish | Manba | Yonish soni | Buyurtmachilar | MH odds ratio | Og'irlik | Ball (100 dan) |", "|---|---|---|---|---|---|---|---|"]
     for r in W.sort_values("weight", ascending=False).itertuples():
-        lift = "—" if pd.isna(r.lift) else f"{r.lift:.2f}"
-        md.append(f"| {r.signal} | {r.route} | {r.source} | {r.share_suspicious:.1%} | {r.share_random:.1%} | {lift} | "
-                  f"{r.weight:.2f}{' (½)' if r.price_defined and r.source != 'ekspert (doiraviy)' else ''} |")
-    md += ["", "## Natija", "", f"- Baholangan lotlar: {len(s):,}; qizil (ball ≥ {RED}): {red.sum():,} ({red.mean():.1%}). "
-           "Bu ulush oldindan belgilanmagan — signallar va og'irliklardan kelib chiqqan.",
+        orr = "—" if pd.isna(r.or_mh) else f"{r.or_mh:.2f}"
+        md.append(f"| {r.signal} | {r.route} | {r.source} | {r.n_fires:,} | {r.n_cust:,} | {orr} | {r.weight:.2f} | {r.points} |")
+    per_day = s.groupby(day).size()
+    sig_day = s[s.risk_score > 0].groupby(day[s.risk_score > 0]).size().reindex(per_day.index, fill_value=0)
+    md += ["", "## 100 ballik tizim", "",
+           "Har bir indikator balli = 100 × og'irlik / barcha og'irliklar yig'indisi (100 = barcha tasdiqlangan indikatorlar yongan). "
+           "Lot balli = yongan indikatorlar ballari yig'indisi. Og'irligi 0 bo'lgan indikatorlar sabab sifatida '(kuzatuvda)' "
+           "belgisi bilan ko'rsatiladi, ball bermaydi.", "",
+           "## Natija (sig'imga bog'langan navbat)", "",
+           f"- Sig'im: {STAFF} inspektor × {PER_DAY} lot = kuniga {cap} lot (foydalanuvchi qarori, 2026-12-02). "
+           "Qizil = kamida 2 ta ball beruvchi indikator yongan VA shu kungi navbatga (ball bo'yicha tartib) sig'gan lot. "
+           "Qat'iy ball chegarasi yo'q.",
+           f"- Kuniga lotlar: mediana {per_day.median():.0f}; ulardan indikatorli: mediana {sig_day.median():.0f}, "
+           f"90-persentil {sig_day.quantile(0.9):.0f}. Sig'imdan oshgan kunlar: {(sig_day > cap).sum()} / {len(per_day)}.",
+           f"- Baholangan lotlar: {len(s):,}; qizil: {red.sum():,} ({red.mean():.1%}).",
            f"- Bayonnomasi bor lotlar: {s.has_protocol.sum():,}; ulardan qizil: {(red & s.has_protocol).sum():,}.",
-           f"- Ishtirokchilar o'rtasidagi ball ≥ {RED}: {(s.score_supplier >= RED).sum():,}; buyurtmachi bilan ball ≥ {RED}: {(s.score_customer >= RED).sum():,}.",
-           "- Chegara 70 vaqtinchalik: real aniqlik qo'mitaning tasdiqlangan ishlari bilan pilotda o'lchanadi.",
+           f"- Ball taqsimoti: " + ", ".join(f"≥{t}: {(s.risk_score >= t).sum():,}" for t in (10, 20, 30, 40, 50)) + ".",
            "", "## Kalibrlash (muzlatilgan)", "", "```", json.dumps(calib, ensure_ascii=False, indent=1), "```"]
     (ROOT / "docs" / "model_v2.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))

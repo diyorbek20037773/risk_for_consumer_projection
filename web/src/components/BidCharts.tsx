@@ -205,7 +205,16 @@ export function PairHistoryView({ pair, tone }: { pair: PairData | { available: 
   if (tone === "commission" || !("items" in pair) || !pair.items) {
     return <p className="text-[15px] text-ink-2">{uz.bids.pairFact(pair.count)}</p>;
   }
-  const cls = { a: "bg-accent-solid", b: "bg-ink-2", other: "bg-line-strong" } as const;
+  // Neutral tones only (no risk or accent colour); the meaning is written on every chip and in the counts line.
+  const cls = {
+    a: "border-line-strong bg-surface-2 text-ink",
+    b: "border-line-strong bg-surface text-ink-2",
+    other: "border-dashed border-line bg-canvas text-muted",
+  } as const;
+  const short = { a: uz.bids.pairShortA, b: uz.bids.pairShortB, other: uz.bids.pairShortO } as const;
+  const long = { a: uz.bids.pairLegendA, b: uz.bids.pairLegendB, other: uz.bids.pairLegendO } as const;
+  const n = { a: 0, b: 0, other: 0 };
+  pair.items.forEach((it) => { n[it.won] += 1; });
   return (
     <div className="space-y-3">
       <p className="text-[15px] font-semibold text-ink">
@@ -213,16 +222,18 @@ export function PairHistoryView({ pair, tone }: { pair: PairData | { available: 
       </p>
       <ul className="flex flex-wrap gap-1.5" aria-label={uz.bids.pairTitle}>
         {pair.items.map((it) => (
-          <li key={it.trade_id} title={`${it.trade_id} · ${fmtDate(it.date)}`} className={`size-5 rounded ${cls[it.won]}`}>
-            <span className="sr-only">{`${it.trade_id}: ${it.won === "a" ? uz.bids.pairLegendA : it.won === "b" ? uz.bids.pairLegendB : uz.bids.pairLegendO}`}</span>
+          <li key={it.trade_id} title={`${it.trade_id} · ${fmtDate(it.date)} · ${long[it.won]}`}
+            className={`rounded border px-1.5 py-0.5 text-xs font-medium ${cls[it.won]}`}>
+            {short[it.won]}
+            <span className="sr-only">{` — ${it.trade_id}: ${long[it.won]}`}</span>
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap gap-4 text-sm text-ink-2">
-        <span className="inline-flex items-center gap-2"><span aria-hidden className={`size-3 rounded-sm ${cls.a}`} />{uz.bids.pairLegendA}</span>
-        <span className="inline-flex items-center gap-2"><span aria-hidden className={`size-3 rounded-sm ${cls.b}`} />{uz.bids.pairLegendB}</span>
-        <span className="inline-flex items-center gap-2"><span aria-hidden className={`size-3 rounded-sm ${cls.other}`} />{uz.bids.pairLegendO}</span>
-      </div>
+      <p className="text-sm text-ink-2">
+        {(["a", "b", "other"] as const).map((k, i) => (
+          <span key={k}>{i > 0 && " · "}{long[k]}: <span className="font-semibold tnum">{n[k]}</span></span>
+        ))}
+      </p>
     </div>
   );
 }

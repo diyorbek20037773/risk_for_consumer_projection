@@ -17,10 +17,10 @@ Weak labels: positive = ≥ 2 strong red flags (e.g. single bidder + price_drop 
 ## Levels (UI)
 | Level | Range | Uzbek | Colour token |
 |---|---|---|---|
-| green | 0–69 | yashil (past xavf) | `risk-low` |
-| red | 70–100 | qizil (tekshiruvga tavsiya etiladi) | `risk-high` |
+| green | < 2 point-carrying indicators, or outside the daily queue | yashil (past xavf) | `risk-low` |
+| red | ≥ 2 point-carrying indicators AND fits the daily capacity queue (10 × 8) | qizil (tekshiruvga tavsiya etiladi) | `risk-high` |
 
-Binary output decided by the team on 2026-12-02 (no yellow). The threshold and the red share are NOT preset: they come from the selected model's test-set metrics (docs/model_plan.md). The current 70 / ~3% in `ml/engine.py` is a temporary percentile calibration of the v1 baseline — never present it as a finding. Lots scoring ≥ 40 still get explanations for the lot card.
+Binary output decided by the team on 2026-12-02 (no yellow). The threshold and the red share are NOT preset: they come from the selected model's test-set metrics (docs/model_plan.md). Current rule (user decision 2026-12-02, `ml/engine_v2.py`): 100-point indicator system, points = 100·w/Σw from data-driven weights; qizil = ≥ 2 point-carrying indicators AND the lot fits the daily capacity queue (10 inspectors × 8 lots). No fixed score threshold. Indicators with 0 points are shown as reasons marked "kuzatuvda".
 
 ## Explanations
 For each lot: SHAP values (TreeExplainer on LightGBM) + active rule flags → rank by contribution → top 3 → template.

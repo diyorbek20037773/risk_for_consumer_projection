@@ -12,10 +12,12 @@ rm -rf "$SHARE.tmp" && mkdir -p "$SHARE.tmp"
 $PY scripts/make_demo_snapshot.py --green 10000000 --out "$SHARE.tmp"
 # extra tables (masked copies from data/demo or masked here)
 for f in protocol_lot_profiles.parquet protocol_commission_profiles.parquet protocol_firm_profiles.parquet \
-         protocol_pair_profiles.parquet inn_profiles.parquet pu_scores.parquet eda_summary.json graph_meta.json; do
+         protocol_pair_profiles.parquet inn_profiles.parquet pu_scores.parquet eda_summary.json graph_meta.json \
+         integration_catalog.json integration_feed.parquet integration_feed_daily.parquet synthetic_integration.json; do
   [ -f "data/demo/$f" ] && cp "data/demo/$f" "$SHARE.tmp/"
 done
-cp data/processed/totals.json "$SHARE.tmp/"
+cp data/processed/totals.json data/processed/placebo_results.json data/processed/entry_effect.json "$SHARE.tmp/"
+cp docs/integrations.md docs/synthetic_integration.md docs/model_v2.md "$SHARE.tmp/"
 $PY - "$SHARE.tmp" <<'PYEOF'
 import sys, pandas as pd
 from pathlib import Path
@@ -41,6 +43,8 @@ Full processed tables behind the Risk app (model v2). Individuals (YTT) are pseu
 (same aliases as `data/demo` on `main`); commission members' names are excluded. Sources: etender.uzex.uz,
 xarid.icppa.uz (attribution required), orginfo.uz (legal entities only). Signals are risk indicators, not accusations.
 See `main` → docs/ for definitions (model_v2.md, vm653_mapping.md, sources.md).
+Synthetic files (integration_feed*.parquet, synthetic_integration.json) are a SIMULATED "after VM-653 integration"
+scenario: pseudonymised SF-/SL- ids only, every row is_synthetic=True; never show them on real lot cards.
 EOF
 du -sh "$SHARE"
 # publish on orphan branch via a temporary worktree
