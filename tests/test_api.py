@@ -285,3 +285,41 @@ def test_vm653_refs_and_unknown_key_fallback(client, red_lot):
     set_current("en")
     assert signal_text({"key": "brand_in_spec", "route": "B", "text": "Matn"}, {}) == "Matn"
     set_current("uz")
+
+
+def test_pair_history_uses_only_earlier_lots(client):
+    from api.pairs import pair_history, pair_index
+
+    ix = pair_index()
+    cand = [t for t in ix.winner if t in ix.runner and t in ix.dt]
+    if not cand:
+        pytest.skip("no protocol lots with winner and runner-up")
+    checked = 0
+    for tid in sorted(cand, key=lambda t: ix.dt[t], reverse=True)[:40]:
+        ph = pair_history(tid)
+        if not ph["available"]:
+            continue
+        t0 = ix.dt[tid]
+        a, b = ix.winner[tid], ix.runner[tid]
+        for it in ph["items"]:
+            assert it["trade_id"] != tid
+            assert ix.dt[it["trade_id"]] < t0  # strictly earlier: no look-ahead
+            assert it["trade_id"] in ix.trades_of[a] and it["trade_id"] in ix.trades_of[b]
+        expected = sum(1 for t in (ix.trades_of[a] & ix.trades_of[b]) if t != tid and t in ix.dt and ix.dt[t] < t0)
+        assert ph["count"] == expected
+        checked += 1
+    assert checked > 0
+
+
+def test_commission_bid_facts_are_neutral(client):
+    import json as _json
+
+    cust = client.get("/api/komissiya/customers").json()["customers"]
+    if not cust:
+        pytest.skip("no pre-contract lots")
+    lot = client.get("/api/komissiya/lots", params={"customer_stir": cust[0]["customer_stir"]}).json()["lots"][0]
+    rep = client.get(f"/api/komissiya/report/{lot['trade_id']}").json()
+    assert set(rep["pair"]) <= {"available", "count"}  # fact only: no who-won squares, no reserve counts
+    txt = _json.dumps(rep, ensure_ascii=False)
+    for forbidden in ("risk_score", "risk_level", "decorative_signal", '"route": "B"', "customer_supplier"):
+        assert forbidden not in txt

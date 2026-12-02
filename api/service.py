@@ -518,6 +518,7 @@ def bidders_table(trade_id: int, lot_row: dict, mask: bool) -> dict:
             "eval_method": clean(pl.get("eval_method")),
             "min_score": clean(pl.get("min_score")),
             "commission_size": clean(pl.get("n_commission_parsed")),
+            "start_amount": clean(pl.get("start_amount")),
         }
     return {"available": True, "bidders": rows, **meta}
 
@@ -583,6 +584,11 @@ def lot_detail(trade_id: int, deal_id: int | None, mask: bool) -> dict | None:
         if c not in allc:
             allc.append(c)
     item["checks_all"] = allc
+    from .pairs import pair_history
+
+    item["pair"] = pair_history(trade_id)
+    # price-axis callout is allowed only when a bid-level decorative/cover signal fired
+    item["decorative_signal"] = any(x.get("key") in ("decorative_bidder", "cover_pair") for x in signals(r))
     RL = I.t("rules")
     item["rules"] = [
         {"key": k, "label": RL[k][0], "description": RL[k][1], "active": bool(r.get(f"r_{k}", 0))}

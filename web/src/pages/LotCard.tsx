@@ -11,6 +11,7 @@ import { useMask } from "../mask";
 import { useApi } from "../useApi";
 import { lotHref } from "../components/LotTable";
 import LegalRef from "../components/LegalRef";
+import { PairHistoryView, PriceAxis, SubmitTimeline } from "../components/BidCharts";
 
 function EntityLink({ id, name, masked }: { id: string; name: string; masked?: boolean }) {
   if (!id) return <span>{name || "—"}</span>;
@@ -393,6 +394,25 @@ export default function LotCard() {
           </a>
         </Panel>
       </div>
+
+      {d.protocol.available && d.protocol.bidders.length > 0 && (
+        <>
+          <div className="grid gap-6 xl:grid-cols-2">
+            <Panel title={uz.bids.priceTitle} note={uz.bids.priceNote}>
+              <PriceAxis bidders={d.protocol.bidders} start={d.protocol.start_amount ?? d.start_amount} tone="committee"
+                decorativeSignal={d.decorative_signal} />
+            </Panel>
+            <Panel title={uz.bids.timeTitle} note={uz.bids.timeNote}>
+              <SubmitTimeline bidders={d.protocol.bidders} />
+            </Panel>
+          </div>
+          {d.pair.available && (
+            <Panel title={uz.bids.pairTitle} note={uz.bids.pairNote}>
+              <PairHistoryView pair={d.pair} tone="committee" />
+            </Panel>
+          )}
+        </>
+      )}
 
       <AiPriority pu={d.pu} />
 

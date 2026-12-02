@@ -20,6 +20,7 @@ from . import i18n as I
 from . import labels as L
 from . import review
 from .service import LIST_COLS, bidders_table, checks_for, clean, entity, lot_item, present, signals
+from .pairs import pair_history
 from .store import cache, lots, protocols
 from .store import population_totals as totals
 
@@ -390,6 +391,7 @@ def commission_report(trade_id: int, deal_id: int | None, mask: bool) -> dict | 
         "ss": ind,
         # supplier–supplier (route A) check steps only; route B checks never reach the commission
         "checks": checks_for(r, route="A"),
+        "pair": pair_history(trade_id, audience="commission"),
         "protocol": prot,
         "recommendation": _ss_recommendation(ind),
         "commission_actions": [review.commission_view(c) for c in st.get("commission", [])],

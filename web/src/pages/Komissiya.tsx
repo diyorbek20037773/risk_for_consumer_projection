@@ -9,6 +9,7 @@ import { useMask } from "../mask";
 import { useApi } from "../useApi";
 import { Bidders } from "./LotCard";
 import LegalRef from "../components/LegalRef";
+import { PairHistoryView, PriceAxis, SubmitTimeline } from "../components/BidCharts";
 
 const t = uz.komissiya;
 const CURRENT_STEP = 3; // "Risk tekshiruvi" — the check happens before the protocol is finalised and the contract signed
@@ -215,6 +216,18 @@ function Report({ r, onDone }: { r: CommissionReport; onDone: () => void }) {
           ))}
         </div>
       </Panel>
+
+      {r.protocol.available && r.protocol.bidders.length > 0 && (
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Panel title={uz.bids.priceTitle} note={uz.bids.priceNote}>
+            <PriceAxis bidders={r.protocol.bidders} start={r.protocol.start_amount ?? r.start_amount} tone="commission" />
+            {r.pair.available && <div className="mt-3"><PairHistoryView pair={r.pair} tone="commission" /></div>}
+          </Panel>
+          <Panel title={uz.bids.timeTitle} note={uz.bids.timeNote}>
+            <SubmitTimeline bidders={r.protocol.bidders} />
+          </Panel>
+        </div>
+      )}
 
       {r.checks.length > 0 && <Checklist items={r.checks} />}
 

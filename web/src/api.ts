@@ -91,6 +91,7 @@ export interface LotDetail extends LotItem {
     eval_method?: string | null;
     min_score?: number | null;
     commission_size?: number | null;
+    start_amount?: number | null;
   };
   recommendation: { case: string; text: string; notes: string[] };
   verdict: string;
@@ -98,6 +99,8 @@ export interface LotDetail extends LotItem {
   /** PU review-priority rank (never a probability). */
   pu: { available: boolean; top_pct: number | null; top: boolean; reasons: string[]; checks: string[]; n_scored?: number };
   checks_all: string[];
+  pair: PairHistory;
+  decorative_signal: boolean;
   red_threshold: number;
   model_version: string;
   review: { status: string; status_label: string; commission_last: CommissionAction | null };
@@ -289,6 +292,8 @@ export interface CommissionReport extends CommissionSafe {
   ss: SsIndicator;
   /** Route A (supplier–supplier) check steps only. */
   checks: string[];
+  /** Neutral fact only: how often winner and runner-up bid together before. */
+  pair: { available: boolean; count: number };
   protocol: LotDetail["protocol"];
   recommendation: { case: string; text: string; notes: string[]; primary_action: "refer" | "explain" | null };
   commission_actions: CommissionAction[];
@@ -385,6 +390,16 @@ export interface DistrictsResp {
   name: string;
   districts: { district: string; key: string; lat: number; lng: number; lots: number }[];
   unmatched: { district: string; lots: number }[];
+}
+
+export interface PairHistory {
+  available: boolean;
+  count: number;
+  a_wins?: number;
+  b_wins?: number;
+  b_reserve?: number;
+  items?: { trade_id: number; date: string | null; won: "a" | "b" | "other" }[];
+  as_of?: string | null;
 }
 
 export class ApiError extends Error {
