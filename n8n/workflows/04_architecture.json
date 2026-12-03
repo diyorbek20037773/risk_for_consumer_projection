@@ -1,0 +1,620 @@
+{
+ "id": "riskArchitect001",
+ "name": "Risk — platforma sxemasi (n8n)",
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "errorWorkflow": "riskErrors000001"
+ },
+ "nodes": [
+  {
+   "id": "n0",
+   "name": "Sarlavha",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    700,
+    -420
+   ],
+   "parameters": {
+    "width": 1700,
+    "height": 150,
+    "color": 7,
+    "content": "# Risk — AI Tender Monitoring Platform (n8n + AI)\nTil biriktiriş va affillanganlik signallari · natija faqat **\"tekşiruvga tavsiya etiladi\"**, qarorni inson qiladi"
+   }
+  },
+  {
+   "id": "n1",
+   "name": "1 · Ingestion & Enrichment",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -80,
+    -240
+   ],
+   "parameters": {
+    "width": 1360,
+    "height": 1080,
+    "color": 5,
+    "content": "## 1 · Ingestion & Enrichment\nMa'lumotlarni yiğiş va boyitiş (keşdagi oçiq ma'lumot, saytlarga yuklama yöq)"
+   }
+  },
+  {
+   "id": "n2",
+   "name": "2 · Graph Analysis Engine",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1320,
+    -240
+   ],
+   "parameters": {
+    "width": 1440,
+    "height": 1080,
+    "color": 4,
+    "content": "## 2 · Graph Analysis Engine\nBoğliqlik tahlili va risk baholaş"
+   }
+  },
+  {
+   "id": "n3",
+   "name": "Tahlil indikatorlari",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    1560,
+    -110
+   ],
+   "parameters": {
+    "width": 760,
+    "height": 230,
+    "color": 7,
+    "content": "### Tahlil indikatorlari\n✅ Umumiy ta'sisçilik · ✅ Umumiy rahbar · ✅ Umumiy manzil / telefon\n✅ Narx naqşlari · ✅ Ğoliblik rotatsiyasi (rad etiş zanjiri) · ✅ Yangi juftlik\n⏳ Tarixiy özgarişlar (Adliya tarixi) · ⏳ Işlab çiqariş quvvati — integratsiyadan keyin"
+   }
+  },
+  {
+   "id": "n4",
+   "name": "3 · Investigation Agent",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    2800,
+    -240
+   ],
+   "parameters": {
+    "width": 1100,
+    "height": 1080,
+    "color": 6,
+    "content": "## 3 · Investigation Agent\nTahlilçi yordamçisi · hozir: shablon + VM-653 (lokal, LLM yöq)\nQwen / Gemma (lokal) — keyingi bosqich"
+   }
+  },
+  {
+   "id": "n5",
+   "name": "Ishga tushirish (demo)",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    -20,
+    260
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "n6",
+   "name": "Schedule Trigger",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    -20,
+    460
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 6
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "n7",
+   "name": "Merge",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3.2,
+   "position": [
+    560,
+    300
+   ],
+   "parameters": {
+    "mode": "append",
+    "numberInputs": 4
+   }
+  },
+  {
+   "id": "n8",
+   "name": "OrgInfo — kompaniyalar, rahbarlar",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    260,
+    0
+   ],
+   "parameters": {
+    "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe n8n\\steps.py source orginfo"
+   }
+  },
+  {
+   "id": "n9",
+   "name": "eTender / dxarid — lotlar, ğoliblar",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    260,
+    200
+   ],
+   "parameters": {
+    "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe n8n\\steps.py source etender"
+   }
+  },
+  {
+   "id": "n10",
+   "name": "Bayonnomalar (PDF) — takliflar",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    260,
+    400
+   ],
+   "parameters": {
+    "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe n8n\\steps.py source protocols"
+   }
+  },
+  {
+   "id": "n11",
+   "name": "Gemini API — qöşimça kontekst",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    260,
+    600
+   ],
+   "parameters": {
+    "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe n8n\\steps.py source gemini"
+   }
+  },
+  {
+   "id": "n12",
+   "name": "Code (Normalize)",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    800,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// stdout of each source -> one clean JSON item\nreturn $input.all().map(i => {\n  const line = (i.json.stdout || '').trim().split('\\n').pop();\n  return { json: JSON.parse(line) };\n});"
+   }
+  },
+  {
+   "id": "n13",
+   "name": "Markaziy baza (Parquet + DuckDB)",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    1040,
+    300
+   ],
+   "parameters": {
+    "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe n8n\\steps.py store"
+   },
+   "executeOnce": true
+  },
+  {
+   "id": "n14",
+   "name": "Python (NetworkX) — boğliqlik grafi",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    1400,
+    300
+   ],
+   "parameters": {
+    "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe n8n\\steps.py graph"
+   },
+   "executeOnce": true
+  },
+  {
+   "id": "n15",
+   "name": "Risk baholaş — AI agent (replay)",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    1640,
+    300
+   ],
+   "parameters": {
+    "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe -m agent.run --mode replay --n 6 --delay 0"
+   },
+   "executeOnce": true
+  },
+  {
+   "id": "n16",
+   "name": "Natijalar (lotlar)",
+   "type": "n8n-nodes-base.executeCommand",
+   "typeVersion": 1,
+   "position": [
+    1880,
+    300
+   ],
+   "parameters": {
+    "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe n8n\\steps.py cases"
+   },
+   "executeOnce": true
+  },
+  {
+   "id": "n17",
+   "name": "Lotlarga ajratiş",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2120,
+    300
+   ],
+   "parameters": {
+    "jsCode": "const line = ($json.stdout || '').trim().split('\\n').pop();\nconst d = JSON.parse(line);\nreturn d.cases.map(c => ({ json: c }));"
+   }
+  },
+  {
+   "id": "n18",
+   "name": "Risk ≥ chegara?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2360,
+    300
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.status }}",
+       "rightValue": "agent_recommended",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "n19",
+   "name": "Create Case",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2600,
+    180
+   ],
+   "parameters": {
+    "jsCode": "return $input.all().map(i => ({ json: {\n  case_id: 'CASE-' + i.json.trade_id,\n  trade_id: i.json.trade_id,\n  title: i.json.title,\n  customer: i.json.customer,\n  score: i.json.score,\n  status: 'tekşiruvga tavsiya etiladi',\n  evidence: i.json.evidence_uz,\n  checks: i.json.checks_uz,\n  vm653: i.json.vm653,\n  sources: i.json.source_urls\n} }));"
+   }
+  },
+  {
+   "id": "n20",
+   "name": "Monitoring (doimiy nazorat)",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    2600,
+    460
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "n21",
+   "name": "AI Agent (Investigation Copilot)",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2880,
+    180
+   ],
+   "parameters": {
+    "jsCode": "// Case dossier from verified evidence only (templates, no LLM). Never an accusation.\nreturn $input.all().map(i => { const c = i.json; return { json: {\n  case_id: c.case_id,\n  xulosa: `Lot ${c.trade_id}: risk balli ${c.score}/100 — tekşiruvga tavsiya etiladi.`,\n  dalillar: c.evidence || [],\n  tekshiruv_savollari: c.checks || [],\n  vm653: c.vm653 || [],\n  manbalar: c.sources || [],\n  eslatma: 'Bu ayblov emas. Xulosani inspektor chiqaradi.',\n  model: 'shablon + VM-653 (lokal, LLM yöq)'\n} }; });"
+   }
+  },
+  {
+   "id": "n22",
+   "name": "Case Dossier (JSON)",
+   "type": "n8n-nodes-base.convertToFile",
+   "typeVersion": 1.1,
+   "position": [
+    3120,
+    180
+   ],
+   "parameters": {
+    "operation": "toJson",
+    "options": {
+     "fileName": "case_dossiers.json"
+    }
+   }
+  },
+  {
+   "id": "n23",
+   "name": "Saqlaş: case_dossiers.json",
+   "type": "n8n-nodes-base.readWriteFile",
+   "typeVersion": 1,
+   "position": [
+    3360,
+    180
+   ],
+   "parameters": {
+    "operation": "write",
+    "fileName": "D:/myprojects/hackathon_consumer_protection/data/agent/case_dossiers.json",
+    "options": {}
+   }
+  },
+  {
+   "id": "n24",
+   "name": "Inspektor uçun tayyor iş paketi",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    3600,
+    180
+   ],
+   "parameters": {}
+  }
+ ],
+ "connections": {
+  "Ishga tushirish (demo)": {
+   "main": [
+    [
+     {
+      "node": "OrgInfo — kompaniyalar, rahbarlar",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "eTender / dxarid — lotlar, ğoliblar",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Bayonnomalar (PDF) — takliflar",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Gemini API — qöşimça kontekst",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Schedule Trigger": {
+   "main": [
+    [
+     {
+      "node": "OrgInfo — kompaniyalar, rahbarlar",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "eTender / dxarid — lotlar, ğoliblar",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Bayonnomalar (PDF) — takliflar",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Gemini API — qöşimça kontekst",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "OrgInfo — kompaniyalar, rahbarlar": {
+   "main": [
+    [
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "eTender / dxarid — lotlar, ğoliblar": {
+   "main": [
+    [
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "Bayonnomalar (PDF) — takliflar": {
+   "main": [
+    [
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 2
+     }
+    ]
+   ]
+  },
+  "Gemini API — qöşimça kontekst": {
+   "main": [
+    [
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 3
+     }
+    ]
+   ]
+  },
+  "Merge": {
+   "main": [
+    [
+     {
+      "node": "Code (Normalize)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Code (Normalize)": {
+   "main": [
+    [
+     {
+      "node": "Markaziy baza (Parquet + DuckDB)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Markaziy baza (Parquet + DuckDB)": {
+   "main": [
+    [
+     {
+      "node": "Python (NetworkX) — boğliqlik grafi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Python (NetworkX) — boğliqlik grafi": {
+   "main": [
+    [
+     {
+      "node": "Risk baholaş — AI agent (replay)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Risk baholaş — AI agent (replay)": {
+   "main": [
+    [
+     {
+      "node": "Natijalar (lotlar)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Natijalar (lotlar)": {
+   "main": [
+    [
+     {
+      "node": "Lotlarga ajratiş",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lotlarga ajratiş": {
+   "main": [
+    [
+     {
+      "node": "Risk ≥ chegara?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Risk ≥ chegara?": {
+   "main": [
+    [
+     {
+      "node": "Create Case",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Monitoring (doimiy nazorat)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Create Case": {
+   "main": [
+    [
+     {
+      "node": "AI Agent (Investigation Copilot)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AI Agent (Investigation Copilot)": {
+   "main": [
+    [
+     {
+      "node": "Case Dossier (JSON)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Case Dossier (JSON)": {
+   "main": [
+    [
+     {
+      "node": "Saqlaş: case_dossiers.json",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Saqlaş: case_dossiers.json": {
+   "main": [
+    [
+     {
+      "node": "Inspektor uçun tayyor iş paketi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "pinData": {}
+}
