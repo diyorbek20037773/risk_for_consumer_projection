@@ -2,7 +2,7 @@
 
 ## 0. Kontekst (o'qib chiq, keyin boshla)
 - Loyiha: **Risk** (jamoa NeoTech, AI-10 "Tenderlarda til biriktirishni aniqlash"). Repo: `D:\myprojects\hackathon_consumer_protection`. Avval `CLAUDE.md` ni o'qi.
-- Mavjud demo video: `docs/friend_app/final/Risk_demo_pro.mp4` (1:46, 1920×1080, o'zbekcha ovoz bilan). U `scripts/demo_video_pro.py` bilan yasalgan. Bu skript modulli: sahnalar, yozuvlar, ring/spotlight, `--scenes`. Ovoz `scripts/tts_gemini.py` orqali chiqadi (Gemini TTS, ovoz "Charon", kesh `docs/friend_app/final/tts_cache/`).
+- Mavjud demo video: `docs/friend_app/final/Risk_demo_pro.mp4` (1:46, 1920×1080, o'zbekcha ovoz bilan). U `scripts/demo_video_pro.py` bilan yasalgan. Bu skript modulli: sahnalar, yozuvlar, ring/spotlight, `--scenes`. Ovoz `scripts/tts_gemini.py` orqali chiqadi (Gemini TTS, ovoz "Kore" (foydalanuvchi tanlagan), kesh `docs/friend_app/final/tts_cache/`).
 - Hozirgi sahnalar: umumiy (ma'lumot oqimi) → agent jurnali → bosh sahifa → lot kartochkasi → lot 78/100 → tarmoq + halqalar → komissiya a'zosi → yakuniy kartochka.
 - Ilova: http://46.8.194.107:8090 (hamkorning build'i).
 - **Hamkor ilovani yangiladi (2026-12-04).** Shuning uchun **"/" va /tarmoq sahnalarini yangi build'dan qayta yoz**. Yozishdan oldin sayt ochilishini tekshir: deploy paytida ~1 daqiqa ishlamaydi, to'liq qayta yig'ish ~3 daqiqa davom etadi.
@@ -45,7 +45,7 @@ Shriftlar: Manrope (sarlavha), Inter (matn). Har bitda tepada **katta qalin sarl
 Harakat: easing (ease-out), nodlarda yengil "nafas olish" (scale 1→1.04), zarrachalarda trail effekti, butun sahna davomida sekin kamera zoom (1.0→1.08).
 
 ## 4. Ovoz (Gemini TTS)
-- `scripts/tts_gemini.py` ni qayta ishlat: model `gemini-3.8-flash-tts`, ovoz "Charon", natija kesh qilinadi.
+- `scripts/tts_gemini.py` ni qayta ishlat: model `gemini-3.8-flash-tts`, ovoz "Kore" (foydalanuvchi tanlagan), natija kesh qilinadi.
 - **Ko'pi bilan 1–2 ta yangi TTS so'rovi** (kvota kam).
 - TTS matni **standart lotin**da bo'lsin (o', g', sh, ch), chunki shunda talaffuz to'g'ri chiqadi. Ekrandagi yozuvlar esa yangi alifboda.
 - Matn (bitlarga moslab qisqartirsa bo'ladi, lekin yangi da'vo yoki raqam qo'shma):
