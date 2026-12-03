@@ -1,10 +1,10 @@
 {
  "meta": {
-  "generated_at": "2026-12-03T11:24:02+05:00",
+  "generated_at": "2026-12-03T13:39:40+05:00",
   "mode": "replay",
-  "run_id": "02a256de",
+  "run_id": "f17c94b3",
   "registry_weight": 1.029,
-  "min_amount": 500000000,
+  "min_amount": 0,
   "note": "Risk signals for review, not accusations. No person data; kinship heuristic not published.",
   "credit": "Risk AI agent: NeoTech"
  },
@@ -48,7 +48,7 @@
    ],
    "hours_to_contract": null,
    "from_commission": false,
-   "status": "agent_watch",
+   "status": "agent_recommended",
    "winner_stir": "206942210",
    "reserve_stir": "311177841",
    "registry_status": "registry_not_fetched",
@@ -68,7 +68,7 @@
    "source_urls": [
     "https://etender.uzex.uz/lot/524346"
    ],
-   "processed_at": "2026-12-03T11:23:31+05:00",
+   "processed_at": "2026-12-03T13:37:19+05:00",
    "mode": "replay"
   },
   {
@@ -132,7 +132,7 @@
     "https://orginfo.uz/uz/search/all/?q=310630294",
     "https://orginfo.uz/uz/search/all/?q=303372643"
    ],
-   "processed_at": "2026-12-03T11:23:32+05:00",
+   "processed_at": "2026-12-03T13:37:21+05:00",
    "mode": "replay"
   },
   {
@@ -196,7 +196,7 @@
     "https://orginfo.uz/uz/search/all/?q=311183961",
     "https://orginfo.uz/uz/search/all/?q=309429605"
    ],
-   "processed_at": "2026-12-03T11:23:33+05:00",
+   "processed_at": "2026-12-03T13:37:26+05:00",
    "mode": "replay"
   },
   {
@@ -260,7 +260,7 @@
     "https://orginfo.uz/uz/search/all/?q=304115138",
     "https://orginfo.uz/uz/search/all/?q=303388449"
    ],
-   "processed_at": "2026-12-03T11:23:34+05:00",
+   "processed_at": "2026-12-03T13:37:28+05:00",
    "mode": "replay"
   },
   {
@@ -324,7 +324,7 @@
     "https://orginfo.uz/uz/search/all/?q=303365682",
     "https://orginfo.uz/uz/search/all/?q=306280978"
    ],
-   "processed_at": "2026-12-03T11:23:35+05:00",
+   "processed_at": "2026-12-03T13:37:30+05:00",
    "mode": "replay"
   },
   {
@@ -373,7 +373,7 @@
     "https://orginfo.uz/uz/search/all/?q=200610754",
     "https://orginfo.uz/uz/search/all/?q=306089873"
    ],
-   "processed_at": "2026-12-03T11:23:40+05:00",
+   "processed_at": "2026-12-03T13:37:57+05:00",
    "mode": "replay"
   },
   {
@@ -437,7 +437,7 @@
     "https://orginfo.uz/uz/search/all/?q=312664963",
     "https://orginfo.uz/uz/search/all/?q=311866214"
    ],
-   "processed_at": "2026-12-03T11:23:41+05:00",
+   "processed_at": "2026-12-03T13:37:59+05:00",
    "mode": "replay"
   },
   {
@@ -486,7 +486,7 @@
     "https://orginfo.uz/uz/search/all/?q=310863321",
     "https://orginfo.uz/uz/search/all/?q=301667695"
    ],
-   "processed_at": "2026-12-03T11:23:41+05:00",
+   "processed_at": "2026-12-03T13:38:01+05:00",
    "mode": "replay"
   },
   {
@@ -550,7 +550,7 @@
     "https://orginfo.uz/uz/search/all/?q=308849470",
     "https://orginfo.uz/uz/search/all/?q=307746481"
    ],
-   "processed_at": "2026-12-03T11:23:42+05:00",
+   "processed_at": "2026-12-03T13:38:03+05:00",
    "mode": "replay"
   },
   {
@@ -599,7 +599,7 @@
     "https://orginfo.uz/uz/search/all/?q=304748229",
     "https://orginfo.uz/uz/search/all/?q=312388966"
    ],
-   "processed_at": "2026-12-03T11:23:42+05:00",
+   "processed_at": "2026-12-03T13:38:06+05:00",
    "mode": "replay"
   },
   {
@@ -648,7 +648,7 @@
     "https://orginfo.uz/uz/search/all/?q=306806178",
     "https://orginfo.uz/uz/search/all/?q=308904387"
    ],
-   "processed_at": "2026-12-03T11:23:43+05:00",
+   "processed_at": "2026-12-03T13:38:08+05:00",
    "mode": "replay"
   },
   {
@@ -712,7 +712,7 @@
     "https://orginfo.uz/uz/search/all/?q=201121254",
     "https://orginfo.uz/uz/search/all/?q=201188456"
    ],
-   "processed_at": "2026-12-03T11:23:43+05:00",
+   "processed_at": "2026-12-03T13:38:10+05:00",
    "mode": "replay"
   },
   {
@@ -776,7 +776,7 @@
     "https://orginfo.uz/uz/search/all/?q=301519070",
     "https://orginfo.uz/uz/search/all/?q=305815777"
    ],
-   "processed_at": "2026-12-03T11:23:44+05:00",
+   "processed_at": "2026-12-03T13:38:12+05:00",
    "mode": "replay"
   },
   {
@@ -851,7 +851,7 @@
     "https://orginfo.uz/uz/search/all/?q=301622443",
     "https://orginfo.uz/uz/search/all/?q=311664275"
    ],
-   "processed_at": "2026-12-03T11:23:44+05:00",
+   "processed_at": "2026-12-03T13:38:14+05:00",
    "mode": "replay"
   },
   {
@@ -900,7 +900,7 @@
     "https://orginfo.uz/uz/search/all/?q=307890258",
     "https://orginfo.uz/uz/search/all/?q=310826144"
    ],
-   "processed_at": "2026-12-03T11:23:46+05:00",
+   "processed_at": "2026-12-03T13:38:25+05:00",
    "mode": "replay"
   },
   {
@@ -964,7 +964,7 @@
     "https://orginfo.uz/uz/search/all/?q=306591037",
     "https://orginfo.uz/uz/search/all/?q=304623337"
    ],
-   "processed_at": "2026-12-03T11:23:47+05:00",
+   "processed_at": "2026-12-03T13:38:26+05:00",
    "mode": "replay"
   },
   {
@@ -1028,7 +1028,7 @@
     "https://orginfo.uz/uz/search/all/?q=311415988",
     "https://orginfo.uz/uz/search/all/?q=302137049"
    ],
-   "processed_at": "2026-12-03T11:23:47+05:00",
+   "processed_at": "2026-12-03T13:38:29+05:00",
    "mode": "replay"
   },
   {
@@ -1077,7 +1077,7 @@
     "https://orginfo.uz/uz/search/all/?q=307504348",
     "https://orginfo.uz/uz/search/all/?q=206980663"
    ],
-   "processed_at": "2026-12-03T11:23:48+05:00",
+   "processed_at": "2026-12-03T13:38:31+05:00",
    "mode": "replay"
   },
   {
@@ -1126,7 +1126,7 @@
     "https://orginfo.uz/uz/search/all/?q=303528462",
     "https://orginfo.uz/uz/search/all/?q=303224066"
    ],
-   "processed_at": "2026-12-03T11:23:49+05:00",
+   "processed_at": "2026-12-03T13:38:34+05:00",
    "mode": "replay"
   },
   {
@@ -1202,7 +1202,7 @@
     "https://orginfo.uz/uz/search/all/?q=313309112",
     "https://orginfo.uz/uz/search/all/?q=302472986"
    ],
-   "processed_at": "2026-12-03T11:23:49+05:00",
+   "processed_at": "2026-12-03T13:38:36+05:00",
    "mode": "replay"
   },
   {
@@ -1277,7 +1277,7 @@
     "https://orginfo.uz/uz/search/all/?q=302436049",
     "https://orginfo.uz/uz/search/all/?q=204636853"
    ],
-   "processed_at": "2026-12-03T11:23:49+05:00",
+   "processed_at": "2026-12-03T13:38:39+05:00",
    "mode": "replay"
   },
   {
@@ -1341,7 +1341,7 @@
     "https://orginfo.uz/uz/search/all/?q=310859927",
     "https://orginfo.uz/uz/search/all/?q=305829514"
    ],
-   "processed_at": "2026-12-03T11:23:50+05:00",
+   "processed_at": "2026-12-03T13:38:42+05:00",
    "mode": "replay"
   },
   {
@@ -1405,7 +1405,7 @@
     "https://orginfo.uz/uz/search/all/?q=307166405",
     "https://orginfo.uz/uz/search/all/?q=307053973"
    ],
-   "processed_at": "2026-12-03T11:23:51+05:00",
+   "processed_at": "2026-12-03T13:38:45+05:00",
    "mode": "replay"
   },
   {
@@ -1454,7 +1454,7 @@
     "https://orginfo.uz/uz/search/all/?q=203195074",
     "https://orginfo.uz/uz/search/all/?q=310650714"
    ],
-   "processed_at": "2026-12-03T11:23:51+05:00",
+   "processed_at": "2026-12-03T13:38:46+05:00",
    "mode": "replay"
   },
   {
@@ -1503,7 +1503,7 @@
     "https://orginfo.uz/uz/search/all/?q=307553533",
     "https://orginfo.uz/uz/search/all/?q=309370064"
    ],
-   "processed_at": "2026-12-03T11:23:52+05:00",
+   "processed_at": "2026-12-03T13:38:48+05:00",
    "mode": "replay"
   },
   {
@@ -1552,7 +1552,7 @@
     "https://orginfo.uz/uz/search/all/?q=307553533",
     "https://orginfo.uz/uz/search/all/?q=309370064"
    ],
-   "processed_at": "2026-12-03T11:23:52+05:00",
+   "processed_at": "2026-12-03T13:38:50+05:00",
    "mode": "replay"
   },
   {
@@ -1601,7 +1601,7 @@
     "https://orginfo.uz/uz/search/all/?q=203382372",
     "https://orginfo.uz/uz/search/all/?q=204379872"
    ],
-   "processed_at": "2026-12-03T11:23:53+05:00",
+   "processed_at": "2026-12-03T13:38:51+05:00",
    "mode": "replay"
   },
   {
@@ -1650,7 +1650,7 @@
     "https://orginfo.uz/uz/search/all/?q=203382372",
     "https://orginfo.uz/uz/search/all/?q=204379872"
    ],
-   "processed_at": "2026-12-03T11:23:53+05:00",
+   "processed_at": "2026-12-03T13:38:53+05:00",
    "mode": "replay"
   },
   {
@@ -1699,7 +1699,7 @@
     "https://orginfo.uz/uz/search/all/?q=203382372",
     "https://orginfo.uz/uz/search/all/?q=204379872"
    ],
-   "processed_at": "2026-12-03T11:23:53+05:00",
+   "processed_at": "2026-12-03T13:38:54+05:00",
    "mode": "replay"
   },
   {
@@ -1748,7 +1748,7 @@
     "https://orginfo.uz/uz/search/all/?q=203382372",
     "https://orginfo.uz/uz/search/all/?q=204379872"
    ],
-   "processed_at": "2026-12-03T11:23:54+05:00",
+   "processed_at": "2026-12-03T13:38:56+05:00",
    "mode": "replay"
   },
   {
@@ -1797,7 +1797,7 @@
     "https://orginfo.uz/uz/search/all/?q=311863219",
     "https://orginfo.uz/uz/search/all/?q=201188456"
    ],
-   "processed_at": "2026-12-03T11:23:54+05:00",
+   "processed_at": "2026-12-03T13:38:57+05:00",
    "mode": "replay"
   },
   {
@@ -1846,7 +1846,7 @@
     "https://orginfo.uz/uz/search/all/?q=310650714",
     "https://orginfo.uz/uz/search/all/?q=307413453"
    ],
-   "processed_at": "2026-12-03T11:23:54+05:00",
+   "processed_at": "2026-12-03T13:38:59+05:00",
    "mode": "replay"
   },
   {
@@ -1895,7 +1895,7 @@
     "https://orginfo.uz/uz/search/all/?q=204125627",
     "https://orginfo.uz/uz/search/all/?q=303315142"
    ],
-   "processed_at": "2026-12-03T11:23:55+05:00",
+   "processed_at": "2026-12-03T13:39:01+05:00",
    "mode": "replay"
   },
   {
@@ -1944,7 +1944,7 @@
     "https://orginfo.uz/uz/search/all/?q=303315142",
     "https://orginfo.uz/uz/search/all/?q=305025755"
    ],
-   "processed_at": "2026-12-03T11:23:55+05:00",
+   "processed_at": "2026-12-03T13:39:03+05:00",
    "mode": "replay"
   },
   {
@@ -2008,7 +2008,7 @@
     "https://orginfo.uz/uz/search/all/?q=305693890",
     "https://orginfo.uz/uz/search/all/?q=312631023"
    ],
-   "processed_at": "2026-12-03T11:23:56+05:00",
+   "processed_at": "2026-12-03T13:39:04+05:00",
    "mode": "replay"
   },
   {
@@ -2072,7 +2072,7 @@
     "https://orginfo.uz/uz/search/all/?q=305765967",
     "https://orginfo.uz/uz/search/all/?q=302860242"
    ],
-   "processed_at": "2026-12-03T11:23:59+05:00",
+   "processed_at": "2026-12-03T13:39:16+05:00",
    "mode": "replay"
   },
   {
@@ -2147,7 +2147,7 @@
     "https://orginfo.uz/uz/search/all/?q=310587640",
     "https://orginfo.uz/uz/search/all/?q=302617503"
    ],
-   "processed_at": "2026-12-03T11:23:59+05:00",
+   "processed_at": "2026-12-03T13:39:18+05:00",
    "mode": "replay"
   },
   {
@@ -2196,7 +2196,7 @@
     "https://orginfo.uz/uz/search/all/?q=302967203",
     "https://orginfo.uz/uz/search/all/?q=310602645"
    ],
-   "processed_at": "2026-12-03T11:24:00+05:00",
+   "processed_at": "2026-12-03T13:39:20+05:00",
    "mode": "replay"
   },
   {
@@ -2260,7 +2260,7 @@
     "https://orginfo.uz/uz/search/all/?q=304897732",
     "https://orginfo.uz/uz/search/all/?q=303284293"
    ],
-   "processed_at": "2026-12-03T11:24:00+05:00",
+   "processed_at": "2026-12-03T13:39:23+05:00",
    "mode": "replay"
   },
   {
@@ -2324,7 +2324,7 @@
     "https://orginfo.uz/uz/search/all/?q=204277612",
     "https://orginfo.uz/uz/search/all/?q=205299924"
    ],
-   "processed_at": "2026-12-03T11:24:01+05:00",
+   "processed_at": "2026-12-03T13:39:25+05:00",
    "mode": "replay"
   },
   {
@@ -2399,7 +2399,94 @@
     "https://orginfo.uz/uz/search/all/?q=204277612",
     "https://orginfo.uz/uz/search/all/?q=305687494"
    ],
-   "processed_at": "2026-12-03T11:24:01+05:00",
+   "processed_at": "2026-12-03T13:39:27+05:00",
+   "mode": "replay"
+  },
+  {
+   "lot_id": "26110012526760",
+   "trade_id": 526760,
+   "title": "Kabel",
+   "customer": "Ўзбекистон Республикаси Президенти Администрацияси Маъмурий биноларга хизмат кўрсатиш бошкармаси",
+   "region": null,
+   "region_name": null,
+   "sector": null,
+   "amount_som": 29440000.0,
+   "score": 0,
+   "agent_score": 0,
+   "score_raw": 0.0,
+   "signals": [],
+   "has_protocol": true,
+   "n_participants": 2,
+   "protocol_date": "2026-12-02 11:22:25",
+   "batch_size": 1,
+   "batch_lot_ids": [
+    "26110012526760"
+   ],
+   "hours_to_contract": null,
+   "from_commission": false,
+   "status": "agent_watch",
+   "winner_stir": null,
+   "reserve_stir": null,
+   "registry_status": "no_reserve",
+   "links": {},
+   "evidence_uz": [],
+   "checks_uz": [],
+   "vm653": [],
+   "source_urls": [
+    "https://etender.uzex.uz/lot/526760"
+   ],
+   "processed_at": "2026-12-03T13:39:28+05:00",
+   "mode": "replay"
+  },
+  {
+   "lot_id": "26110012526732",
+   "trade_id": 526732,
+   "title": "Муйнак тумани Арал тенгизи киргогида артемия цистасининг мавсумий йигим ва сотиш даврида муасасанинг иш самарадорлигин оширишда ишчи ходимларга барча шарт-шариотларни яратишда иссик овкат билан таминл",
+   "customer": "Арал артемия санаат Давлат муассасаси",
+   "region": null,
+   "region_name": null,
+   "sector": null,
+   "amount_som": 167362905.0,
+   "score": 9,
+   "agent_score": 9,
+   "score_raw": 0.5,
+   "signals": [
+    {
+     "code": "low_comp_no_drop",
+     "family": "narx",
+     "weight": 0.5,
+     "text_uz": "Savdoda 2 ta ishtirokchi qatnashgan va narx atigi 0.0% ga tushgan.",
+     "check_uz": "Nega faqat kam ishtirokchi qatnashganini tekshiring: e'lon muddati, talablar va chetlatilganlar.",
+     "vm653": "VM-653, 2-ilova, №7"
+    }
+   ],
+   "has_protocol": true,
+   "n_participants": 2,
+   "protocol_date": "2026-12-02 11:02:51",
+   "batch_size": 1,
+   "batch_lot_ids": [
+    "26110012526732"
+   ],
+   "hours_to_contract": null,
+   "from_commission": false,
+   "status": "agent_watch",
+   "winner_stir": "311404764",
+   "reserve_stir": "303142010",
+   "registry_status": "registry_not_fetched",
+   "links": {},
+   "evidence_uz": [
+    "Savdoda 2 ta ishtirokchi qatnashgan va narx atigi 0.0% ga tushgan."
+   ],
+   "checks_uz": [
+    "Nega faqat kam ishtirokchi qatnashganini tekshiring: e'lon muddati, talablar va chetlatilganlar."
+   ],
+   "vm653": [
+    "VM-653, 2-ilova, №7"
+   ],
+   "source_urls": [
+    "https://etender.uzex.uz/lot/526732"
+   ],
+   "processed_at": "2026-12-03T13:39:37+05:00",
    "mode": "replay"
   },
   {
@@ -2435,120 +2522,7 @@
    "source_urls": [
     "https://etender.uzex.uz/lot/525321"
    ],
-   "processed_at": "2026-12-03T11:24:02+05:00",
-   "mode": "replay"
-  },
-  {
-   "lot_id": "26120012526649",
-   "trade_id": 526649,
-   "title": "Шеробод т йўллардан фойдаланиш корхонаси д/м 4р-23ж \" м-39 автойулидан - шеробод шахрига кириш \"  а\\й 0-6 км реконструкция   свeтофор ўрнатиш ишларини бажариш учун пудратчи ташкилот аниклаш",
-   "customer": "\"SHEROBOD TUMAN YO`LLARDAN FOYDALANISH KORXONASI\" DM",
-   "region": null,
-   "region_name": null,
-   "sector": null,
-   "amount_som": 761480931.05,
-   "score": 15,
-   "agent_score": 15,
-   "score_raw": 0.81,
-   "signals": [
-    {
-     "code": "low_comp_no_drop",
-     "family": "narx",
-     "weight": 0.5,
-     "text_uz": "Savdoda 2 ta ishtirokchi qatnashgan va narx atigi 0.0% ga tushgan.",
-     "check_uz": "Nega faqat kam ishtirokchi qatnashganini tekshiring: e'lon muddati, talablar va chetlatilganlar.",
-     "vm653": "VM-653, 2-ilova, №7"
-    },
-    {
-     "code": "fast_submissions",
-     "family": "vaqt",
-     "weight": 0.31,
-     "text_uz": "Ikki taklif 10 daqiqadan kam farq bilan yuborilgan.",
-     "check_uz": "Takliflar yuborilgan IP manzil va ERI imzolovchisini UZEX'dan so'rang.",
-     "vm653": "VM-653, 2-ilova, №22 (bilvosita)"
-    }
-   ],
-   "has_protocol": true,
-   "n_participants": 2,
-   "protocol_date": "2026-12-01 17:23:24",
-   "batch_size": 1,
-   "batch_lot_ids": [
-    "26120012526649"
-   ],
-   "hours_to_contract": null,
-   "from_commission": false,
-   "status": "agent_recommended",
-   "winner_stir": null,
-   "reserve_stir": null,
-   "registry_status": "no_reserve",
-   "links": {},
-   "evidence_uz": [
-    "Savdoda 2 ta ishtirokchi qatnashgan va narx atigi 0.0% ga tushgan.",
-    "Ikki taklif 10 daqiqadan kam farq bilan yuborilgan."
-   ],
-   "checks_uz": [
-    "Nega faqat kam ishtirokchi qatnashganini tekshiring: e'lon muddati, talablar va chetlatilganlar.",
-    "Takliflar yuborilgan IP manzil va ERI imzolovchisini UZEX'dan so'rang."
-   ],
-   "vm653": [
-    "VM-653, 2-ilova, №7",
-    "VM-653, 2-ilova, №22 (bilvosita)"
-   ],
-   "source_urls": [
-    "https://etender.uzex.uz/lot/526649"
-   ],
-   "processed_at": "2026-12-03T11:24:02+05:00",
-   "mode": "replay"
-  },
-  {
-   "lot_id": "26121006522156",
-   "trade_id": 522156,
-   "title": "«O'zsanoatqurilishbank» ATB uchun  «Sun’iy intellekt texnologiyalariga asoslangan intellektual videokuzatuv tizimi negizida bankning Situatsion markazini tashkil etish»",
-   "customer": "\"O`ZBEKISTON SANOAT-QURILISH BANK\" ATB",
-   "region": null,
-   "region_name": null,
-   "sector": null,
-   "amount_som": 32600000000.0,
-   "score": 6,
-   "agent_score": 6,
-   "score_raw": 0.31,
-   "signals": [
-    {
-     "code": "fast_submissions",
-     "family": "vaqt",
-     "weight": 0.31,
-     "text_uz": "Ikki taklif 10 daqiqadan kam farq bilan yuborilgan.",
-     "check_uz": "Takliflar yuborilgan IP manzil va ERI imzolovchisini UZEX'dan so'rang.",
-     "vm653": "VM-653, 2-ilova, №22 (bilvosita)"
-    }
-   ],
-   "has_protocol": true,
-   "n_participants": 4,
-   "protocol_date": "2026-12-01 16:52:45",
-   "batch_size": 1,
-   "batch_lot_ids": [
-    "26121006522156"
-   ],
-   "hours_to_contract": null,
-   "from_commission": false,
-   "status": "agent_watch",
-   "winner_stir": null,
-   "reserve_stir": "YTT-39a82a",
-   "registry_status": "no_reserve",
-   "links": {},
-   "evidence_uz": [
-    "Ikki taklif 10 daqiqadan kam farq bilan yuborilgan."
-   ],
-   "checks_uz": [
-    "Takliflar yuborilgan IP manzil va ERI imzolovchisini UZEX'dan so'rang."
-   ],
-   "vm653": [
-    "VM-653, 2-ilova, №22 (bilvosita)"
-   ],
-   "source_urls": [
-    "https://etender.uzex.uz/lot/522156"
-   ],
-   "processed_at": "2026-12-03T11:24:02+05:00",
+   "processed_at": "2026-12-03T13:39:40+05:00",
    "mode": "replay"
   }
  ]
