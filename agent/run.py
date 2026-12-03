@@ -211,7 +211,8 @@ def process_lot(trade_id: int, ctx: dict, feed: Feed) -> dict | None:
              + (" (reyestr bog'lanishi bilan)." if links.get("any_link") else "."), agent_score=agent_score, n_indicators=n_ind)
     feed.log(lot_id, "queue", "ok" if recommend else "skipped",
              "Tekshiruvga tavsiya etiladi → qo'mita navbatiga qo'yildi." if recommend
-             else "Kuzatuvda qoldi (kamida 2 ta indikator kerak).")
+             else ("Kuzatuvda qoldi (500 mln so'mdan kichik lot)." if amt < MIN_AMOUNT
+                   else "Kuzatuvda qoldi (kamida 2 ta indikator kerak)."))
     return {
         "lot_id": lot_id, "trade_id": int(trade_id), "title": d.title, "customer": d.customer_name,
         "region": None, "region_name": None, "sector": None, "amount_som": amt,
@@ -300,6 +301,7 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=15, help="replay: number of lots")
     ap.add_argument("--max", type=int, default=10, help="live: max new lots per run")
     ap.add_argument("--delay", type=float, default=1.5, help="replay: seconds between lots (demo pacing)")
+    ap.add_argument("--include", default="", help="replay: comma-separated trade_ids to add (e.g. lots the partner app already has)")
     a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     feed = Feed(a.mode)
@@ -307,6 +309,8 @@ def main() -> None:
     feed.log(None, "watch", "ok", "Agent ishga tushdi" + (" (qayta o'ynatish: keshdagi lotlar, saytlarga yuklama yo'q)."
                                                         if a.mode == "replay" else " (jonli rejim)."))
     targets = replay_targets(ctx, a.n) if a.mode == "replay" else live_targets(ctx, a.max, feed)
+    if a.mode == "replay" and a.include:
+        targets = [int(t) for t in a.include.split(",") if t.strip()] + [t for t in targets if str(t) not in a.include.split(",")]
     cases = []
     for tid in targets:
         c = process_lot(int(tid), ctx, feed)
