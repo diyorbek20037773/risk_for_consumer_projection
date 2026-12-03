@@ -5,7 +5,7 @@
   python -m agent.publish                          # push data/agent/*.json to the public branch `agent-feed`
 
 Per lot (steps written to the activity feed):
-  watch   new deal with status "Баённома шакллантирилган" (protocol formed, contract not signed), start >= 500 mln
+  watch   new deal with status "Баённома шакллантирилган" (protocol formed, contract not signed)
   read    protocol PDF -> bidders, prices, submission times, winner + reserve STIR (pdfplumber, no OCR)
   lookup  winner + reserve legal-entity pages on orginfo.uz (robots-allowed, cached; persons stored as salted hashes)
   compare same house address, shared founder/director, cross role, founder chain, phone, email, registration dates
@@ -35,7 +35,7 @@ P, RAW, OUT = ROOT / "data" / "processed", ROOT / "data" / "raw", ROOT / "data" 
 PDF_DIR = RAW / "etender" / "protocols"
 ORG_DIR = RAW / "registry" / "org"
 TZ = timezone(timedelta(hours=5))
-MIN_AMOUNT = 500_000_000
+MIN_AMOUNT = 0  # no amount threshold (user decision 2026-12-03): every pre-contract lot is checked
 PRE_CONTRACT = "Баённома шакллантирилган"
 
 # Registry-link weight from the joint case-control test (journalist lots 24/112 vs matched controls 1/96):
@@ -206,13 +206,12 @@ def process_lot(trade_id: int, ctx: dict, feed: Feed) -> dict | None:
             evidence.append(t)
     n_ind = len({s["family"] + s["code"] for s in signals if not s["code"].startswith("registry_")}) + int(bool(links.get("any_link")))
     agent_score = int(min(100, round(100 * S / total_w)))
-    recommend = n_ind >= 2 and amt >= MIN_AMOUNT
+    recommend = n_ind >= 2
     feed.log(lot_id, "score", "ok", f"Ball {agent_score}/100: {n_ind} ta indikator"
              + (" (reyestr bog'lanishi bilan)." if links.get("any_link") else "."), agent_score=agent_score, n_indicators=n_ind)
     feed.log(lot_id, "queue", "ok" if recommend else "skipped",
              "Tekshiruvga tavsiya etiladi → qo'mita navbatiga qo'yildi." if recommend
-             else ("Kuzatuvda qoldi (500 mln so'mdan kichik lot)." if amt < MIN_AMOUNT
-                   else "Kuzatuvda qoldi (kamida 2 ta indikator kerak)."))
+             else "Kuzatuvda qoldi (kamida 2 ta indikator kerak).")
     return {
         "lot_id": lot_id, "trade_id": int(trade_id), "title": d.title, "customer": d.customer_name,
         "region": None, "region_name": None, "sector": None, "amount_som": amt,
@@ -231,13 +230,13 @@ def process_lot(trade_id: int, ctx: dict, feed: Feed) -> dict | None:
 
 def replay_targets(ctx: dict, n: int) -> list[int]:
     rl = pd.read_parquet(P / "registry_links.parquet")
-    ev = rl[(rl.status == "evaluated") & (rl.start_amount >= MIN_AMOUNT)].copy()
+    ev = rl[rl.status == "evaluated"].copy()
     ev = ev[ev.trade_id.map(lambda t: (PDF_DIR / f"{t}.pdf").exists())]
     ev = ev.sort_values("protocol_date", ascending=False)
     hits = ev[ev.any_link == 1].trade_id.tolist()
     rest = [t for t in ev.trade_id.tolist() if t not in hits]
     pick = rest[: max(0, n - len(hits))] + hits
-    pre = ctx["deals"].index[(ctx["deals"].deal_status == PRE_CONTRACT) & (ctx["deals"].start_amount >= MIN_AMOUNT)]
+    pre = ctx["deals"].index[ctx["deals"].deal_status == PRE_CONTRACT]
     pick += [t for t in pre if (PDF_DIR / f"{t}.pdf").exists() and t not in pick][:3]
     return pick[: n + 3]
 
@@ -261,9 +260,9 @@ def live_targets(ctx: dict, max_lots: int, feed: Feed) -> list[int]:
         tid = int(r.get("trade_id") or r.get("TradeId") or 0)
         status = str(r.get("deal_status") or r.get("status_name") or "")
         amt = float(r.get("start_amount") or r.get("StartAmount") or 0)
-        if tid and PRE_CONTRACT in status and amt >= MIN_AMOUNT:
+        if tid and PRE_CONTRACT in status:
             cand.append(tid)
-    feed.log(None, "watch", "ok", f"etender: {len(rows)} ta yangi bitim ko'rildi, {len(cand)} tasi 500 mln+ va shartnomagacha.")
+    feed.log(None, "watch", "ok", f"etender: {len(rows)} ta yangi bitim ko'rildi, {len(cand)} tasi shartnomagacha.")
     cand = cand[:max_lots]
     for tid in cand:
         if (PDF_DIR / f"{tid}.pdf").exists():
