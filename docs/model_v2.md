@@ -38,10 +38,10 @@ Har bir indikator balli = 100 × og'irlik / barcha og'irliklar yig'indisi (100 =
 
 ## Natija (sig'imga bog'langan navbat)
 
-- Sig'im: 10 inspektor × 8 lot = kuniga 80 lot (foydalanuvchi qarori, 2026-12-02). Qizil = kamida 2 ta ball beruvchi indikator yongan VA shu kungi navbatga (ball bo'yicha tartib) sig'gan lot. Qat'iy ball chegarasi yo'q.
+- Sig'im: 10 inspektor × 8 lot = kuniga 80 lot (foydalanuvchi qarori, 2026-12-02). Qizil = boshlang'ich narx ≥ 500 mln so'm VA kamida 2 ta ball beruvchi indikator yongan VA shu kungi navbatga (ball bo'yicha tartib) sig'gan lot. Qat'iy ball chegarasi yo'q.
 - Kuniga lotlar: mediana 65; ulardan indikatorli: mediana 20, 90-persentil 59. Sig'imdan oshgan kunlar: 42 / 1213.
-- Baholangan lotlar: 88,945; qizil: 4,214 (4.7%).
-- Bayonnomasi bor lotlar: 1,047; ulardan qizil: 181.
+- Baholangan lotlar: 88,945; qizil: 569 (0.6%).
+- Bayonnomasi bor lotlar: 1,047; ulardan qizil: 39.
 - Ball taqsimoti: ≥10: 30,034, ≥20: 3,762, ≥30: 300, ≥40: 2, ≥50: 0.
 
 ## Kalibrlash (muzlatilgan)

@@ -8,7 +8,7 @@ import { ButtonLink } from "./Buttons";
 import { EmptyState } from "./States";
 import ErrorBoundary from "./ErrorBoundary";
 
-type NavKey = "overview" | "nazorat" | "lots" | "tarmoq" | "xarita" | "tahlil" | "ssenariy" | "komissiya" | "about";
+type NavKey = "overview" | "nazorat" | "lots" | "tarmoq" | "xarita" | "tahlil" | "ssenariy" | "komissiya" | "about" | "holat";
 interface NavItem {
   key: NavKey;
   to: string;
@@ -31,6 +31,7 @@ const NAV: Record<Role, NavItem[]> = {
     { key: "ssenariy", to: "/ssenariy", roles: COMMITTEE },
     { key: "komissiya", to: "/komissiya", roles: ALL },
     { key: "about", to: "/haqida", roles: ALL },
+    { key: "holat", to: "/holat", roles: ALL },
   ],
   head: [
     { key: "overview", to: "/", end: true, roles: COMMITTEE },
@@ -42,10 +43,12 @@ const NAV: Record<Role, NavItem[]> = {
     { key: "ssenariy", to: "/ssenariy", roles: COMMITTEE },
     { key: "komissiya", to: "/komissiya", roles: ALL },
     { key: "about", to: "/haqida", roles: ALL },
+    { key: "holat", to: "/holat", roles: ALL },
   ],
   commission: [
     { key: "komissiya", to: "/komissiya", roles: ALL },
     { key: "about", to: "/haqida", roles: ALL },
+    { key: "holat", to: "/holat", roles: ALL },
   ],
 };
 
@@ -256,6 +259,7 @@ function crumbs(pathname: string): { label: string; to?: string }[] {
     companies: { label: uz.nav.company, to: "" },
     komissiya: { label: uz.nav.komissiya, to: "/komissiya" },
     haqida: { label: uz.nav.about, to: "/haqida" },
+    holat: { label: uz.nav.holat, to: "/holat" },
     tahlil: { label: uz.nav.tahlil, to: "/tahlil" },
     ssenariy: { label: uz.nav.ssenariy, to: "/ssenariy" },
     xarita: { label: uz.nav.xarita, to: "/xarita" },

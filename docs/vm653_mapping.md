@@ -1,6 +1,6 @@
 # VM-653 qarori (01.12.2026) → Risk tizimi
 
-Manba: Vazirlar Mahkamasining 2026-yil 1-dekabrdagi 653-son qarori "Davlat xaridlarida manfaatlar to'qnashuvi, affillanganlik, raqobatga qarshi kelishuvlarni aniqlash va bartaraf etish chora-tadbirlari to'g'risida" (QMMB: 09/26/653/1162-son, 02.12.2026). Fayl: `docs/8644613.pdf` (foydalanuvchi bergan skaner nusxa; lex.uz havolasi — [TODO]). Matn skanerdan o'qildi; iqtiboslar mazmunan berilgan.
+Manba: Vazirlar Mahkamasining 2026-yil 1-dekabrdagi 653-son qarori "Davlat xaridlarida manfaatlar to'qnashuvi, affillanganlik, raqobatga qarshi kelishuvlarni aniqlash va bartaraf etish chora-tadbirlari to'g'risida" (QMMB: 09/26/653/1162-son, 02.12.2026). Fayl: `docs/8644613.pdf` (foydalanuvchi bergan skaner nusxa; lex.uz: https://lex.uz/pdfs/-8644613 — research session, rasmiy kanal orqali; raqam skaner fayl nomi bilan bir xil). Matn skanerdan o'qildi; iqtiboslar mazmunan berilgan.
 
 ## 1. Qaror nima deydi (qisqa)
 - **Ikki nizom tasdiqlandi:** (1-ilova) manfaatlar to'qnashuvi va affillanganlikni aniqlash tartibi; (2-ilova) raqobatni cheklovchi harakatlar va raqobatga qarshi kelishuvlarni aniqlash tartibi. Har birining o'z **xavf indikatorlari** ro'yxati bor.

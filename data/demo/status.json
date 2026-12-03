@@ -1,0 +1,1502 @@
+{
+ "kpi": [
+  {
+   "lots_total": 88945,
+   "red_total": 569,
+   "red_share": 0.6,
+   "pre_contract_total": 1705,
+   "pre_contract_red": 27,
+   "protocols_total": 1065,
+   "protocol_bids": 2775,
+   "icppa_lots": 81698,
+   "registry_firms": 1649,
+   "max_score": 44,
+   "indicators_scored": 12,
+   "indicators_total": 23,
+   "capacity_per_day": 80,
+   "date_from": "2023-05-12",
+   "date_to": "2026-12-02"
+  }
+ ],
+ "sources": [
+  {
+   "manba": "etender.uzex.uz — tugagan bitimlar",
+   "nima": "buyurtmachi va g'olib STIR, boshlang'ich/shartnoma summasi, ishtirokchilar soni, holat",
+   "qatorlar": 91494,
+   "davr": "2023-05-12 — 2026-12-02",
+   "turi": "real, ochiq API",
+   "holat": "yig'ilgan"
+  },
+  {
+   "manba": "etender bayonnoma PDF'lari",
+   "nima": "har bir taklif narxi, texnik/yakuniy ball, yuborilgan vaqt, malaka, komissiya ovozlari",
+   "qatorlar": 1065,
+   "davr": "2025-12 — 2026-12 (asosan)",
+   "turi": "real, ochiq PDF",
+   "holat": "1 065/1 065 parse qilingan"
+  },
+  {
+   "manba": "bayonnomadagi takliflar",
+   "nima": "ishtirokchi, narx, QQS, ballar, vaqt",
+   "qatorlar": 2775,
+   "davr": "bayonnomalar bilan",
+   "turi": "real",
+   "holat": "yig'ilgan"
+  },
+  {
+   "manba": "xarid.icppa.uz — davlat xaridlari portali",
+   "nima": "lot turi, ENKT kodi, viloyat, tuman",
+   "qatorlar": 81698,
+   "davr": "2025-11-14 — 2026-12-01",
+   "turi": "real, ochiq API",
+   "holat": "yig'ilgan"
+  },
+  {
+   "manba": "orginfo.uz — ochiq reyestr",
+   "nima": "yuridik shaxs manzili va ro'yxatdan o'tgan sanasi",
+   "qatorlar": 1649,
+   "davr": "joriy",
+   "turi": "real, ochiq sahifa",
+   "holat": "faqat manzil+sana; ta'sischi/rahbar yo'q"
+  },
+  {
+   "manba": "Mendeley — Imhof & Wallimann",
+   "nima": "sud tasdiqlagan kartel takliflari (Yaponiya, Shveytsariya, Italiya)",
+   "qatorlar": 23793,
+   "davr": "tarixiy",
+   "turi": "real label (chet el)",
+   "holat": "benchmark uchun"
+  },
+  {
+   "manba": "Mendeley — GTI (Fazekas va boshq.)",
+   "nima": "7 Yevropa davlati, 73 kartel ishi, lot darajasi",
+   "qatorlar": 15616,
+   "davr": "tarixiy",
+   "turi": "real label (chet el)",
+   "holat": "benchmark uchun"
+  },
+  {
+   "manba": "Qo'mita / matbuot ishlari",
+   "nima": "tasdiqlangan 5 ta O'zbekiston loti",
+   "qatorlar": 5,
+   "davr": "2025—2026",
+   "turi": "real label (UZ)",
+   "holat": "validatsiya"
+  },
+  {
+   "manba": "Telegram tergov kanallari (revizor)",
+   "nima": "fosh qilingan lotlar: ta'sischi, manzil, telefon, email bog'lanishi",
+   "qatorlar": 115,
+   "davr": "2024-11 — 2026-11",
+   "turi": "real label (UZ, jurnalistik)",
+   "holat": "validatsiya; bayonnomalar do'st sessiyada yig'ilmoqda"
+  },
+  {
+   "manba": "Sintetik integratsiya qatlami",
+   "nima": "ta'sischi, FHDY, IP/ERI, e-faktura, bojxona — taxalluslar bilan",
+   "qatorlar": 5207,
+   "davr": "ssenariy",
+   "turi": "SINTETIK",
+   "holat": "faqat /ssenariy sahifasida"
+  }
+ ],
+ "competition": [
+  {
+   "ishtirokchilar": "1",
+   "lotlar": 544,
+   "ulush": 0.6,
+   "narx_pasayishi_mediana": 2.6
+  },
+  {
+   "ishtirokchilar": "2",
+   "lotlar": 48941,
+   "ulush": 55.0,
+   "narx_pasayishi_mediana": 1.6
+  },
+  {
+   "ishtirokchilar": "3",
+   "lotlar": 20142,
+   "ulush": 22.6,
+   "narx_pasayishi_mediana": 4.4
+  },
+  {
+   "ishtirokchilar": "4",
+   "lotlar": 9326,
+   "ulush": 10.5,
+   "narx_pasayishi_mediana": 9.1
+  },
+  {
+   "ishtirokchilar": "5",
+   "lotlar": 4576,
+   "ulush": 5.1,
+   "narx_pasayishi_mediana": 13.8
+  },
+  {
+   "ishtirokchilar": "6",
+   "lotlar": 2388,
+   "ulush": 2.7,
+   "narx_pasayishi_mediana": 20.0
+  },
+  {
+   "ishtirokchilar": "7",
+   "lotlar": 1267,
+   "ulush": 1.4,
+   "narx_pasayishi_mediana": 22.3
+  },
+  {
+   "ishtirokchilar": "8+",
+   "lotlar": 1761,
+   "ulush": 2.0,
+   "narx_pasayishi_mediana": 26.7
+  }
+ ],
+ "indicators": [
+  {
+   "indikator": "low_comp_no_drop",
+   "yonalish": "B (buyurtmachi↔ishtirokchi)",
+   "og_irlik_usuli": "ekspert / tashqi benchmark",
+   "yonishlar": 20016,
+   "buyurtmachilar": 3312,
+   "og_irlik": 0.5,
+   "ball": 11,
+   "holat": "ball beradi"
+  },
+  {
+   "indikator": "single_bidder",
+   "yonalish": "B (buyurtmachi↔ishtirokchi)",
+   "og_irlik_usuli": "ekspert / tashqi benchmark",
+   "yonishlar": 544,
+   "buyurtmachilar": 169,
+   "og_irlik": 0.5,
+   "ball": 11,
+   "holat": "ball beradi"
+  },
+  {
+   "indikator": "winner_never_discounts",
+   "yonalish": "B (buyurtmachi↔ishtirokchi)",
+   "og_irlik_usuli": "ekspert / tashqi benchmark",
+   "yonishlar": 4705,
+   "buyurtmachilar": 1211,
+   "og_irlik": 0.5,
+   "ball": 11,
+   "holat": "ball beradi"
+  },
+  {
+   "indikator": "drop_below_expected",
+   "yonalish": "B (buyurtmachi↔ishtirokchi)",
+   "og_irlik_usuli": "ekspert / tashqi benchmark",
+   "yonishlar": 7681,
+   "buyurtmachilar": 2438,
+   "og_irlik": 0.5,
+   "ball": 11,
+   "holat": "ball beradi"
+  },
+  {
+   "indikator": "handoff_repeat",
+   "yonalish": "A (ishtirokchi↔ishtirokchi)",
+   "og_irlik_usuli": "ekspert / tashqi benchmark",
+   "yonishlar": 285,
+   "buyurtmachilar": 146,
+   "og_irlik": 0.5,
+   "ball": 11,
+   "holat": "ball beradi"
+  },
+  {
+   "indikator": "cover_pair",
+   "yonalish": "A (ishtirokchi↔ishtirokchi)",
+   "og_irlik_usuli": "placebo testi",
+   "yonishlar": 60,
+   "buyurtmachilar": 41,
+   "og_irlik": 0.5,
+   "ball": 11,
+   "holat": "ball beradi"
+  },
+  {
+   "indikator": "refusal_ring",
+   "yonalish": "A (ishtirokchi↔ishtirokchi)",
+   "og_irlik_usuli": "ekspert / tashqi benchmark",
+   "yonishlar": 801,
+   "buyurtmachilar": 196,
+   "og_irlik": 0.5,
+   "ball": 11,
+   "holat": "ball beradi"
+  },
+  {
+   "indikator": "fast_submissions",
+   "yonalish": "A (ishtirokchi↔ishtirokchi)",
+   "og_irlik_usuli": "Mantel–Haenszel (tanlanmagan lotlar)",
+   "yonishlar": 46,
+   "buyurtmachilar": 38,
+   "og_irlik": 0.31,
+   "ball": 7,
+   "holat": "ball beradi"
+  },
+  {
+   "indikator": "registered_same_period",
+   "yonalish": "A (ishtirokchi↔ishtirokchi)",
+   "og_irlik_usuli": "Mantel–Haenszel (tanlanmagan lotlar)",
+   "yonishlar": 17,
+   "buyurtmachilar": 16,
+   "og_irlik": 0.27,
+   "ball": 6,
+   "holat": "ball beradi"
+  },
+  {
+   "indikator": "commission_concentration",
+   "yonalish": "B (buyurtmachi↔ishtirokchi)",
+   "og_irlik_usuli": "placebo testi",
+   "yonishlar": 93,
+   "buyurtmachilar": 3,
+   "og_irlik": 0.23,
+   "ball": 5,
+   "holat": "ball beradi"
+  },
+  {
+   "indikator": "captive_customer",
+   "yonalish": "B (buyurtmachi↔ishtirokchi)",
+   "og_irlik_usuli": "Mantel–Haenszel (tanlanmagan lotlar)",
+   "yonishlar": 726,
+   "buyurtmachilar": 113,
+   "og_irlik": 0.08,
+   "ball": 2,
+   "holat": "ball beradi"
+  },
+  {
+   "indikator": "perennial_runner_up",
+   "yonalish": "A (ishtirokchi↔ishtirokchi)",
+   "og_irlik_usuli": "placebo testi",
+   "yonishlar": 94,
+   "buyurtmachilar": 1,
+   "og_irlik": 0.08,
+   "ball": 2,
+   "holat": "ball beradi"
+  },
+  {
+   "indikator": "repeat_pair",
+   "yonalish": "B (buyurtmachi↔ishtirokchi)",
+   "og_irlik_usuli": "Mantel–Haenszel (tanlanmagan lotlar)",
+   "yonishlar": 6716,
+   "buyurtmachilar": 522,
+   "og_irlik": 0.0,
+   "ball": 0,
+   "holat": "kuzatuvda"
+  },
+  {
+   "indikator": "vat_anomaly",
+   "yonalish": "A (ishtirokchi↔ishtirokchi)",
+   "og_irlik_usuli": "Mantel–Haenszel (tanlanmagan lotlar)",
+   "yonishlar": 8,
+   "buyurtmachilar": 7,
+   "og_irlik": 0.0,
+   "ball": 0,
+   "holat": "kuzatuvda"
+  },
+  {
+   "indikator": "decorative_bidder",
+   "yonalish": "A (ishtirokchi↔ishtirokchi)",
+   "og_irlik_usuli": "placebo testi",
+   "yonishlar": 65,
+   "buyurtmachilar": 19,
+   "og_irlik": 0.0,
+   "ball": 0,
+   "holat": "kuzatuvda"
+  },
+  {
+   "indikator": "subjective_decides",
+   "yonalish": "B (buyurtmachi↔ishtirokchi)",
+   "og_irlik_usuli": "Mantel–Haenszel (tanlanmagan lotlar)",
+   "yonishlar": 6,
+   "buyurtmachilar": 6,
+   "og_irlik": 0.0,
+   "ball": 0,
+   "holat": "kuzatuvda"
+  },
+  {
+   "indikator": "inn_history",
+   "yonalish": "A (ishtirokchi↔ishtirokchi)",
+   "og_irlik_usuli": "Mantel–Haenszel (tanlanmagan lotlar)",
+   "yonishlar": 196,
+   "buyurtmachilar": 50,
+   "og_irlik": 0.0,
+   "ball": 0,
+   "holat": "kuzatuvda"
+  },
+  {
+   "indikator": "same_address",
+   "yonalish": "A (ishtirokchi↔ishtirokchi)",
+   "og_irlik_usuli": "Mantel–Haenszel (tanlanmagan lotlar)",
+   "yonishlar": 4,
+   "buyurtmachilar": 4,
+   "og_irlik": 0.0,
+   "ball": 0,
+   "holat": "kuzatuvda"
+  },
+  {
+   "indikator": "near_address",
+   "yonalish": "A (ishtirokchi↔ishtirokchi)",
+   "og_irlik_usuli": "Mantel–Haenszel (tanlanmagan lotlar)",
+   "yonishlar": 0,
+   "buyurtmachilar": 0,
+   "og_irlik": 0.0,
+   "ball": 0,
+   "holat": "kuzatuvda"
+  },
+  {
+   "indikator": "new_firm_winner",
+   "yonalish": "B (buyurtmachi↔ishtirokchi)",
+   "og_irlik_usuli": "Mantel–Haenszel (tanlanmagan lotlar)",
+   "yonishlar": 9,
+   "buyurtmachilar": 9,
+   "og_irlik": 0.0,
+   "ball": 0,
+   "holat": "kuzatuvda"
+  },
+  {
+   "indikator": "customer_supplier_address",
+   "yonalish": "B (buyurtmachi↔ishtirokchi)",
+   "og_irlik_usuli": "Mantel–Haenszel (tanlanmagan lotlar)",
+   "yonishlar": 0,
+   "buyurtmachilar": 0,
+   "og_irlik": 0.0,
+   "ball": 0,
+   "holat": "kuzatuvda"
+  },
+  {
+   "indikator": "brand_in_spec",
+   "yonalish": "B (buyurtmachi↔ishtirokchi)",
+   "og_irlik_usuli": "Mantel–Haenszel (tanlanmagan lotlar)",
+   "yonishlar": 4,
+   "buyurtmachilar": 4,
+   "og_irlik": 0.0,
+   "ball": 0,
+   "holat": "kuzatuvda"
+  },
+  {
+   "indikator": "info_leak",
+   "yonalish": "B (buyurtmachi↔ishtirokchi)",
+   "og_irlik_usuli": "Mantel–Haenszel (tanlanmagan lotlar)",
+   "yonishlar": 1,
+   "buyurtmachilar": 1,
+   "og_irlik": 0.0,
+   "ball": 0,
+   "holat": "kuzatuvda"
+  }
+ ],
+ "splits": [
+  {
+   "bosqich": "Benchmark — Imhof (taklif darajasi)",
+   "label_y": "sud tasdiqlagan kartel (cartelperiod)",
+   "qatorlar": 23793,
+   "bolinish": "StratifiedGroupKFold 5 (koalitsiya bo'yicha) + leave-one-country-out (3 davlat)",
+   "maqsad": "screen'lar real kartelni topadimi"
+  },
+  {
+   "bosqich": "Benchmark — GTI (lot darajasi)",
+   "label_y": "is_cartel (73 ish)",
+   "qatorlar": 15616,
+   "bolinish": "StratifiedGroupKFold 5 + leave-one-country-out (7 davlat)",
+   "maqsad": "lot belgilari kartelni topadimi"
+  },
+  {
+   "bosqich": "PU learning (UZ bayonnomalar)",
+   "label_y": "P = oldingi kelishuv belgisi bor lotlar (206), U = qolgan 835",
+   "qatorlar": 1041,
+   "bolinish": "StratifiedGroupKFold (buyurtmachi bo'yicha), out-of-fold",
+   "maqsad": "kimni birinchi tekshirish (tartib)"
+  },
+  {
+   "bosqich": "Model v2 og'irliklari (lot signallari)",
+   "label_y": "y yo'q; 'raqobatsiz natija' bilan MH bog'liqlik",
+   "qatorlar": 0,
+   "bolinish": "og'irlik 2024-06 — 2025-06 da o'rganiladi (CAL_END gacha), keyingi lotlarga qo'llanadi",
+   "maqsad": "kelajak ma'lumotisiz og'irlik"
+  },
+  {
+   "bosqich": "Placebo testi",
+   "label_y": "y yo'q; firmalar lotlar orasida 200 marta aralashtiriladi",
+   "qatorlar": 1065,
+   "bolinish": "qatlamlar: buyurtmachi turi × takliflar soni × oy",
+   "maqsad": "signal tasodifdan farq qiladimi"
+  },
+  {
+   "bosqich": "Real validatsiya — Qo'mita/matbuot",
+   "label_y": "tasdiqlangan ish",
+   "qatorlar": 5,
+   "bolinish": "faqat test (o'qitishda ishlatilmagan)",
+   "maqsad": "real aniqlik"
+  },
+  {
+   "bosqich": "Real validatsiya — Telegram tergovlari",
+   "label_y": "fosh qilingan lot",
+   "qatorlar": 115,
+   "bolinish": "faqat test; keyin case-control (115 + ~150 nazorat)",
+   "maqsad": "real aniqlik"
+  },
+  {
+   "bosqich": "Sintetik integratsiya ssenariysi",
+   "label_y": "sun'iy joylangan guruhlar (3,0% + 0,3%)",
+   "qatorlar": 88945,
+   "bolinish": "StratifiedGroupKFold 5 (buyurtmachi bo'yicha), 3 seed",
+   "maqsad": "integratsiya bo'lsa nima bo'ladi"
+  }
+ ],
+ "models": [
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "LightGBM",
+   "pr_auc": 0.743,
+   "roc_auc": 0.762,
+   "precision": 0.748,
+   "recall": 0.671,
+   "f1": 0.6,
+   "fpr": 0.231,
+   "precision_at_10": 0.798,
+   "kalit": "Imhof FULL | guruhlangan 5-fold CV | LightGBM"
+  },
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "CatBoost",
+   "pr_auc": 0.742,
+   "roc_auc": 0.766,
+   "precision": 0.733,
+   "recall": 0.735,
+   "f1": 0.629,
+   "fpr": 0.244,
+   "precision_at_10": 0.802,
+   "kalit": "Imhof FULL | guruhlangan 5-fold CV | CatBoost"
+  },
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "XGBoost",
+   "pr_auc": 0.74,
+   "roc_auc": 0.752,
+   "precision": 0.736,
+   "recall": 0.724,
+   "f1": 0.621,
+   "fpr": 0.242,
+   "precision_at_10": 0.799,
+   "kalit": "Imhof FULL | guruhlangan 5-fold CV | XGBoost"
+  },
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "RandomForest",
+   "pr_auc": 0.733,
+   "roc_auc": 0.765,
+   "precision": 0.735,
+   "recall": 0.64,
+   "f1": 0.547,
+   "fpr": 0.237,
+   "precision_at_10": 0.8,
+   "kalit": "Imhof FULL | guruhlangan 5-fold CV | RandomForest"
+  },
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "LogisticRegression",
+   "pr_auc": 0.657,
+   "roc_auc": 0.67,
+   "precision": 0.608,
+   "recall": 0.669,
+   "f1": 0.541,
+   "fpr": 0.351,
+   "precision_at_10": 0.76,
+   "kalit": "Imhof FULL | guruhlangan 5-fold CV | LogisticRegression"
+  },
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "Rule: mean3cvbid",
+   "pr_auc": 0.467,
+   "roc_auc": 0.509,
+   "precision": 0.381,
+   "recall": 0.682,
+   "f1": 0.399,
+   "fpr": 0.744,
+   "precision_at_10": 0.357,
+   "kalit": "Imhof FULL | guruhlangan 5-fold CV | Rule: mean3cvbid"
+  },
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "IsolationForest",
+   "pr_auc": 0.301,
+   "roc_auc": 0.204,
+   "precision": 0.382,
+   "recall": 0.89,
+   "f1": 0.479,
+   "fpr": 0.986,
+   "precision_at_10": 0.188,
+   "kalit": "Imhof FULL | guruhlangan 5-fold CV | IsolationForest"
+  },
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "Rule: mean3cvbid",
+   "pr_auc": 0.593,
+   "roc_auc": 0.833,
+   "precision": 0.433,
+   "recall": 0.752,
+   "f1": 0.462,
+   "fpr": 0.549,
+   "precision_at_10": 0.634,
+   "kalit": "Imhof FULL | boshqa davlat (LOCO) | Rule: mean3cvbid"
+  },
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "RandomForest",
+   "pr_auc": 0.472,
+   "roc_auc": 0.754,
+   "precision": 0.413,
+   "recall": 0.612,
+   "f1": 0.159,
+   "fpr": 0.427,
+   "precision_at_10": 0.503,
+   "kalit": "Imhof FULL | boshqa davlat (LOCO) | RandomForest"
+  },
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "LogisticRegression",
+   "pr_auc": 0.471,
+   "roc_auc": 0.813,
+   "precision": 0.428,
+   "recall": 0.573,
+   "f1": 0.165,
+   "fpr": 0.379,
+   "precision_at_10": 0.539,
+   "kalit": "Imhof FULL | boshqa davlat (LOCO) | LogisticRegression"
+  },
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "CatBoost",
+   "pr_auc": 0.439,
+   "roc_auc": 0.719,
+   "precision": 0.348,
+   "recall": 0.731,
+   "f1": 0.255,
+   "fpr": 0.582,
+   "precision_at_10": 0.467,
+   "kalit": "Imhof FULL | boshqa davlat (LOCO) | CatBoost"
+  },
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "LightGBM",
+   "pr_auc": 0.432,
+   "roc_auc": 0.713,
+   "precision": 0.345,
+   "recall": 0.711,
+   "f1": 0.256,
+   "fpr": 0.543,
+   "precision_at_10": 0.465,
+   "kalit": "Imhof FULL | boshqa davlat (LOCO) | LightGBM"
+  },
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "XGBoost",
+   "pr_auc": 0.393,
+   "roc_auc": 0.666,
+   "precision": 0.344,
+   "recall": 0.726,
+   "f1": 0.256,
+   "fpr": 0.581,
+   "precision_at_10": 0.41,
+   "kalit": "Imhof FULL | boshqa davlat (LOCO) | XGBoost"
+  },
+  {
+   "toplam": "Imhof FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "IsolationForest",
+   "pr_auc": 0.314,
+   "roc_auc": 0.513,
+   "precision": 0.252,
+   "recall": 0.997,
+   "f1": 0.352,
+   "fpr": 0.997,
+   "precision_at_10": 0.33,
+   "kalit": "Imhof FULL | boshqa davlat (LOCO) | IsolationForest"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "RandomForest",
+   "pr_auc": 0.607,
+   "roc_auc": 0.643,
+   "precision": 0.579,
+   "recall": 0.667,
+   "f1": 0.528,
+   "fpr": 0.365,
+   "precision_at_10": 0.678,
+   "kalit": "Imhof TRANSFER | guruhlangan 5-fold CV | RandomForest"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "XGBoost",
+   "pr_auc": 0.596,
+   "roc_auc": 0.622,
+   "precision": 0.566,
+   "recall": 0.68,
+   "f1": 0.528,
+   "fpr": 0.386,
+   "precision_at_10": 0.677,
+   "kalit": "Imhof TRANSFER | guruhlangan 5-fold CV | XGBoost"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "CatBoost",
+   "pr_auc": 0.593,
+   "roc_auc": 0.628,
+   "precision": 0.57,
+   "recall": 0.69,
+   "f1": 0.533,
+   "fpr": 0.384,
+   "precision_at_10": 0.688,
+   "kalit": "Imhof TRANSFER | guruhlangan 5-fold CV | CatBoost"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "LightGBM",
+   "pr_auc": 0.589,
+   "roc_auc": 0.616,
+   "precision": 0.558,
+   "recall": 0.695,
+   "f1": 0.532,
+   "fpr": 0.406,
+   "precision_at_10": 0.667,
+   "kalit": "Imhof TRANSFER | guruhlangan 5-fold CV | LightGBM"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "Rule: mean3cvbid",
+   "pr_auc": 0.467,
+   "roc_auc": 0.509,
+   "precision": 0.381,
+   "recall": 0.682,
+   "f1": 0.399,
+   "fpr": 0.744,
+   "precision_at_10": 0.357,
+   "kalit": "Imhof TRANSFER | guruhlangan 5-fold CV | Rule: mean3cvbid"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "LogisticRegression",
+   "pr_auc": 0.408,
+   "roc_auc": 0.407,
+   "precision": 0.4,
+   "recall": 0.693,
+   "f1": 0.424,
+   "fpr": 0.721,
+   "precision_at_10": 0.348,
+   "kalit": "Imhof TRANSFER | guruhlangan 5-fold CV | LogisticRegression"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "IsolationForest",
+   "pr_auc": 0.403,
+   "roc_auc": 0.408,
+   "precision": 0.407,
+   "recall": 0.944,
+   "f1": 0.517,
+   "fpr": 0.94,
+   "precision_at_10": 0.392,
+   "kalit": "Imhof TRANSFER | guruhlangan 5-fold CV | IsolationForest"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "Rule: mean3cvbid",
+   "pr_auc": 0.593,
+   "roc_auc": 0.833,
+   "precision": 0.433,
+   "recall": 0.752,
+   "f1": 0.462,
+   "fpr": 0.549,
+   "precision_at_10": 0.634,
+   "kalit": "Imhof TRANSFER | boshqa davlat (LOCO) | Rule: mean3cvbid"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "LogisticRegression",
+   "pr_auc": 0.551,
+   "roc_auc": 0.815,
+   "precision": 0.397,
+   "recall": 0.735,
+   "f1": 0.445,
+   "fpr": 0.516,
+   "precision_at_10": 0.612,
+   "kalit": "Imhof TRANSFER | boshqa davlat (LOCO) | LogisticRegression"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "XGBoost",
+   "pr_auc": 0.488,
+   "roc_auc": 0.79,
+   "precision": 0.529,
+   "recall": 0.517,
+   "f1": 0.395,
+   "fpr": 0.226,
+   "precision_at_10": 0.552,
+   "kalit": "Imhof TRANSFER | boshqa davlat (LOCO) | XGBoost"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "CatBoost",
+   "pr_auc": 0.484,
+   "roc_auc": 0.801,
+   "precision": 0.531,
+   "recall": 0.42,
+   "f1": 0.317,
+   "fpr": 0.211,
+   "precision_at_10": 0.525,
+   "kalit": "Imhof TRANSFER | boshqa davlat (LOCO) | CatBoost"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "LightGBM",
+   "pr_auc": 0.474,
+   "roc_auc": 0.782,
+   "precision": 0.526,
+   "recall": 0.45,
+   "f1": 0.334,
+   "fpr": 0.221,
+   "precision_at_10": 0.498,
+   "kalit": "Imhof TRANSFER | boshqa davlat (LOCO) | LightGBM"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "RandomForest",
+   "pr_auc": 0.459,
+   "roc_auc": 0.785,
+   "precision": 0.534,
+   "recall": 0.494,
+   "f1": 0.35,
+   "fpr": 0.234,
+   "precision_at_10": 0.515,
+   "kalit": "Imhof TRANSFER | boshqa davlat (LOCO) | RandomForest"
+  },
+  {
+   "toplam": "Imhof TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "IsolationForest",
+   "pr_auc": 0.41,
+   "roc_auc": 0.568,
+   "precision": 0.279,
+   "recall": 0.971,
+   "f1": 0.372,
+   "fpr": 0.861,
+   "precision_at_10": 0.519,
+   "kalit": "Imhof TRANSFER | boshqa davlat (LOCO) | IsolationForest"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "CatBoost",
+   "pr_auc": 0.633,
+   "roc_auc": 0.689,
+   "precision": 0.608,
+   "recall": 0.425,
+   "f1": 0.459,
+   "fpr": 0.226,
+   "precision_at_10": 0.697,
+   "kalit": "GTI FULL | guruhlangan 5-fold CV | CatBoost"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "XGBoost",
+   "pr_auc": 0.624,
+   "roc_auc": 0.672,
+   "precision": 0.611,
+   "recall": 0.385,
+   "f1": 0.436,
+   "fpr": 0.196,
+   "precision_at_10": 0.736,
+   "kalit": "GTI FULL | guruhlangan 5-fold CV | XGBoost"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "LightGBM",
+   "pr_auc": 0.62,
+   "roc_auc": 0.691,
+   "precision": 0.615,
+   "recall": 0.383,
+   "f1": 0.426,
+   "fpr": 0.192,
+   "precision_at_10": 0.704,
+   "kalit": "GTI FULL | guruhlangan 5-fold CV | LightGBM"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "LogisticRegression",
+   "pr_auc": 0.615,
+   "roc_auc": 0.71,
+   "precision": 0.613,
+   "recall": 0.607,
+   "f1": 0.587,
+   "fpr": 0.32,
+   "precision_at_10": 0.702,
+   "kalit": "GTI FULL | guruhlangan 5-fold CV | LogisticRegression"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "RandomForest",
+   "pr_auc": 0.591,
+   "roc_auc": 0.62,
+   "precision": 0.623,
+   "recall": 0.282,
+   "f1": 0.356,
+   "fpr": 0.116,
+   "precision_at_10": 0.729,
+   "kalit": "GTI FULL | guruhlangan 5-fold CV | RandomForest"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "IsolationForest",
+   "pr_auc": 0.486,
+   "roc_auc": 0.5,
+   "precision": 0.411,
+   "recall": 0.999,
+   "f1": 0.573,
+   "fpr": 1.0,
+   "precision_at_10": 0.499,
+   "kalit": "GTI FULL | guruhlangan 5-fold CV | IsolationForest"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "Rule: lot_bidscount",
+   "pr_auc": 0.365,
+   "roc_auc": 0.385,
+   "precision": 0.411,
+   "recall": 1.0,
+   "f1": 0.574,
+   "fpr": 0.999,
+   "precision_at_10": 0.326,
+   "kalit": "GTI FULL | guruhlangan 5-fold CV | Rule: lot_bidscount"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "LogisticRegression",
+   "pr_auc": 0.483,
+   "roc_auc": 0.608,
+   "precision": 0.406,
+   "recall": 0.525,
+   "f1": 0.385,
+   "fpr": 0.356,
+   "precision_at_10": 0.461,
+   "kalit": "GTI FULL | boshqa davlat (LOCO) | LogisticRegression"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "CatBoost",
+   "pr_auc": 0.465,
+   "roc_auc": 0.591,
+   "precision": 0.356,
+   "recall": 0.264,
+   "f1": 0.276,
+   "fpr": 0.218,
+   "precision_at_10": 0.461,
+   "kalit": "GTI FULL | boshqa davlat (LOCO) | CatBoost"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "LightGBM",
+   "pr_auc": 0.448,
+   "roc_auc": 0.57,
+   "precision": 0.372,
+   "recall": 0.298,
+   "f1": 0.286,
+   "fpr": 0.281,
+   "precision_at_10": 0.487,
+   "kalit": "GTI FULL | boshqa davlat (LOCO) | LightGBM"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "XGBoost",
+   "pr_auc": 0.441,
+   "roc_auc": 0.57,
+   "precision": 0.375,
+   "recall": 0.258,
+   "f1": 0.288,
+   "fpr": 0.191,
+   "precision_at_10": 0.419,
+   "kalit": "GTI FULL | boshqa davlat (LOCO) | XGBoost"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "RandomForest",
+   "pr_auc": 0.43,
+   "roc_auc": 0.538,
+   "precision": 0.428,
+   "recall": 0.17,
+   "f1": 0.206,
+   "fpr": 0.092,
+   "precision_at_10": 0.428,
+   "kalit": "GTI FULL | boshqa davlat (LOCO) | RandomForest"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "IsolationForest",
+   "pr_auc": 0.39,
+   "roc_auc": 0.485,
+   "precision": 0.369,
+   "recall": 1.0,
+   "f1": 0.513,
+   "fpr": 1.0,
+   "precision_at_10": 0.36,
+   "kalit": "GTI FULL | boshqa davlat (LOCO) | IsolationForest"
+  },
+  {
+   "toplam": "GTI FULL",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "Rule: lot_bidscount",
+   "pr_auc": 0.357,
+   "roc_auc": 0.45,
+   "precision": 0.369,
+   "recall": 1.0,
+   "f1": 0.513,
+   "fpr": 0.999,
+   "precision_at_10": 0.332,
+   "kalit": "GTI FULL | boshqa davlat (LOCO) | Rule: lot_bidscount"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "LogisticRegression",
+   "pr_auc": 0.508,
+   "roc_auc": 0.598,
+   "precision": 0.408,
+   "recall": 0.8,
+   "f1": 0.508,
+   "fpr": 0.808,
+   "precision_at_10": 0.576,
+   "kalit": "GTI TRANSFER | guruhlangan 5-fold CV | LogisticRegression"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "IsolationForest",
+   "pr_auc": 0.438,
+   "roc_auc": 0.449,
+   "precision": 0.406,
+   "recall": 0.976,
+   "f1": 0.565,
+   "fpr": 1.0,
+   "precision_at_10": 0.461,
+   "kalit": "GTI TRANSFER | guruhlangan 5-fold CV | IsolationForest"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "CatBoost",
+   "pr_auc": 0.381,
+   "roc_auc": 0.381,
+   "precision": 0.375,
+   "recall": 0.505,
+   "f1": 0.409,
+   "fpr": 0.616,
+   "precision_at_10": 0.297,
+   "kalit": "GTI TRANSFER | guruhlangan 5-fold CV | CatBoost"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "RandomForest",
+   "pr_auc": 0.374,
+   "roc_auc": 0.38,
+   "precision": 0.392,
+   "recall": 0.482,
+   "f1": 0.406,
+   "fpr": 0.559,
+   "precision_at_10": 0.305,
+   "kalit": "GTI TRANSFER | guruhlangan 5-fold CV | RandomForest"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "XGBoost",
+   "pr_auc": 0.369,
+   "roc_auc": 0.379,
+   "precision": 0.388,
+   "recall": 0.512,
+   "f1": 0.416,
+   "fpr": 0.594,
+   "precision_at_10": 0.267,
+   "kalit": "GTI TRANSFER | guruhlangan 5-fold CV | XGBoost"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "LightGBM",
+   "pr_auc": 0.368,
+   "roc_auc": 0.365,
+   "precision": 0.368,
+   "recall": 0.475,
+   "f1": 0.391,
+   "fpr": 0.603,
+   "precision_at_10": 0.294,
+   "kalit": "GTI TRANSFER | guruhlangan 5-fold CV | LightGBM"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "guruhlangan 5-fold CV",
+   "model": "Rule: lot_bidscount",
+   "pr_auc": 0.365,
+   "roc_auc": 0.385,
+   "precision": 0.411,
+   "recall": 1.0,
+   "f1": 0.574,
+   "fpr": 0.999,
+   "precision_at_10": 0.326,
+   "kalit": "GTI TRANSFER | guruhlangan 5-fold CV | Rule: lot_bidscount"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "IsolationForest",
+   "pr_auc": 0.418,
+   "roc_auc": 0.509,
+   "precision": 0.369,
+   "recall": 0.99,
+   "f1": 0.51,
+   "fpr": 0.991,
+   "precision_at_10": 0.387,
+   "kalit": "GTI TRANSFER | boshqa davlat (LOCO) | IsolationForest"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "LogisticRegression",
+   "pr_auc": 0.385,
+   "roc_auc": 0.482,
+   "precision": 0.349,
+   "recall": 0.862,
+   "f1": 0.466,
+   "fpr": 0.927,
+   "precision_at_10": 0.375,
+   "kalit": "GTI TRANSFER | boshqa davlat (LOCO) | LogisticRegression"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "LightGBM",
+   "pr_auc": 0.378,
+   "roc_auc": 0.432,
+   "precision": 0.343,
+   "recall": 0.453,
+   "f1": 0.339,
+   "fpr": 0.501,
+   "precision_at_10": 0.334,
+   "kalit": "GTI TRANSFER | boshqa davlat (LOCO) | LightGBM"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "CatBoost",
+   "pr_auc": 0.377,
+   "roc_auc": 0.442,
+   "precision": 0.338,
+   "recall": 0.472,
+   "f1": 0.343,
+   "fpr": 0.515,
+   "precision_at_10": 0.303,
+   "kalit": "GTI TRANSFER | boshqa davlat (LOCO) | CatBoost"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "XGBoost",
+   "pr_auc": 0.359,
+   "roc_auc": 0.407,
+   "precision": 0.335,
+   "recall": 0.467,
+   "f1": 0.335,
+   "fpr": 0.544,
+   "precision_at_10": 0.292,
+   "kalit": "GTI TRANSFER | boshqa davlat (LOCO) | XGBoost"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "Rule: lot_bidscount",
+   "pr_auc": 0.357,
+   "roc_auc": 0.45,
+   "precision": 0.369,
+   "recall": 1.0,
+   "f1": 0.513,
+   "fpr": 0.999,
+   "precision_at_10": 0.332,
+   "kalit": "GTI TRANSFER | boshqa davlat (LOCO) | Rule: lot_bidscount"
+  },
+  {
+   "toplam": "GTI TRANSFER",
+   "sinov": "boshqa davlat (LOCO)",
+   "model": "RandomForest",
+   "pr_auc": 0.344,
+   "roc_auc": 0.401,
+   "precision": 0.314,
+   "recall": 0.402,
+   "f1": 0.31,
+   "fpr": 0.509,
+   "precision_at_10": 0.312,
+   "kalit": "GTI TRANSFER | boshqa davlat (LOCO) | RandomForest"
+  }
+ ],
+ "pu": [
+  {
+   "model": "CatBoost (tanlandi)",
+   "pr_auc": 0.342,
+   "roc_auc": 0.629,
+   "tasodifiy": 0.198
+  },
+  {
+   "model": "LogisticRegression",
+   "pr_auc": 0.253,
+   "roc_auc": 0.604,
+   "tasodifiy": 0.198
+  }
+ ],
+ "placebo": [
+  {
+   "signal": "perennial_runner_up",
+   "kuzatilgan": 94,
+   "placebo_ortacha": 4.5,
+   "p": 0.01,
+   "buyurtmachilar": 1,
+   "xulosa": "bitta buyurtmachi klasteri → kichik ball"
+  },
+  {
+   "signal": "cover_pair",
+   "kuzatilgan": 60,
+   "placebo_ortacha": 5.3,
+   "p": 0.005,
+   "buyurtmachilar": 41,
+   "xulosa": "tasdiqlandi"
+  },
+  {
+   "signal": "decorative_bidder",
+   "kuzatilgan": 65,
+   "placebo_ortacha": 46.1,
+   "p": 0.189,
+   "buyurtmachilar": 20,
+   "xulosa": "tasodifdan farqsiz → 0 ball"
+  },
+  {
+   "signal": "commission_concentration",
+   "kuzatilgan": 93,
+   "placebo_ortacha": 0.0,
+   "p": 0.005,
+   "buyurtmachilar": 3,
+   "xulosa": "bitta buyurtmachi klasteri → kichik ball"
+  }
+ ],
+ "thresholds": [
+  {
+   "qadam": "1. Boshlang'ich v2 (lift og'irliklar, ball ≥ 70)",
+   "qizil": 58,
+   "shartnomagacha": 44,
+   "muammo": "og'irliklar tanlash qoidasiga o'xshashlikni o'lchagan (doiraviy)"
+  },
+  {
+   "qadam": "2. Mantel–Haenszel + placebo (ball ≥ 70)",
+   "qizil": 375,
+   "shartnomagacha": 2,
+   "muammo": "370 lot aynan 69,56 → yaxlitlash bilan qizil; bitta buyurtmachi klasteri"
+  },
+  {
+   "qadam": "3. Kelajak ma'lumoti, ikki marta sanash, yaxlitlash tuzatildi (≥ 70)",
+   "qizil": 0,
+   "shartnomagacha": 0,
+   "muammo": "to'g'ri hisobda hech bir lot 70 ga yetmaydi (max 63)"
+  },
+  {
+   "qadam": "4. Sig'im 80/kun, ≥ 1 indikator",
+   "qizil": 30011,
+   "shartnomagacha": 514,
+   "muammo": "sig'im kunlik hajmdan katta → 34% qizil"
+  },
+  {
+   "qadam": "5. ≥ 2 ball beruvchi indikator + sig'im 80/kun + halqa",
+   "qizil": 4214,
+   "shartnomagacha": 141,
+   "muammo": "foydalanuvchi qarori (2026-12-02); kichik lotlar ham navbatni egallaydi"
+  },
+  {
+   "qadam": "6. JORIY: boshlang'ich narx ≥ 500 mln so'm + ≥ 2 indikator + sig'im 80/kun",
+   "qizil": 569,
+   "shartnomagacha": 27,
+   "muammo": "foydalanuvchi qarori (2026-12-03): 500 mln+ lotlar — 20% lot, 88% pul"
+  }
+ ],
+ "validation": [
+  {
+   "toplam": "Qo'mita/matbuot tasdiqlagan ishlar",
+   "lotlar": 5,
+   "qizil": 0,
+   "ball_0_dan_katta": 3,
+   "tasodifan_kutilgan_qizil": 0.03,
+   "xulosa": "hammasi affillanganlik; ochiq savdo ma'lumotida ko'rinmaydi"
+  },
+  {
+   "toplam": "Telegram tergovlari — hammasi",
+   "lotlar": 115,
+   "qizil": 2,
+   "ball_0_dan_katta": 43,
+   "tasodifan_kutilgan_qizil": 0.75,
+   "xulosa": "57 tasi 500 mln+ (umumiy 20% ga nisbatan 50%) — 500 mln qoidasi to'g'ri yo'nalishda; lekin affillanganlik ko'rinmaydi"
+  },
+  {
+   "toplam": "… ta'sischi/rahbar bog'lanishi",
+   "lotlar": 66,
+   "qizil": 0,
+   "ball_0_dan_katta": 25,
+   "tasodifan_kutilgan_qizil": 0.43,
+   "xulosa": "reyestr grafi kerak"
+  },
+  {
+   "toplam": "… bir manzil",
+   "lotlar": 38,
+   "qizil": 1,
+   "ball_0_dan_katta": 16,
+   "tasodifan_kutilgan_qizil": 0.25,
+   "xulosa": "reyestr grafi kerak"
+  },
+  {
+   "toplam": "… bir telefon",
+   "lotlar": 11,
+   "qizil": 0,
+   "ball_0_dan_katta": 4,
+   "tasodifan_kutilgan_qizil": 0.07,
+   "xulosa": "reyestr grafi kerak"
+  },
+  {
+   "toplam": "… bir email",
+   "lotlar": 9,
+   "qizil": 0,
+   "ball_0_dan_katta": 1,
+   "tasodifan_kutilgan_qizil": 0.06,
+   "xulosa": "reyestr grafi kerak"
+  },
+  {
+   "toplam": "… bekor qilingan (fosh qilingach)",
+   "lotlar": 27,
+   "qizil": 1,
+   "ball_0_dan_katta": 10,
+   "tasodifan_kutilgan_qizil": 0.18,
+   "xulosa": "eng ishonchli musbatlar"
+  }
+ ],
+ "registry_test": [
+  {
+   "boglanish": "Har qanday bog'lanish (manzil, ta'sischi/rahbar, telefon, email)",
+   "real_ishlar_pct": 21.4,
+   "nazorat_pct": 1.0,
+   "real_n": "24/112",
+   "nazorat_n": "1/96"
+  },
+  {
+   "boglanish": "… + yangi g'olib (< 180 kun)",
+   "real_ishlar_pct": 25.9,
+   "nazorat_pct": 4.2,
+   "real_n": "29/112",
+   "nazorat_n": "4/96"
+  },
+  {
+   "boglanish": "Bir manzil (uy darajasida, 2 = 2A)",
+   "real_ishlar_pct": 11.6,
+   "nazorat_pct": 0.0,
+   "real_n": "13/112",
+   "nazorat_n": "0/96"
+  },
+  {
+   "boglanish": "Kesishgan rol (biri rahbar, biri ta'sischi)",
+   "real_ishlar_pct": 8.9,
+   "nazorat_pct": 0.0,
+   "real_n": "10/112",
+   "nazorat_n": "0/96"
+  },
+  {
+   "boglanish": "Umumiy ta'sischi",
+   "real_ishlar_pct": 6.3,
+   "nazorat_pct": 1.0,
+   "real_n": "7/112",
+   "nazorat_n": "1/96"
+  },
+  {
+   "boglanish": "Umumiy telefon",
+   "real_ishlar_pct": 4.5,
+   "nazorat_pct": 0.0,
+   "real_n": "5/112",
+   "nazorat_n": "0/96"
+  },
+  {
+   "boglanish": "Umumiy rahbar",
+   "real_ishlar_pct": 2.7,
+   "nazorat_pct": 0.0,
+   "real_n": "3/112",
+   "nazorat_n": "0/96"
+  },
+  {
+   "boglanish": "Umumiy email",
+   "real_ishlar_pct": 1.8,
+   "nazorat_pct": 0.0,
+   "real_n": "2/112",
+   "nazorat_n": "0/96"
+  }
+ ],
+ "synthetic": [
+  {
+   "daraja": "oson",
+   "bugun_ochiq_data": 0.03,
+   "minimal_4": 0.9,
+   "barcha_integratsiyalar": 0.98,
+   "recall_minimal_4": 90,
+   "recall_barcha": 98,
+   "tasodifiy": 0.03
+  },
+  {
+   "daraja": "o'rta",
+   "bugun_ochiq_data": 0.03,
+   "minimal_4": 0.68,
+   "barcha_integratsiyalar": 0.82,
+   "recall_minimal_4": 66,
+   "recall_barcha": 81,
+   "tasodifiy": 0.03
+  },
+  {
+   "daraja": "qiyin",
+   "bugun_ochiq_data": 0.03,
+   "minimal_4": 0.31,
+   "barcha_integratsiyalar": 0.49,
+   "recall_minimal_4": 32,
+   "recall_barcha": 49,
+   "tasodifiy": 0.03
+  }
+ ],
+ "todo": [
+  {
+   "vazifa": "Ochiq reyestr grafi: g'olib↔zaxira ta'sischi/rahbar/manzil/telefon/email + o'zgarishlar tarixi",
+   "kim": "do'st sessiya (yig'ish) → Risk (indikator)",
+   "muhimlik": "1 — eng yuqori",
+   "holat": "test bajarildi: real ishlarda 21%, nazoratda 1%; modelga indikator sifatida qo'shish qoldi"
+  },
+  {
+   "vazifa": "Reyestr bog'lanishini barcha 500 mln+ lotlar uchun yig'ish (g'olib + zaxira) va indikatorga aylantirish",
+   "kim": "Risk + do'st sessiya",
+   "muhimlik": "1 — eng yuqori",
+   "holat": "rejada (yig'ish ruxsati kerak)"
+  },
+  {
+   "vazifa": "Revizor qoidalari: 2 ishtirokchi + narx ≥99,9%; takroriy g'olib–zaxira juftligi; bir kunlik klaster",
+   "kim": "Risk",
+   "muhimlik": "2",
+   "holat": "rejada"
+  },
+  {
+   "vazifa": "Lot 452941 uchun bayonnoma qatorlari (narx o'qi bo'sh)",
+   "kim": "do'st sessiya beradi → Risk",
+   "muhimlik": "2",
+   "holat": "kutilmoqda"
+  },
+  {
+   "vazifa": "Demo niqobi: barcha firmalar → 'Firma A/B' (tuhmat xavfi)",
+   "kim": "Risk (UI)",
+   "muhimlik": "2",
+   "holat": "rejada"
+  },
+  {
+   "vazifa": "Lot kartochkasida 'Guruh G1 →' tugmasi",
+   "kim": "Risk (UI)",
+   "muhimlik": "3",
+   "holat": "rejada"
+  },
+  {
+   "vazifa": "Komissiya demo loti 525462 ni tekshirish",
+   "kim": "Risk",
+   "muhimlik": "3",
+   "holat": "rejada"
+  },
+  {
+   "vazifa": "Pitch (3 daqiqa), slaydlar, 20 savol-javob — do'st paketini birlashtirish",
+   "kim": "jamoa + Risk",
+   "muhimlik": "1 — eng yuqori",
+   "holat": "qoralama tayyor (do'st sessiya)"
+  },
+  {
+   "vazifa": "3 marta to'liq demo mashqi + zaxira video",
+   "kim": "jamoa",
+   "muhimlik": "1 — eng yuqori",
+   "holat": "rejada"
+  },
+  {
+   "vazifa": "O'RQ-684/850 moddalari va VM-653 lex.uz havolasini tekshirish",
+   "kim": "jamoa",
+   "muhimlik": "2",
+   "holat": "rejada"
+  },
+  {
+   "vazifa": "Usul tuzatishlari: hodisa oynasi ±3 kun, rad etish vaqti, bozor ENKT×hudud",
+   "kim": "Risk",
+   "muhimlik": "3",
+   "holat": "keyingi bosqich"
+  },
+  {
+   "vazifa": "ru/en matnlarni ona tilida o'qib chiqish",
+   "kim": "jamoa",
+   "muhimlik": "3",
+   "holat": "rejada"
+  },
+  {
+   "vazifa": ".env.example sarlavhasi; bojxonainstitu repo ruxsati",
+   "kim": "Diyorbek / repo egasi",
+   "muhimlik": "3",
+   "holat": "qo'lda"
+  }
+ ],
+ "team": [
+  {
+   "ism": "Musayev Eldor",
+   "rol": "PM / kapitan",
+   "vazifa": "demo ssenariysi, pitch, ustuvorliklar"
+  },
+  {
+   "ism": "Ubaydullayev G'iyosiddin",
+   "rol": "ML muhandis",
+   "vazifa": "skrining modeli, XAI"
+  },
+  {
+   "ism": "Ibragimov Diyorbek",
+   "rol": "DevOps / Full stack",
+   "vazifa": "skreper infratuzilmasi, Docker, deploy"
+  }
+ ],
+ "generated_at": "2026-12-03T09:39"
+}

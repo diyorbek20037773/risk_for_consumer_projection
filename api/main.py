@@ -389,6 +389,22 @@ def scenario_integration():
     raise HTTPException(404, "synthetic_integration.json topilmadi")
 
 
+@app.get("/api/status")
+def project_status():
+    """Project status / MVP snapshot for the "Loyiha holati" page (scripts/make_status.py): data sources, EDA,
+    indicators, splits, benchmark metrics, PU, placebo, threshold history, real-case validation, the SYNTHETIC
+    scenario, remaining tasks and the team. Aggregates only."""
+    import json
+
+    from .store import DEMO_DIR, data_dir
+
+    for d in (data_dir(), DEMO_DIR):
+        f = d / "status.json"
+        if f.exists():
+            return json.loads(f.read_text(encoding="utf-8"))
+    raise HTTPException(404, "status.json topilmadi (python scripts/make_status.py)")
+
+
 @app.get("/api/totals")
 def totals_endpoint():
     """Full-population totals (totals.json) used by the overview and About pages; computed when absent."""

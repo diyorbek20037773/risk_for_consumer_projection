@@ -32,7 +32,7 @@ def main() -> None:
         "date_from": str(pd.to_datetime(s.protocol_date).min().date()),
         "date_to": str(pd.to_datetime(s.protocol_date).max().date()),
         "model": (f"model {s.model_version.iloc[0]} (ml/engine_v2.py): O'zbekiston signallari, faqat oldingi ma'lumot, "
-                  "og'irliklar ma'lumotdan; 100 ballik indikator tizimi; qizil = kamida 2 indikator va kunlik sig'im (10×8)")
+                  "og'irliklar ma'lumotdan; 100 ballik indikator tizimi; qizil = boshlang'ich narx ≥ 500 mln so'm + kamida 2 indikator + kunlik sig'im (10×8)")
                  if "model_version" in s and s.model_version.iloc[0] == "v2"
                  else "vaqtinchalik baseline (ml/engine.py, percentile kalibrlash: qizil ~ eng yuqori 3%)",
     }

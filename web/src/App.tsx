@@ -23,6 +23,7 @@ const Xarita = lazy(() => import("./pages/Xarita"));
 const Guruh = lazy(() => import("./pages/Guruh"));
 const Guruhlar = lazy(() => import("./pages/Guruhlar"));
 const Ssenariy = lazy(() => import("./pages/Ssenariy"));
+const Holat = lazy(() => import("./pages/Holat"));
 const lazyFallback = <div className="p-6"><LoadingBlock rows={4} /></div>;
 
 /** "/" is the overview for Committee roles; the commission lands on its own desk. */
@@ -57,6 +58,7 @@ export default function App() {
             <Route path="nazorat" element={<Nazorat />} />
             <Route path="komissiya" element={<Komissiya />} />
             <Route path="haqida" element={<About />} />
+            <Route path="holat" element={<Suspense fallback={lazyFallback}><Holat /></Suspense>} />
             <Route path="lots" element={<Lots />} />
             <Route path="lots/:tradeId" element={<LotCard />} />
             <Route path="companies/:stir" element={<Company />} />

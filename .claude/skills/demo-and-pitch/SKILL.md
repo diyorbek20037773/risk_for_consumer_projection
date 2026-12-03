@@ -7,11 +7,14 @@ description: The demo golden path (exact click sequence that must always work), 
 ## Golden path (must ALWAYS work — offline too)
 1. `docker compose up` (or fallback: venv + `npm run preview`) → open `http://localhost:8080`.
 2. **Umumiy ko'rinish**: KPI tiles show real numbers from the dataset; risk distribution chart.
-3. **Nazorat** → today's capacity queue (10 inspectors × 8 lots); qizil = ≥ 2 point-carrying indicators and fits the queue.
-4. Open the pre-chosen demo lot (ID in `data/demo/demo_lot.txt`, currently 452941 — Forish refusal ring) → qizil,
-   Xavf balli 33/100 (max in data 44), points table (+11 refusal ring, +11 hand-off repeat, +11 low competition), "Tekshirish" steps, VM-653 chips.
-5. On the lot card click **Tarmoqda ko'rish** (company profile) → **Guruhni ochish (G1)** → refusal ring group: 4 firms, 23 hand-offs (`/api/groups/G1`). In Nazorat, AI-tagged rows are under the "AI" tab.
-5b. (Optional, 20 s) **/ssenariy** — SINTETIK "after VM-653 integration" scenario: open data PR-AUC 0.03 → integrated 0.82 (medium hiding). Always say "sintetik ssenariy".
+3. **Nazorat** → today's capacity queue (10 inspectors × 8 lots); qizil = start price ≥ 500 mln so'm + ≥ 2 point-carrying indicators + fits the queue.
+4. Open the pre-chosen demo lot (ID in `data/demo/demo_lot.txt`, currently 435351 — 1.47 bn so'm, start price >= 500 mln) →
+   qizil, Xavf balli 33/100: refusal ring +11, winner never discounts +11, low competition +11; "Tekshirish" steps, VM-653 chips.
+   Story: the same lot was later exposed by investigative journalists (same address) and rejected by the customer — say
+   "tekshiruvga tavsiya etilgan", never "kartel". Turn the mask on before showing firm names.
+5. On the lot card click **Tarmoqda ko'rish** (company profile) → **Guruhni ochish** → refusal ring group. The Forish ring
+   (G1, lots < 500 mln, so its lots are yashil now) can still be shown from /guruhlar as an example of the ring signal.
+5b. (Optional, 20 s) **/ssenariy** — SINTETIK "after VM-653 integration" scenario; **/holat** — project status (MVP) page.
 6. Toggle **Niqoblash** → YTT names/STIRs become aliases everywhere.
 7. Back to lot → **Qo'mitaga yuborish** → PDF downloads with score, explanations, sources and disclaimer.
 8. (Optional) Show `docs/benchmark.md` numbers on a slide.

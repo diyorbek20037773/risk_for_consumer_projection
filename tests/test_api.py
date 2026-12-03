@@ -423,3 +423,15 @@ def test_synthetic_flags_never_on_real_lots(client, red_lot):
     j = client.get(f"/api/lots/{red_lot['trade_id']}").text
     lst = client.get("/api/lots", params={"level": "qizil", "limit": 200}).text
     assert not any(s in j or s in lst for s in synth)
+
+
+# ---------------------------------------------------------------- project status page (/holat)
+def test_project_status(client):
+    r = client.get("/api/status")
+    assert r.status_code == 200
+    j = r.json()
+    for k in ("kpi", "models", "todo"):
+        assert k in j, k
+    assert isinstance(j["models"], list) and j["models"]
+    assert isinstance(j["todo"], list) and j["todo"]
+    assert "qonunbuzarlik aniqlandi" not in r.text

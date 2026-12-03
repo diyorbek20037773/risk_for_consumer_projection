@@ -131,6 +131,9 @@ export default function About() {
         <Panel title={a.links.title}>
           <ul className="space-y-2">
             <li className="text-[15px]">
+              <Link to="/holat" className="font-semibold text-accent hover:underline">{uz.holat.aboutLink}</Link>
+            </li>
+            <li className="text-[15px]">
               <Link to="/ssenariy" className="font-semibold text-accent hover:underline">{uz.ssenariy.open}</Link>
             </li>
             {a.links.items.map((l) => (

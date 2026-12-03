@@ -37,9 +37,9 @@ T: dict[str, dict[str, Any]] = {
         "sources": "Manba: etender.uzex.uz, xarid.icppa.uz",
         "no_protocol": "Bayonnoma ma'lumoti yo'q",
         "level": {"qizil": "Qizil — tekshiruvga tavsiya etiladi", "yashil": "Yashil — sezilarli xavf signali yo'q"},
-        "verdict_red": lambda n: f"Bu lotda {n} ta indikator yongan. Qizil: kamida 2 ta indikator va kunlik navbatga sig'gan.",
-        "verdict_green": lambda n: (f"Bu lotda {n} ta indikator yongan. Yashil: 2 ta indikator bor, lekin bugungi kunlik navbatga sig'madi."
-                                    if n >= 2 else f"Bu lotda {n} ta indikator yongan. Yashil: qizil uchun kamida 2 ta indikator va kunlik navbatga sig'ish kerak."),
+        "verdict_red": lambda n: f"Bu lotda {n} ta indikator yongan. Qizil: boshlang'ich narx ≥ 500 mln so'm, kamida 2 ta indikator va kunlik navbatga sig'gan.",
+        "verdict_green": lambda n: (f"Bu lotda {n} ta indikator yongan. Yashil: 2 ta indikator bor, lekin boshlang'ich narx 500 mln so'mdan kam yoki lot kunlik navbatga sig'madi."
+                                    if n >= 2 else f"Bu lotda {n} ta indikator yongan. Yashil: qizil uchun boshlang'ich narx ≥ 500 mln so'm, kamida 2 ta indikator va kunlik navbatga sig'ish kerak."),
         "rules": {
             "low_comp_no_drop": ("Kam raqobat va narx deyarli tushmagan", "Ishtirokchilar 2 tadan ko'p emas va narx pasayishi 1% dan kam."),
             "captive_customer": ("Buyurtmachida doimiy g'olib", "G'olib shu buyurtmachining oldingi savdolarining kamida yarmini yutgan (kamida 10 ta savdo)."),
@@ -152,9 +152,9 @@ T: dict[str, dict[str, Any]] = {
         "sources": "Источник: etender.uzex.uz, xarid.icppa.uz",
         "no_protocol": "Нет данных протокола",
         "level": {"qizil": "Красный — рекомендуется к проверке", "yashil": "Зелёный — значимых сигналов риска нет"},
-        "verdict_red": lambda n: f"В этом лоте сработало индикаторов: {n}. Красный: не менее 2 индикаторов и лот вошёл в дневную очередь.",
-        "verdict_green": lambda n: (f"В этом лоте сработало индикаторов: {n}. Зелёный: 2 индикатора есть, но лот не вошёл в сегодняшнюю дневную очередь."
-                                    if n >= 2 else f"В этом лоте сработало индикаторов: {n}. Зелёный: для красного нужны не менее 2 индикаторов и место в дневной очереди."),
+        "verdict_red": lambda n: f"В этом лоте сработало индикаторов: {n}. Красный: начальная цена ≥ 500 млн сум, не менее 2 индикаторов и лот вошёл в дневную очередь.",
+        "verdict_green": lambda n: (f"В этом лоте сработало индикаторов: {n}. Зелёный: 2 индикатора есть, но начальная цена ниже 500 млн сум или лот не вошёл в сегодняшнюю дневную очередь."
+                                    if n >= 2 else f"В этом лоте сработало индикаторов: {n}. Зелёный: для красного нужны начальная цена ≥ 500 млн сум, не менее 2 индикаторов и место в дневной очереди."),
         "rules": {
             "low_comp_no_drop": ("Низкая конкуренция без снижения цены", "Участников не больше двух, снижение цены менее 1%."),
             "captive_customer": ("Постоянный победитель у заказчика", "Победитель выиграл не менее половины прошлых лотов этого заказчика (не менее 10 лотов)."),
@@ -267,9 +267,9 @@ T: dict[str, dict[str, Any]] = {
         "sources": "Source: etender.uzex.uz, xarid.icppa.uz",
         "no_protocol": "No protocol data",
         "level": {"qizil": "Red — recommended for review", "yashil": "Green — no significant risk signal"},
-        "verdict_red": lambda n: f"{n} indicators fired on this lot. Red: at least 2 indicators and the lot fits the daily review queue.",
-        "verdict_green": lambda n: (f"{n} indicators fired on this lot. Green: 2 indicators are present, but the lot did not fit today's daily queue."
-                                    if n >= 2 else f"{n} indicator(s) fired on this lot. Green: red needs at least 2 indicators and a place in the daily queue."),
+        "verdict_red": lambda n: f"{n} indicators fired on this lot. Red: start price ≥ 500 mln UZS, at least 2 indicators and the lot fits the daily review queue.",
+        "verdict_green": lambda n: (f"{n} indicators fired on this lot. Green: 2 indicators are present, but the start price is below 500 mln UZS or the lot did not fit today's daily queue."
+                                    if n >= 2 else f"{n} indicator(s) fired on this lot. Green: red needs a start price ≥ 500 mln UZS, at least 2 indicators and a place in the daily queue."),
         "rules": {
             "low_comp_no_drop": ("Low competition, no price drop", "Two or fewer bidders and a price drop below 1%."),
             "captive_customer": ("Regular winner at this customer", "The winner took at least half of the customer's previous lots (at least 10 lots)."),
@@ -545,7 +545,7 @@ POINTS: dict[str, dict[str, Any]] = {
                       "Bu ayb emas — tekshirish navbatini belgilaydi.",
         "observed": "kuzatuvda", "observed_note": "ball berilmagan — tasdiqlash uchun holatlar yetarli emas",
         "cols": ["Indikator", "Ball", "Sabab", "Tekshirish", "VM-653"], "total": "Jami ball",
-        "rule": "Lot balli = yongan indikatorlar ballari yig'indisi. Qizil: kamida 2 ta ballik indikator va lot Qo'mitaning "
+        "rule": "Lot balli = yongan indikatorlar ballari yig'indisi. Qizil: boshlang'ich narx ≥ 500 mln so'm, kamida 2 ta ballik indikator va lot Qo'mitaning "
                 "kunlik navbatiga sig'gan (inspektorlar × kuniga lot).",
         "route": {"A": "Ishtirokchilar o'rtasida", "B": "Buyurtmachi–ishtirokchi"},
     },
@@ -555,7 +555,7 @@ POINTS: dict[str, dict[str, Any]] = {
                       "Это не обвинение — балл определяет очередь проверки.",
         "observed": "под наблюдением", "observed_note": "балл не присвоен — недостаточно случаев для подтверждения",
         "cols": ["Индикатор", "Балл", "Причина", "Проверка", "VM-653"], "total": "Итого баллов",
-        "rule": "Балл лота = сумма баллов сработавших индикаторов. Красный: не менее 2 индикаторов с баллами и лот вошёл "
+        "rule": "Балл лота = сумма баллов сработавших индикаторов. Красный: начальная цена ≥ 500 млн сум, не менее 2 индикаторов с баллами и лот вошёл "
                 "в дневную очередь Комитета (инспекторы × лотов в день).",
         "route": {"A": "Между участниками", "B": "Заказчик–участник"},
     },
@@ -565,7 +565,7 @@ POINTS: dict[str, dict[str, Any]] = {
                       "It is not guilt — it sets the review queue.",
         "observed": "observed only", "observed_note": "no points yet — not enough cases to validate",
         "cols": ["Indicator", "Points", "Reason", "Check", "VM-653"], "total": "Total points",
-        "rule": "Lot score = sum of the points of the indicators that fired. Red: at least 2 indicators with points and the lot "
+        "rule": "Lot score = sum of the points of the indicators that fired. Red: start price ≥ 500 mln UZS, at least 2 indicators with points and the lot "
                 "fits the Committee's daily queue (inspectors × lots per day).",
         "route": {"A": "Between bidders", "B": "Customer–bidder"},
     },

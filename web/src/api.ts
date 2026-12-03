@@ -101,6 +101,95 @@ export interface ScenarioData {
   results: Record<string, ScenarioLevel>;
 }
 
+/** Project status / MVP snapshot for the "Loyiha holati" page (GET /api/status, scripts/make_status.py). Aggregates only;
+ * cell values are Uzbek. Optional fields are tolerated so a regenerated status.json never breaks the page. */
+export interface StatusKpi {
+  lots_total: number;
+  red_total: number;
+  red_share: number; // percent
+  pre_contract_total: number;
+  pre_contract_red: number;
+  protocols_total: number;
+  protocol_bids: number;
+  icppa_lots: number;
+  registry_firms: number;
+  max_score: number;
+  indicators_scored?: number;
+  indicators_total?: number;
+  capacity_per_day: number;
+  date_from: string;
+  date_to: string;
+}
+export interface StatusSource { manba: string; nima: string; qatorlar: number | null; davr: string; turi: string; holat: string }
+export interface StatusCompetition { ishtirokchilar: string; lotlar: number; ulush: number; narx_pasayishi_mediana: number }
+export interface StatusIndicator {
+  indikator: string;
+  yonalish: string;
+  og_irlik_usuli: string;
+  yonishlar: number | null;
+  buyurtmachilar: number | null;
+  og_irlik: number | null;
+  ball: number;
+  holat: string;
+}
+export interface StatusSplit { bosqich: string; label_y: string; qatorlar: number | null; bolinish: string; maqsad: string }
+export interface StatusModel {
+  toplam: string;
+  sinov: string;
+  model: string;
+  pr_auc: number | null;
+  roc_auc: number | null;
+  precision: number | null;
+  recall: number | null;
+  f1: number | null;
+  fpr: number | null;
+  precision_at_10: number | null;
+  kalit: string;
+  /** Chance-level PR-AUC (positive share in the test folds), if the status file provides it. */
+  tasodifiy?: number | null;
+}
+export interface StatusPu { model: string; pr_auc: number; roc_auc: number; tasodifiy: number }
+export interface StatusPlacebo { signal: string; kuzatilgan: number; placebo_ortacha: number; p: number; buyurtmachilar: number; xulosa: string }
+export interface StatusThreshold { qadam: string; qizil: number; shartnomagacha: number; muammo: string }
+export interface StatusValidation {
+  toplam: string;
+  lotlar: number;
+  qizil: number;
+  ball_0_dan_katta: number;
+  tasodifan_kutilgan_qizil: number;
+  xulosa: string;
+}
+export interface StatusSynthetic {
+  daraja: string;
+  bugun_ochiq_data: number;
+  minimal_4: number;
+  barcha_integratsiyalar: number;
+  recall_minimal_4: number;
+  recall_barcha: number;
+  tasodifiy: number;
+}
+export interface StatusRegistryTest { boglanish: string; real_ishlar_pct: number; nazorat_pct: number; real_n: string; nazorat_n: string }
+export interface StatusTodo { vazifa: string; kim: string; muhimlik: string; holat: string }
+export interface StatusMember { ism: string; rol: string; vazifa: string }
+export interface ProjectStatus {
+  kpi: StatusKpi[];
+  sources: StatusSource[];
+  competition: StatusCompetition[];
+  indicators: StatusIndicator[];
+  splits: StatusSplit[];
+  models: StatusModel[];
+  pu: StatusPu[];
+  placebo: StatusPlacebo[];
+  thresholds: StatusThreshold[];
+  validation: StatusValidation[];
+  synthetic: StatusSynthetic[];
+  todo: StatusTodo[];
+  team: StatusMember[];
+  /** Open-registry link test: real cases vs control lots (case-control, preliminary). */
+  registry_test?: StatusRegistryTest[];
+  generated_at: string;
+}
+
 export interface LotList {
   total: number;
   limit: number;
@@ -634,6 +723,7 @@ export const api = {
   eda: (mask: boolean, s?: AbortSignal) => get<EdaSummary>("/eda", {}, mask, s),
   indicators: (s?: AbortSignal) => get<IndicatorsTable>("/model/indicators", {}, false, s),
   scenario: (s?: AbortSignal) => get<ScenarioData>("/scenario/integration", {}, false, s),
+  status: (s?: AbortSignal) => get<ProjectStatus>("/status", {}, false, s),
   edaProfiles: (mask: boolean, s?: AbortSignal) => get<EdaProfiles>("/eda/profiles", {}, mask, s),
   groups: (mask: boolean, s?: AbortSignal) =>
     get<{ groups: GroupSummary[]; total: number; lots: number; value: number; disclaimer: string }>("/groups", { limit: 200 }, mask, s),

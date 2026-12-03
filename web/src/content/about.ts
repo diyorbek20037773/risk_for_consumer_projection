@@ -66,7 +66,7 @@ const uz: AboutContent = {
     items: [
       { title: "Ma'lumot yig'adi", text: "Ochiq portallardan amalga oshgan bitimlar va bayonnomalardagi barcha takliflarni oladi." },
       { title: "Signallarni hisoblaydi", text: "Kam raqobat, narx tushmasligi, doimiy g'olib, doim 2-o'rindagi ishtirokchi, bir xil texnik ball, takliflar orasidagi qisqa vaqt kabi belgilarni tekshiradi." },
-      { title: "Ball va daraja beradi", text: "Har bir savdoga 0–100 xavf balli (yongan indikatorlar ballari yig'indisi) va ikki daraja: qizil (kamida 2 ta indikator, tekshiruvga tavsiya etiladi) yoki yashil. Har bir ball sabablar bilan izohlanadi." },
+      { title: "Ball va daraja beradi", text: "Har bir savdoga 0–100 xavf balli (yongan indikatorlar ballari yig'indisi) va ikki daraja: qizil (boshlang'ich narx ≥ 500 mln so'm va kamida 2 ta indikator, tekshiruvga tavsiya etiladi) yoki yashil. Har bir ball sabablar bilan izohlanadi." },
       { title: "Shartnomadan oldin yo'naltiradi", text: "Qizil savdolar shartnoma imzolanishidan oldin Raqobat qo'mitasi navbatiga tushadi; komissiyaga faqat ishtirokchilar o'rtasidagi belgilar ko'rsatiladi." },
     ],
   },
@@ -88,7 +88,7 @@ const uz: AboutContent = {
     title: "Model qanday ishlaydi",
     paragraphs: [
       "Model v2 — 100 ballik indikator tizimi. Har bir xavf indikatori VM-653 bandiga bog'langan va faqat lot sanasigacha bo'lgan ma'lumotdan hisoblanadi. Indikator balli = 100 × og'irlik / og'irliklar yig'indisi; og'irliklar ma'lumotdan (tashqi benchmark, placebo testi, Mantel–Haenszel). Hali tasdiqlanmagan indikatorlar 0 ball oladi va \"kuzatuvda\" deb ko'rsatiladi.",
-      "Qizil daraja ball chegarasi bilan emas: kamida 2 ta ballik indikator yongan va lot Qo'mitaning kunlik sig'imiga (inspektorlar × kuniga lot) sig'gan bo'lishi kerak. Ball faqat tekshirish navbatini tartiblaydi. Og'irliklar pilotda Qo'mitaning tasdiqlangan ishlari bilan qayta o'lchanadi.",
+      "Qizil daraja ball chegarasi bilan emas: lotning boshlang'ich narxi ≥ 500 mln so'm, kamida 2 ta ballik indikator yongan va lot Qo'mitaning kunlik sig'imiga (inspektorlar × kuniga lot) sig'gan bo'lishi kerak. Ball faqat tekshirish navbatini tartiblaydi. Og'irliklar pilotda Qo'mitaning tasdiqlangan ishlari bilan qayta o'lchanadi.",
       "Natija xavf signali, ayblov emas. Yakuniy qarorni vakolatli organ qabul qiladi.",
     ],
   },
@@ -161,7 +161,7 @@ const ru: AboutContent = {
     items: [
       { title: "Собирает данные", text: "Получает с открытых порталов завершённые сделки и все предложения из протоколов." },
       { title: "Считает сигналы", text: "Проверяет признаки: низкая конкуренция, отсутствие снижения цены, постоянный победитель, участник всегда на 2-м месте, одинаковые технические баллы, малый интервал между предложениями." },
-      { title: "Выставляет балл и уровень", text: "Каждый лот получает балл риска 0–100 (сумма баллов сработавших индикаторов) и один из двух уровней: красный (не менее 2 индикаторов, рекомендуется к проверке) или зелёный. Каждый балл объясняется причинами." },
+      { title: "Выставляет балл и уровень", text: "Каждый лот получает балл риска 0–100 (сумма баллов сработавших индикаторов) и один из двух уровней: красный (начальная цена ≥ 500 млн сум и не менее 2 индикаторов, рекомендуется к проверке) или зелёный. Каждый балл объясняется причинами." },
       { title: "Направляет до договора", text: "Красные лоты попадают в очередь Комитета по конкуренции до подписания договора; комиссии показываются только признаки между участниками." },
     ],
   },
@@ -183,7 +183,7 @@ const ru: AboutContent = {
     title: "Как работает модель",
     paragraphs: [
       "Модель v2 — 100-балльная система индикаторов. Каждый индикатор риска привязан к пункту VM-653 и считается только по данным до даты лота. Балл индикатора = 100 × вес / сумма весов; веса получены из данных (внешний бенчмарк, плацебо-тест, Мантель–Хензель). Ещё не подтверждённые индикаторы получают 0 баллов и показываются как «под наблюдением».",
-      "Красный уровень задаётся не порогом балла: должны сработать не менее 2 индикаторов с баллами, и лот должен войти в дневную мощность Комитета (инспекторы × лотов в день). Балл лишь упорядочивает очередь проверки. Веса будут перекалиброваны в пилоте на подтверждённых делах Комитета.",
+      "Красный уровень задаётся не порогом балла: начальная цена лота ≥ 500 млн сум, должны сработать не менее 2 индикаторов с баллами, и лот должен войти в дневную мощность Комитета (инспекторы × лотов в день). Балл лишь упорядочивает очередь проверки. Веса будут перекалиброваны в пилоте на подтверждённых делах Комитета.",
       "Результат — сигнал риска, а не обвинение. Окончательное решение принимает уполномоченный орган.",
     ],
   },
@@ -256,7 +256,7 @@ const en: AboutContent = {
     items: [
       { title: "Collects data", text: "Takes completed deals and every bid from the protocols published on open portals." },
       { title: "Computes signals", text: "Checks signs such as low competition, no price drop, a regular winner, a bidder that is always second, identical technical scores and bids submitted minutes apart." },
-      { title: "Scores and grades", text: "Every lot gets a 0–100 risk score (the sum of the points of the indicators that fired) and one of two levels: red (at least 2 indicators, recommended for review) or green. Every score comes with its reasons." },
+      { title: "Scores and grades", text: "Every lot gets a 0–100 risk score (the sum of the points of the indicators that fired) and one of two levels: red (start price ≥ 500 mln UZS and at least 2 indicators, recommended for review) or green. Every score comes with its reasons." },
       { title: "Routes before the contract", text: "Red lots enter the Competition Committee's queue before the contract is signed; the commission sees only signs between bidders." },
     ],
   },
@@ -278,7 +278,7 @@ const en: AboutContent = {
     title: "How the model works",
     paragraphs: [
       "Model v2 is a 100-point indicator system. Every risk indicator is tied to a VM-653 item and computed only from data before the lot's date. Indicator points = 100 × weight / sum of weights; the weights come from the data (external benchmark, placebo test, Mantel–Haenszel). Indicators not validated yet get 0 points and are shown as \"observed only\".",
-      "Red is not a score threshold: at least 2 point-carrying indicators must fire and the lot must fit the Committee's daily capacity (inspectors × lots per day). The score only orders the review queue. The weights will be recalibrated in the pilot on the Committee's confirmed cases.",
+      "Red is not a score threshold: the lot's start price must be ≥ 500 mln UZS, at least 2 point-carrying indicators must fire and the lot must fit the Committee's daily capacity (inspectors × lots per day). The score only orders the review queue. The weights will be recalibrated in the pilot on the Committee's confirmed cases.",
       "The result is a risk signal, not an accusation. The final decision belongs to the competent authority.",
     ],
   },

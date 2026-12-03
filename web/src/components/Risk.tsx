@@ -36,7 +36,7 @@ export function ScoreBar({ score, level }: { score: number; level: Level }) {
 
 /**
  * The risk ruler: a 0–100 instrument scale with a pointer at the lot's score. Model v2 has no score threshold
- * (qizil = at least 2 indicators + a place in the daily queue), so no cut-off is drawn.
+ * (qizil = start price >= 500 mln so'm + at least 2 indicators + a place in the daily queue), so no cut-off is drawn.
  */
 export function RiskRuler({ score, level }: { score: number; level: Level }) {
   const red = level === "qizil";

@@ -41,6 +41,9 @@ RED = 70  # legacy display reference only; qizil now comes from the capacity que
 # Committee risk department capacity (user decision 2026-12-02): 8 lots per inspector per day; staff from the
 # Nazorat settings (api/review.py DEFAULT_SETTINGS, 10). The daily queue = top lots by points, at most STAFF*PER_DAY.
 STAFF, PER_DAY = 10, 8
+# Alerts only for large lots (user decision 2026-12-03): start price >= 500 mln UZS. These are ~20% of lots but ~88% of
+# the money, so the inspectors' fixed capacity goes where the stakes are. Scores are still computed for every lot.
+MIN_ALERT_AMOUNT = 500_000_000
 PRICE_DEFINED = {"low_comp_no_drop", "winner_never_discounts", "drop_below_expected", "cover_pair", "decorative_bidder"}
 ROUTE = {"low_comp_no_drop": "B", "captive_customer": "B", "repeat_pair": "B", "winner_never_discounts": "B",
          "single_bidder": "B", "drop_below_expected": "B", "handoff_repeat": "A", "refusal_ring": "A", "perennial_runner_up": "A",
@@ -538,13 +541,15 @@ def main() -> None:
     # ranked by points (ties: contract amount), at most STAFF*PER_DAY. No fixed score threshold.
     cap = STAFF * PER_DAY
     day = s.protocol_date.dt.normalize()
-    rank = (s.assign(_d=day, _a=s.contract_amount.fillna(0))
+    s["alert_eligible"] = (s.start_amount >= MIN_ALERT_AMOUNT).astype(int)
+    elig = s[s.alert_eligible == 1]
+    rank = (elig.assign(_d=day[elig.index], _a=elig.start_amount.fillna(0))
             .sort_values(["_d", "risk_score", "_a"], ascending=[True, False, False])
             .groupby("_d").cumcount() + 1).reindex(s.index)
     s["queue_rank"] = rank
     # user decision 2026-12-02: qizil needs >= 2 indicators that carry points (one screen alone is never enough)
     s["n_indicators"] = sum((s[f"f_{f}"] > 0) & (pts[f] > 0) for f in flags).astype(int)
-    s["risk_level"] = np.where((s.n_indicators >= 2) & (rank <= cap), "qizil", "yashil")
+    s["risk_level"] = np.where((s.n_indicators >= 2) & (s.alert_eligible == 1) & (rank <= cap), "qizil", "yashil")
 
     texts, sig_json = [], []
     for r in s.itertuples():
@@ -584,7 +589,7 @@ def main() -> None:
            "belgisi bilan ko'rsatiladi, ball bermaydi.", "",
            "## Natija (sig'imga bog'langan navbat)", "",
            f"- Sig'im: {STAFF} inspektor × {PER_DAY} lot = kuniga {cap} lot (foydalanuvchi qarori, 2026-12-02). "
-           "Qizil = kamida 2 ta ball beruvchi indikator yongan VA shu kungi navbatga (ball bo'yicha tartib) sig'gan lot. "
+           f"Qizil = boshlang'ich narx ≥ {MIN_ALERT_AMOUNT / 1e6:,.0f} mln so'm VA kamida 2 ta ball beruvchi indikator yongan VA shu kungi navbatga (ball bo'yicha tartib) sig'gan lot. "
            "Qat'iy ball chegarasi yo'q.",
            f"- Kuniga lotlar: mediana {per_day.median():.0f}; ulardan indikatorli: mediana {sig_day.median():.0f}, "
            f"90-persentil {sig_day.quantile(0.9):.0f}. Sig'imdan oshgan kunlar: {(sig_day > cap).sum()} / {len(per_day)}.",

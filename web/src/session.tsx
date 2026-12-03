@@ -6,7 +6,7 @@ export type Role = "inspector" | "commission" | "head";
 export const ROLE_HOME: Record<Role, string> = { inspector: "/nazorat", commission: "/komissiya", head: "/" };
 
 /** Pages the customer's commission may open. Everything else is Committee-only. */
-export const COMMISSION_ALLOWED = ["/komissiya", "/haqida"];
+export const COMMISSION_ALLOWED = ["/komissiya", "/haqida", "/holat"];
 
 /** Audit-log actor name for each role (must match api/review.py valid actors). */
 export const ROLE_ACTOR: Record<Role, string> = { inspector: "Inspektor 3", commission: "Buyurtmachi komissiyasi", head: "Rahbar" };
