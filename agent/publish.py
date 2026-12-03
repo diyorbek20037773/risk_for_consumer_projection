@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "data" / "agent"
 WT = ROOT.parent / "_risk_agent_feed"
-FILES = ("agent_feed.json", "agent_cases.json")
+FILES = ("agent_feed.json", "agent_cases.json", "agent_requirements.json")
 BRANCH = "agent-feed"
 
 
