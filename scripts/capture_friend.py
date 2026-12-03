@@ -14,7 +14,8 @@ from playwright.sync_api import sync_playwright
 BASE = "http://46.8.194.107:8090"
 OUT = Path(__file__).resolve().parents[1] / "docs" / "friend_app" / "final"
 INIT = "localStorage.setItem('risk.demoMask','1');"
-HIGH, REG, GROUP = "26110012524346", "24110012365245", "R01"
+HIGH, REG, GROUP = "26110012524346", "24110012363105", "R01"
+AGENT_LOT = "26120012525366"
 
 
 def settle(page, t=3.0):
@@ -27,7 +28,8 @@ def settle(page, t=3.0):
 
 def pages(commission):
     p = [("01_bosh", "/"), ("02_navbat", "/navbat"), ("03_lot_paket", f"/lot/{HIGH}"),
-         ("04_lot_reyestr", f"/lot/{REG}"), ("05_tarmoq", "/tarmoq"), ("06_halqa", f"/guruh/{GROUP}")]
+         ("04_lot_reyestr", f"/lot/{REG}"), ("05_tarmoq", "/tarmoq"), ("06_halqalar", "/tarmoq?view=halqalar"),
+         ("07_halqa_R01", f"/guruh/{GROUP}"), ("08_agent", "/agent"), ("09_lot_agent", f"/lot/{AGENT_LOT}")]
     if commission:
         p.append(("07_komissiya", f"/lot/{commission}"))
     return p
@@ -70,7 +72,10 @@ def video(pw, commission):
     go("/navbat", 5, 2)
     go(f"/lot/{HIGH}", 5, 6)
     go(f"/lot/{REG}", 5, 6)
+    go("/agent", 7, 4)
+    go(f"/lot/{AGENT_LOT}", 5, 4)
     go("/tarmoq", 9, 0)
+    go("/tarmoq?view=halqalar", 6, 1)
     go(f"/guruh/{GROUP}", 5, 2)
     if commission:
         go(f"/lot/{commission}", 5, 3)
