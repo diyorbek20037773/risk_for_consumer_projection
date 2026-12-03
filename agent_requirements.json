@@ -1,0 +1,525 @@
+{
+ "meta": {
+  "generated_at": "2026-12-03T14:10:24+05:00",
+  "n_lots": 43,
+  "n_lots_with_findings": 2,
+  "n_findings": 3,
+  "method": "rule-based text analysis of announced requirements (qualification, technical criteria, tech spec PDF); VM-653 annex 2 No.1-3; local, no LLM",
+  "note": "Risk signals for review, not conclusions. Each finding includes the source snippet.",
+  "credit": "Risk AI agent (talablar tahlilchisi): NeoTech"
+ },
+ "lots": [
+  {
+   "lot_id": "26120012519574",
+   "trade_id": 519574,
+   "start_cost": 150721100.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "yo'q",
+   "n_requirements": 9,
+   "n_criteria": 4
+  },
+  {
+   "lot_id": "26120012520981",
+   "trade_id": 520981,
+   "start_cost": 80211376.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "yo'q",
+   "n_requirements": 6,
+   "n_criteria": 4
+  },
+  {
+   "lot_id": "26120012521154",
+   "trade_id": 521154,
+   "start_cost": 178209360.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "yo'q",
+   "n_requirements": 6,
+   "n_criteria": 4
+  },
+  {
+   "lot_id": "26110012523935",
+   "trade_id": 523935,
+   "start_cost": 4800000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "yo'q",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524346",
+   "trade_id": 524346,
+   "start_cost": 19600000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524359",
+   "trade_id": 524359,
+   "start_cost": 8300000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524360",
+   "trade_id": 524360,
+   "start_cost": 8400000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524364",
+   "trade_id": 524364,
+   "start_cost": 3200000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524365",
+   "trade_id": 524365,
+   "start_cost": 2400000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524370",
+   "trade_id": 524370,
+   "start_cost": 2200000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524373",
+   "trade_id": 524373,
+   "start_cost": 4500000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524377",
+   "trade_id": 524377,
+   "start_cost": 4200000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524387",
+   "trade_id": 524387,
+   "start_cost": 2000000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524390",
+   "trade_id": 524390,
+   "start_cost": 2100000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524391",
+   "trade_id": 524391,
+   "start_cost": 3500000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524392",
+   "trade_id": 524392,
+   "start_cost": 2200000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524394",
+   "trade_id": 524394,
+   "start_cost": 4200000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524407",
+   "trade_id": 524407,
+   "start_cost": 2100000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524408",
+   "trade_id": 524408,
+   "start_cost": 9600000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524503",
+   "trade_id": 524503,
+   "start_cost": 5400000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524532",
+   "trade_id": 524532,
+   "start_cost": 4200000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524533",
+   "trade_id": 524533,
+   "start_cost": 7700000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524535",
+   "trade_id": 524535,
+   "start_cost": 18000000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524538",
+   "trade_id": 524538,
+   "start_cost": 2400000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524540",
+   "trade_id": 524540,
+   "start_cost": 5400000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524541",
+   "trade_id": 524541,
+   "start_cost": 4200000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012524550",
+   "trade_id": 524550,
+   "start_cost": 5500000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012525012",
+   "trade_id": 525012,
+   "start_cost": 11000000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 5
+  },
+  {
+   "lot_id": "26110012525189",
+   "trade_id": 525189,
+   "start_cost": 7000000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 5
+  },
+  {
+   "lot_id": "26110012525231",
+   "trade_id": 525231,
+   "start_cost": 12000000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 5
+  },
+  {
+   "lot_id": "26110012525321",
+   "trade_id": 525321,
+   "start_cost": 2080000000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "yo'q",
+   "n_requirements": 6,
+   "n_criteria": 10
+  },
+  {
+   "lot_id": "26120012525366",
+   "trade_id": 525366,
+   "start_cost": 3600000000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "yo'q",
+   "n_requirements": 10,
+   "n_criteria": 4
+  },
+  {
+   "lot_id": "26110012525415",
+   "trade_id": 525415,
+   "start_cost": 8200000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 5
+  },
+  {
+   "lot_id": "26110012525419",
+   "trade_id": 525419,
+   "start_cost": 8200000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 5
+  },
+  {
+   "lot_id": "26110012525427",
+   "trade_id": 525427,
+   "start_cost": 8200000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 5
+  },
+  {
+   "lot_id": "26110012525462",
+   "trade_id": 525462,
+   "start_cost": 3000000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "skaner (OCR kerak)",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012526187",
+   "trade_id": 526187,
+   "start_cost": 220320000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 4
+  },
+  {
+   "lot_id": "26110012526361",
+   "trade_id": 526361,
+   "start_cost": 1200000000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 6
+  },
+  {
+   "lot_id": "26110012526472",
+   "trade_id": 526472,
+   "start_cost": 9800000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 5
+  },
+  {
+   "lot_id": "26120012526589",
+   "trade_id": 526589,
+   "start_cost": 120000000.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 13,
+   "n_criteria": 1
+  },
+  {
+   "lot_id": "26110012526642",
+   "trade_id": 526642,
+   "start_cost": 220000000.0,
+   "n_findings": 2,
+   "max_severity": "o'rta",
+   "indicators": [
+    3
+   ],
+   "tz_status": "o'qildi",
+   "n_requirements": 7,
+   "n_criteria": 5
+  },
+  {
+   "lot_id": "26110012526732",
+   "trade_id": 526732,
+   "start_cost": 167362905.0,
+   "n_findings": 0,
+   "max_severity": null,
+   "indicators": [],
+   "tz_status": "o'qildi",
+   "n_requirements": 6,
+   "n_criteria": 4
+  },
+  {
+   "lot_id": "26110012526760",
+   "trade_id": 526760,
+   "start_cost": 29440000.0,
+   "n_findings": 1,
+   "max_severity": "yuqori",
+   "indicators": [
+    3
+   ],
+   "tz_status": "o'qildi",
+   "n_requirements": 7,
+   "n_criteria": 2
+  }
+ ],
+ "findings": [
+  {
+   "lot_id": "26110012526642",
+   "trade_id": 526642,
+   "source": "texnik topshiriq",
+   "requirement_text_uz": "ан техникалари ва 4 микдорига куйиладиган 20 жихозлари балансида мавжудли тугрисидаги талаблар маълумотлар техникаларни техпас",
+   "indicator_no": 3,
+   "vm653": "VM-653, 2-ilova, №3",
+   "severity": "o'rta",
+   "finding_uz": "Texnika ishtirokchining balansida bo'lishi talab qilingan (ijara qabul qilinmasligi mumkin).",
+   "check_uz": "Ijara shartnomasi bilan ham bajarish mumkinligini tekshiring."
+  },
+  {
+   "lot_id": "26110012526642",
+   "trade_id": 526642,
+   "source": "texnik topshiriq",
+   "requirement_text_uz": "ларни бир йиллик солик хисоботи ишчи ходимлар кесимида 15-20 та ходимга 20 бал 10-15 та ходимга 15 бал 5-10 та ходимга 10 бал 1 -5 та",
+   "indicator_no": 3,
+   "vm653": "VM-653, 2-ilova, №3",
+   "severity": "o'rta",
+   "finding_uz": "Baholashda xodimlar soni ball beradi (15-20 xodim = 20 ball, kam xodimga kam ball) — yirik firmalarga ustunlik beradi.",
+   "check_uz": "Xodimlar soni bo'yicha ball ish sifatiga bog'liqligini tekshiring."
+  },
+  {
+   "lot_id": "26110012526760",
+   "trade_id": 526760,
+   "source": "texnik topshiriq",
+   "requirement_text_uz": "tning moliyaviy axvoli; • Loyixa i§larini bajari§ ugun 5 birlikdan kam bolmagan mexanizasiya vositalari mavjudligi. 2.3 Agar tanlov predmeti b",
+   "indicator_no": 3,
+   "vm653": "VM-653, 2-ilova, №3",
+   "severity": "yuqori",
+   "finding_uz": "Kamida 5 birlik texnika/mexanizatsiya vositasi talab qilingan (lot narxi 29.4 mln so'm) — ish hajmiga nomutanosib bo'lishi mumkin.",
+   "check_uz": "Shu hajmdagi ishni kamroq texnika bilan bajarish mumkinligini va talab asosini buyurtmachidan so'rang."
+  }
+ ]
+}
