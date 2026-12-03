@@ -141,7 +141,7 @@ def _record_skip(trade_id: int, reason: str) -> None:
         w.writerow([trade_id, reason, datetime.now().isoformat(timespec="seconds")])
 
 
-def fetch(limit: int | None, retry_skipped: bool) -> None:
+def fetch(limit: int | None, retry_skipped: bool, strict: bool = False) -> None:
     log = get_logger("etender_protocols")
     OUT.mkdir(parents=True, exist_ok=True)
     if not TARGETS.exists():
@@ -154,7 +154,7 @@ def fetch(limit: int | None, retry_skipped: bool) -> None:
     todo = [(t, g) for t, g in _load_targets() if not pdf_path(t).exists() and t not in skipped]
     if limit:
         todo = todo[:limit]
-    log.info("fetch start: %d to download (limit=%s)", len(todo), limit)
+    log.info("fetch start: %d to download (limit=%s, strict=%s)", len(todo), limit, strict)
 
     cli = PoliteClient(ORIGIN, delay=DELAY, log=log)
     cli.client.timeout = httpx.Timeout(TIMEOUT)
@@ -166,6 +166,8 @@ def fetch(limit: int | None, retry_skipped: bool) -> None:
 
     def cool_down(why: str) -> None:
         nonlocal in_probation, consec_bad
+        if strict:  # --strict: no cool-down, stop at the first alarm
+            raise StopRun(f"strict mode: {why}")
         if in_probation:
             raise StopRun(f"still unhealthy after cool-down: {why}")
         log.warning("guard tripped (%s) -> pausing %d s, then retrying once", why, COOLDOWN_S)
@@ -198,6 +200,10 @@ def fetch(limit: int | None, retry_skipped: bool) -> None:
                 stats["bad"] += 1
                 log.warning("trade_id=%s %s (%.1fs) consecutive_bad=%d",
                             trade_id, err or f"HTTP {r.status_code}", dt, consec_bad)
+                if strict and r is not None and r.status_code == 429:
+                    raise StopRun(f"strict mode: HTTP 429 on trade_id={trade_id}")
+                if strict and consec_bad >= 2:
+                    cool_down(f"{consec_bad} consecutive timeouts/5xx")
                 if in_probation:
                     raise StopRun(f"request failed right after cool-down: {err or r.status_code}")
                 if consec_bad >= 3:
@@ -260,11 +266,13 @@ def main() -> None:
     f = sub.add_parser("fetch")
     f.add_argument("--limit", type=int, default=None)
     f.add_argument("--retry-skipped", action="store_true")
+    f.add_argument("--strict", action="store_true",
+                   help="stop (no 10-min cool-down) on 429, 2 consecutive timeouts/5xx or median > 5 s")
     a = ap.parse_args()
     if a.cmd == "select":
         select()
     else:
-        fetch(a.limit, a.retry_skipped)
+        fetch(a.limit, a.retry_skipped, a.strict)
 
 
 if __name__ == "__main__":
