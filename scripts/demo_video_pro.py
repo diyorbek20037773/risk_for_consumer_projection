@@ -1,0 +1,597 @@
+"""Professional ~2-minute captioned demo video of the live Risk app -> MP4 (1920x1080, H.264, yuv420p).
+
+  python scripts/demo_video_pro.py                      # record every scene, assemble the full video
+  python scripts/demo_video_pro.py --scenes home,tarmoq # re-record only these scenes, re-assemble
+  python scripts/demo_video_pro.py --assemble           # only re-assemble from cached segments
+  python scripts/demo_video_pro.py --list               # scene list with durations
+  python scripts/demo_video_pro.py --base http://localhost:8080
+
+Output: docs/friend_app/final/Risk_demo_pro.mp4, per-scene segments in docs/friend_app/final/segments/,
+5 key stills (taken from the final MP4) in docs/friend_app/final/frames/.
+
+Design
+- Every scene is one entry in SCENES (name, duration, route or card, chapter, steps). Steps are a tiny DSL:
+  cap(text) / spot(text, ...) / click(...) / red_ring() / scroll(y) / off() / wait(s) / mark(still_name).
+  spot() finds the element by its visible text and climbs to the first ancestor at least min_w x min_h,
+  so a new page usually needs only a new SCENES entry.
+- Each scene is recorded in its own Playwright context (system Chrome, 1600x900, demo mask ON), trimmed and
+  encoded to an identical H.264 segment; the final video is an ffmpeg concat (stream copy). Route scenes open
+  and close on a navy chapter veil, so cuts read as soft dips; cards are page.set_content HTML.
+- Overlays (caption bar, fake cursor, spotlight ring, veil) are injected with page.evaluate.
+
+Be gentle with the partner VPS: one browser, one tab, one page load per scene.
+Wording rule: the app gives a signal ("tekshiruvga tavsiya etiladi"), never an accusation.
+"""
+import argparse
+import base64
+import io
+import json
+import shutil
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import imageio_ffmpeg
+import numpy as np
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "docs" / "friend_app" / "final"
+SEG = OUT / "segments"
+FRAMES = OUT / "frames"
+FINAL = OUT / "Risk_demo_pro.mp4"
+QR = OUT / "qr_demo.png"
+W, H = 1600, 900
+CAPTION_TOP = H - 128          # spotlight rings are clipped above the caption bar
+FPS = 25
+INIT = "localStorage.setItem('risk.demoMask','1');"
+FONTS = ("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&"
+         "family=Manrope:wght@600;700;800&display=swap")
+MISSED: list[str] = []
+
+# ============================================================================================ overlays
+OVERLAY_CSS = r"""
+ #rk-cap{position:fixed;left:0;right:0;bottom:0;z-index:2147483600;display:flex;align-items:center;gap:26px;
+   padding:22px 56px 24px;min-height:62px;background:rgba(14,42,71,.92);color:#fff;border-top:4px solid #12A48B;
+   box-shadow:0 -10px 30px rgba(14,42,71,.25);transition:transform .6s cubic-bezier(.4,0,.2,1);transform:translateY(110%);
+   font-family:Inter,'Segoe UI',Arial,sans-serif}
+ #rk-cap.on{transform:translateY(0)}
+ #rk-cap .ch{flex:none;font:800 16px/1 Manrope,Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#6FE6CD;
+   padding:10px 14px;border:2px solid #12A48B;border-radius:9px;background:rgba(18,164,139,.12)}
+ #rk-cap .tx{font:600 31px/1.28 Inter,'Segoe UI',sans-serif;transition:opacity .3s}
+ #rk-spot{position:fixed;z-index:2147483500;pointer-events:none;border:4px solid #12A48B;border-radius:18px;opacity:0;
+   box-shadow:0 0 0 9999px rgba(14,42,71,.30),0 0 0 9px rgba(18,164,139,.22),0 0 34px rgba(18,164,139,.55);
+   transition:left .8s cubic-bezier(.4,0,.2,1),top .8s cubic-bezier(.4,0,.2,1),width .8s cubic-bezier(.4,0,.2,1),
+   height .8s cubic-bezier(.4,0,.2,1),opacity .5s,border-radius .5s,border-color .4s}
+ #rk-spot.red{border-color:#E5484D;box-shadow:0 0 0 9999px rgba(14,42,71,.22),0 0 0 9px rgba(229,72,77,.22),0 0 34px rgba(229,72,77,.6)}
+ #rk-cur{position:fixed;z-index:2147483550;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;
+   background:#fff;border:5px solid #12A48B;box-shadow:0 4px 16px rgba(14,42,71,.45);pointer-events:none;opacity:0;
+   transition:left 1s cubic-bezier(.45,0,.2,1),top 1s cubic-bezier(.45,0,.2,1),opacity .4s,transform .15s}
+ .rk-rip{position:fixed;z-index:2147483540;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;
+   border:4px solid #12A48B;pointer-events:none;animation:rkrip .7s ease-out forwards}
+ @keyframes rkrip{from{transform:scale(1);opacity:1}to{transform:scale(3.6);opacity:0}}
+ #rk-veil{position:fixed;inset:0;z-index:2147483640;pointer-events:none;opacity:1;transition:opacity .5s;
+   background:radial-gradient(1200px 700px at 20% 10%,#1B4A78 0%,#0E2A47 55%,#0A1F36 100%);display:flex;
+   flex-direction:column;align-items:center;justify-content:center;color:#fff}
+ #rk-veil.off{opacity:0}
+ #rk-veil .n{font:800 22px/1 Manrope,Inter,sans-serif;letter-spacing:.3em;color:#6FE6CD}
+ #rk-veil .t{font:800 66px/1.1 Manrope,Inter,sans-serif;margin-top:18px}
+ #rk-veil .bar{width:90px;height:5px;border-radius:3px;background:#12A48B;margin-top:26px}
+"""
+
+OVERLAY_JS = r"""([css, n, t]) => {
+ if (!document.getElementById('rk-style')) {
+   const st = document.createElement('style'); st.id = 'rk-style'; st.textContent = css; document.head.appendChild(st); }
+ const mk = (id, html) => { let d = document.getElementById(id); if (d) return d;
+   d = document.createElement('div'); d.id = id; d.innerHTML = html || ''; document.body.appendChild(d); return d; };
+ mk('rk-spot'); mk('rk-cur'); mk('rk-cap', '<div class="ch"></div><div class="tx"></div>');
+ const v = mk('rk-veil', '<div class="n"></div><div class="t"></div><div class="bar"></div>');
+ if (n !== null) { v.querySelector('.n').textContent = n; v.querySelector('.t').textContent = t; }
+}"""
+
+CAPTION_JS = r"""([ch, tx]) => { const c = document.getElementById('rk-cap'); const t = c.querySelector('.tx');
+ c.querySelector('.ch').textContent = ch;
+ if (t.textContent === tx && c.classList.contains('on')) return;
+ const was = c.classList.contains('on'); t.style.opacity = 0;
+ setTimeout(() => { t.textContent = tx; t.style.opacity = 1; }, was ? 300 : 0); c.classList.add('on'); }"""
+
+SPOT_JS = r"""([b, red, round]) => { const s = document.getElementById('rk-spot');
+ if (!b) { s.style.opacity = 0; return; }
+ s.classList.toggle('red', !!red); s.style.borderRadius = round ? '50%' : '18px';
+ Object.assign(s.style, {left: b.x + 'px', top: b.y + 'px', width: b.width + 'px', height: b.height + 'px', opacity: 1}); }"""
+
+CURSOR_JS = r"""([x, y, show]) => { const c = document.getElementById('rk-cur');
+ c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.opacity = show ? 1 : 0; }"""
+
+CLICK_FX_JS = r"""([x, y]) => { const c = document.getElementById('rk-cur'); c.style.transform = 'scale(.7)';
+ setTimeout(() => c.style.transform = '', 160);
+ const r = document.createElement('div'); r.className = 'rk-rip'; r.style.left = x + 'px'; r.style.top = y + 'px';
+ document.body.appendChild(r); setTimeout(() => r.remove(), 800); }"""
+
+SCROLL_JS = r"""([y, ms]) => new Promise(res => { const y0 = window.scrollY;
+ const y1 = Math.max(0, Math.min(y, document.documentElement.scrollHeight - window.innerHeight)); const t0 = performance.now();
+ const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+ const step = now => { const k = Math.min(1, (now - t0) / ms); window.scrollTo(0, y0 + (y1 - y0) * ease(k));
+   k < 1 ? requestAnimationFrame(step) : res(y1); }; requestAnimationFrame(step); })"""
+
+# Element whose own text node contains `text` (nth match), climbed to the first ancestor >= minW x minH.
+# Returns page coordinates (y includes scrollY).
+FIND_JS = r"""([text, minW, minH, nth]) => {
+ const q = text.toLowerCase(), norm = s => s.replace(/\s+/g, ' ').toLowerCase();
+ const ok = e => !e.closest('#rk-cap,#rk-veil,#rk-spot') && e.getClientRects().length;
+ const els = [...document.querySelectorAll('body *')].filter(ok);
+ // 1) own text node match (case-insensitive: the app uppercases some labels with CSS)
+ let e = els.filter(x => [...x.childNodes].some(n => n.nodeType === 3 && norm(n.textContent).includes(q)))[nth || 0];
+ // 2) text split across child spans: smallest element whose innerText contains it
+ if (!e) { const any = els.filter(x => norm(x.innerText || '').includes(q));
+   any.sort((a, b) => a.getBoundingClientRect().width * a.getBoundingClientRect().height -
+                      b.getBoundingClientRect().width * b.getBoundingClientRect().height);
+   e = any[0]; if (!e) return null; }
+ while (e.parentElement && (e.getBoundingClientRect().width < minW || e.getBoundingClientRect().height < minH)) e = e.parentElement;
+ const r = e.getBoundingClientRect(); return {x: r.x, y: r.y + window.scrollY, width: r.width, height: r.height}; }"""
+
+# ============================================================================================ cards
+CARD_PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="{fonts}"><style>
+html,body{{margin:0;height:100%;overflow:hidden}}
+body{{color:#EEF5FA;font-family:Inter,'Segoe UI',Arial,sans-serif;
+ background:radial-gradient(1300px 800px at 15% 0%,#1D5285 0%,#0E2A47 52%,#081A2E 100%)}}
+.grid{{position:absolute;inset:0;opacity:.07;background-image:linear-gradient(#fff 1px,transparent 1px),
+ linear-gradient(90deg,#fff 1px,transparent 1px);background-size:64px 64px}}
+.glow{{position:absolute;width:760px;height:760px;right:-180px;bottom:-260px;border-radius:50%;
+ background:radial-gradient(circle,rgba(18,164,139,.35),transparent 65%);animation:fl 9s ease-in-out infinite alternate}}
+@keyframes fl{{from{{transform:translate(0,0)}}to{{transform:translate(-70px,-50px)}}}}
+.wrap{{position:absolute;inset:0;padding:0 130px;display:flex;flex-direction:column;justify-content:center}}
+.a{{opacity:0;transform:translateY(22px)}}
+.go .a{{animation:up .9s cubic-bezier(.2,.7,.2,1) forwards}}
+@keyframes up{{to{{opacity:1;transform:none}}}}
+.M{{font-family:Manrope,Inter,sans-serif}}
+.tag{{font:800 20px/1 Manrope,Inter,sans-serif;letter-spacing:.22em;color:#6FE6CD}}
+.big{{font:800 150px/1 Manrope,Inter,sans-serif;letter-spacing:-.02em;margin:26px 0 8px;display:flex;align-items:center;gap:34px}}
+.rule{{height:6px;width:140px;border-radius:3px;background:#12A48B;margin:26px 0 30px}}
+.sub{{font:600 42px/1.35 Inter,sans-serif;color:#D5E4F0;max-width:1250px}}
+.meta{{font:600 24px/1.4 Inter,sans-serif;color:#9FB8CE;margin-top:42px;letter-spacing:.03em}}
+.stat{{display:flex;gap:80px;margin:34px 0 30px}}
+.num{{font:800 108px/1 Manrope,Inter,sans-serif;color:#fff}}
+.lbl{{font:600 27px/1.3 Inter,sans-serif;color:#B9CEE0;margin-top:12px}}
+.p{{font:600 36px/1.4 Inter,sans-serif;color:#D5E4F0;max-width:1300px}}
+.hl{{margin-top:38px;padding:26px 34px;border-left:8px solid #12A48B;background:rgba(18,164,139,.15);
+ border-radius:0 16px 16px 0;font:800 44px/1.3 Manrope,Inter,sans-serif;color:#fff;max-width:1300px}}
+.close{{display:flex;align-items:center;gap:80px}}
+.qr{{background:#fff;padding:22px;border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}}
+.qr img{{width:300px;height:300px;display:block;image-rendering:pixelated}}
+.kv{{font:700 34px/1.5 Inter,sans-serif;color:#fff}} .kv span{{color:#6FE6CD}}
+.motto{{font:800 48px/1.22 Manrope,Inter,sans-serif;color:#fff;margin:22px 0 30px}}
+</style></head><body><div class="grid"></div><div class="glow"></div><div class="wrap">{body}</div></body></html>"""
+
+LOGO_SVG = ("<svg width='124' height='136' viewBox='0 0 24 26' fill='none'><path d='M12 1.5 3 5v7.2c0 5.6 3.8 10.4 9 "
+            "12.3 5.2-1.9 9-6.7 9-12.3V5l-9-3.5Z' stroke='#12A48B' stroke-width='2.2' stroke-linejoin='round'/>"
+            "<path d='m8 12.8 2.8 2.8L16.3 10' stroke='#fff' stroke-width='2.4' stroke-linecap='round' "
+            "stroke-linejoin='round'/></svg>")
+
+
+def d_(s, css=""):  # animation delay (+ extra inline css)
+    return f'style="animation-delay:{s}s;{css}"'
+
+
+CARDS = {
+    "title": f"""
+<div class="tag a" {d_(.2)}>AI COMPETITION &amp; CONSUMER PROTECTION CHALLENGE 2026 · AI-10</div>
+<div class="big a" {d_(.5)}>{LOGO_SVG}Risk</div>
+<div class="rule a" {d_(.9)}></div>
+<div class="sub a" {d_(1.2)}>Davlat xaridlarida til biriktirish va affillanganlik signallari — shartnomadan oldin</div>
+<div class="meta a" {d_(1.9)}>Jamoa NeoTech · AI-10 «Tenderlarda til biriktirishni aniqlash»</div>""",
+    "problem": f"""
+<div class="tag a" {d_(.1)}>MUAMMO</div>
+<div class="stat">
+ <div class="a" {d_(.5)}><div class="num">28 304</div><div class="lbl">raqobatga zid harakat (2025)</div></div>
+ <div class="a" {d_(.9)}><div class="num">16 135</div><div class="lbl">davlat xaridida</div></div>
+</div>
+<div class="p a" {d_(1.5)}>Asosan shikoyatdan keyin topilgan. Jurnalist bitta lotni qo'lda tekshiradi.</div>
+<div class="hl a" {d_(3.0)}>Risk AI agentlari — har kuni, har bir lot, shartnomadan oldin.</div>
+<div class="meta a" {d_(3.6, "font-size:19px;margin-top:28px")}>Manba: Raqobatni rivojlantirish va iste'molchilar
+ huquqlarini himoya qilish qo'mitasi (daryo.uz orqali)</div>""",
+    "closing": f"""
+<div class="close">
+ <div class="qr a" {d_(.3)}><img src="data:image/png;base64,{{qr}}"></div>
+ <div>
+  <div class="tag a" {d_(.6)}>JONLI DEMO</div>
+  <div class="kv a" {d_(.9, "margin-top:20px")}><span>Demo:</span> 46.8.194.107:8090</div>
+  <div class="motto a" {d_(1.4)}>Signal, ayblov emas —<br>qarorni inson qiladi</div>
+  <div class="kv a" {d_(2.0, "font-size:26px;white-space:nowrap")}><span>Kod:</span> github.com/diyorbek20037773/risk_for_consumer_projection</div>
+  <div class="kv a" {d_(2.4, "font-size:26px;margin-top:8px")}><span>Jamoa:</span> NeoTech · AI-10</div>
+ </div>
+</div>""",
+}
+
+
+# ============================================================================================ step DSL
+def cap(text):
+    return {"op": "cap", "text": text}
+
+
+def spot(text, min_w=0, min_h=0, nth=0, pad=10, also=(), scroll=None, cursor=(0.5, 0.5), hold=2.5, red=False,
+         round_=False):
+    """Ring the element found by visible `text` (union with `also`: [(text, min_w, min_h), ...]).
+    scroll=N smooth-scrolls first so the box top lands N px below the viewport top."""
+    return {"op": "spot", **locals()}
+
+
+def click(role=None, name=None, text=None, wait_text=None, hold=0.6):
+    return {"op": "click", "role": role, "name": name, "text": text, "wait_text": wait_text, "hold": hold}
+
+
+def red_ring(hold=2.8, radius=58):
+    """Ring the densest cluster of red ('tekshirishga arziydi') nodes on the graph canvas."""
+    return {"op": "red_ring", "hold": hold, "radius": radius}
+
+
+def scroll(y, ms=900):
+    return {"op": "scroll", "y": y, "ms": ms}
+
+
+def off():
+    return {"op": "off"}
+
+
+def wait(s):
+    return {"op": "wait", "s": s}
+
+
+def mark(name):
+    """Remember this moment; assemble() saves the frame as frames/<name>.png."""
+    return {"op": "mark", "name": name}
+
+
+@dataclass
+class Scene:
+    name: str
+    dur: float
+    route: str | None = None              # app route; None -> card scene
+    card: str | None = None               # key in CARDS
+    ready: str = ""                       # visible text that proves the route rendered
+    chapter: tuple[str, str] = ("", "")   # (number, title) for the veil and the caption pill
+    steps: list = field(default_factory=list)
+
+
+# ============================================================================================ scenes
+# Durations add up to ~120 s. Add / replace entries here when the partner team ships new pages.
+SCENES = [
+    Scene("title", 10, card="title", steps=[wait(4.5), mark("1_title")]),
+    Scene("problem", 10, card="problem"),
+    Scene("home", 10, "/", ready="Bugun yangi bayonnomalar", chapter=("01", "Bosh sahifa"), steps=[
+        cap("Bosh sahifa: bugungi bayonnomalar va tekshirishga arziydigan ishlar"),
+        spot("Bugun yangi bayonnomalar", 300, 140, pad=10, also=[("Komissiyadan xabarlar", 300, 140)],
+             cursor=(0.12, 0.5), hold=2.4),
+        spot("Bugungi navbat — top 5", 300, 400, pad=8, cursor=(0.3, 0.25), hold=2.2),
+        off(),
+        spot("Avtomatik agent: bugun", pad=12, scroll=330, cursor=(0.15, 0.5), hold=1.0),
+    ]),
+    Scene("navbat", 9, "/navbat", ready="Bugungi navbat", chapter=("02", "Navbat"), steps=[
+        cap("Navbat: shartnoma tuzilgunga qadar ko'rib chiqiladigan ishlar — ball va sabab bilan"),
+        spot("Ko‘rib chiqish", 1000, 90, pad=4, cursor=(0.05, 0.5), hold=2.0),
+        spot("Paket ichidagi qopqoq", pad=8, hold=1.6),
+        spot("Shartnomagacha", 0, 40, pad=8, hold=1.0),
+    ]),
+    Scene("lot_paket", 12, "/lot/26110012524346", ready="LOT 26110012524346", chapter=("03", "Paketdagi lot"), steps=[
+        cap("Paket: 107 lotdan 35 tasida zaxira g'olib doim bir firma va boshlang'ich narxga deyarli teng (≥99%) taklif"),
+        spot("BALL SHKALASI", 150, 300, pad=6, cursor=(0.5, 0.3), hold=2.2),
+        spot("Shu xaridning 35 ta lotida", 300, 40, pad=10, cursor=(0.1, 0.4), hold=3.2),
+        cap("Har bir sabab VM-653 indikatoriga bog'langan, inspektorga birinchi qadam beriladi"),
+        spot("BIRINCHI QADAM", 400, 60, pad=8, cursor=(0.2, 0.5), hold=1.0),
+    ]),
+    Scene("lot_reyestr", 14, "/lot/24110012363105", ready="LOT 24110012363105",
+          chapter=("04", "Reyestr bog'lanishi"), steps=[
+        cap("Eng kuchli signal: g'olib va zaxira reyestrda bog'langan — umumiy ta'sischi, rahbar, manzil"),
+        spot("BALL SHKALASI", 150, 300, pad=6, cursor=(0.5, 0.3), hold=2.4),
+        spot("Nima qilish kerak", 1000, 90, pad=4, cursor=(0.25, 0.55), hold=2.8),
+        off(),
+        spot("Reyestr solishtiruvi", 1200, 380, pad=6, scroll=40, cursor=None, hold=0.2),
+        spot("Ta’sischi", pad=0, cursor=(0.5, 0.5), hold=0) | {"ring": False},
+        wait(1.0), mark("2_lot78_registry"),
+    ]),
+    Scene("agent", 11.5, "/agent", ready="Agent jurnali", chapter=("05", "AI agent jurnali"), steps=[
+        cap("AI agent: bayonnomani o'qiydi → reyestrni tekshiradi → solishtiradi → navbatga qo'yadi"),
+        spot("Tekshirilgan lotlar", 300, 100, also=[("Tekshiruvga tavsiya", 300, 100)], cursor=(0.2, 0.5), hold=1.9),
+        off(),
+        spot("KUZATISH", 900, 40, pad=12, also=[("NAVBAT QARORI", 900, 40)], scroll=150, cursor=None, hold=0.2),
+        spot("KUZATISH", pad=0, hold=0) | {"ring": False},
+        spot("BAYONNOMANI O‘QISH", pad=0, hold=0) | {"ring": False},
+        spot("REESTRDAN QIDIRISH", pad=0, hold=0) | {"ring": False},
+        mark("3_agent"),
+        spot("NAVBAT QARORI", pad=0, hold=0) | {"ring": False},
+    ]),
+    Scene("agent_lot", 10, "/lot/26120012525366", ready="LOT 26120012525366",
+          chapter=("06", "Agent tekshirgan lot"), steps=[
+        cap("Agent tekshirgan lot: topilgan dalil va manba"),
+        spot("Nima qilish kerak", 1000, 90, pad=4, cursor=(0.3, 0.55), hold=2.4),
+        off(),
+        spot("Agent: tekshirishga arziydi", 1200, 200, pad=6, scroll=40, cursor=None, hold=0.2),
+        spot("Ball: bizning signallar", pad=0, hold=1.0) | {"ring": False},
+    ]),
+    Scene("tarmoq", 12, "/tarmoq", ready="Tarmoq tahlili", chapter=("07", "Tarmoq"), steps=[
+        cap("Tarmoq: lotni bir-biriga uzatadigan va doim birga qatnashadigan firmalar"),
+        click(role="button", name="Signal", hold=0.1),
+        spot("Eng muhim tugunlar va ularning hamkorlari", 900, 500, pad=0, scroll=95, cursor=None, hold=0.9)
+        | {"ring": False},
+        red_ring(hold=2.2),
+        mark("4_network"),
+        spot("Ko‘rinishdagi tekshirishga arziydigan tugunlar", 330, 300, pad=6, cursor=(0.3, 0.3), hold=0.4, red=True),
+    ]),
+    Scene("halqalar", 7.5, "/tarmoq?view=halqalar", ready="Doim yutqazadigan juftlik", chapter=("08", "Halqalar"), steps=[
+        cap("Halqalar: doim birga qatnashadigan, biri doim yutqazadigan firmalar guruhi — tekshirish uchun"),
+        click(text="Guruh P16", hold=0.8),
+        spot("Grafda ko‘rsatish", 330, 520, pad=6, cursor=None, hold=0.2),
+        spot("yutqazgan", pad=0, hold=1.0) | {"ring": False},
+    ]),
+    Scene("closing", 14, card="closing", steps=[wait(5), mark("5_closing")]),
+]
+
+
+# ============================================================================================ recorder
+class Recorder:
+    def __init__(self, page, scene: Scene):
+        self.page, self.scene = page, scene
+        self.t_start = None
+        self.marks = {}
+
+    def ev(self, js, arg=None):
+        return self.page.evaluate(js, arg)
+
+    def overlay(self):
+        self.ev(OVERLAY_JS, [OVERLAY_CSS, *self.scene.chapter])
+
+    def find(self, text, min_w=0, min_h=0, nth=0, pad=10):
+        b = self.ev(FIND_JS, [text, min_w, min_h, nth])
+        if not b:
+            msg = f"{self.scene.name}: '{text}' not found"
+            print("  !", msg)
+            MISSED.append(msg)
+            return None
+        return {"x": b["x"] - pad, "y": b["y"] - pad, "width": b["width"] + 2 * pad, "height": b["height"] + 2 * pad}
+
+    @staticmethod
+    def union(bs):
+        bs = [b for b in bs if b]
+        if not bs:
+            return None
+        x0, y0 = min(b["x"] for b in bs), min(b["y"] for b in bs)
+        x1, y1 = max(b["x"] + b["width"] for b in bs), max(b["y"] + b["height"] for b in bs)
+        return {"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0}
+
+    def viewport_box(self, b):
+        sy = self.ev("window.scrollY")
+        v = {**b, "y": b["y"] - sy}
+        bottom = min(v["y"] + v["height"], CAPTION_TOP)        # never hide the ring under the caption bar
+        v["height"] = max(20, bottom - v["y"])
+        return v
+
+    def cursor(self, x, y, show=True, wait_s=1.05):
+        self.ev(CURSOR_JS, [x, y, show])
+        time.sleep(wait_s)
+
+    def ring(self, vb, red=False, round_=False):
+        self.ev(SPOT_JS, [vb, red, round_])
+
+    # ---- step handlers
+    def do(self, s):
+        op = s["op"]
+        if op == "cap":
+            self.ev(CAPTION_JS, [f"{self.scene.chapter[0]} · {self.scene.chapter[1]}", s["text"]])
+        elif op == "wait":
+            time.sleep(s["s"])
+        elif op == "off":
+            self.ring(None)
+        elif op == "mark":
+            self.marks[s["name"]] = time.monotonic() - self.t_start
+        elif op == "scroll":
+            self.ev(SCROLL_JS, [s["y"], s["ms"]])
+        elif op == "spot":
+            b = self.union([self.find(s["text"], s["min_w"], s["min_h"], s["nth"], s["pad"])] +
+                           [self.find(t, w, h, 0, s["pad"]) for t, w, h in s["also"]])
+            if b:
+                if s["scroll"] is not None:
+                    self.ev(SCROLL_JS, [b["y"] - s["scroll"], 1100])
+                    time.sleep(0.15)
+                vb = self.viewport_box(b)
+                if s.get("ring", True):
+                    self.ring(vb, s["red"], s["round_"])
+                if s["cursor"]:
+                    fx, fy = s["cursor"]
+                    self.cursor(vb["x"] + vb["width"] * fx, vb["y"] + vb["height"] * fy)
+            time.sleep(s["hold"])
+        elif op == "click":
+            loc = (self.page.get_by_role(s["role"], name=s["name"], exact=True) if s["role"]
+                   else self.page.get_by_text(s["text"], exact=True)).first
+            try:
+                loc.scroll_into_view_if_needed(timeout=5000)
+                bb = loc.bounding_box()
+                if bb:
+                    x, y = bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2
+                    self.cursor(x, y)
+                    self.ev(CLICK_FX_JS, [x, y])
+                loc.click(timeout=5000)
+                if s["wait_text"]:
+                    self.page.wait_for_function("t => document.body.innerText.includes(t)", arg=s["wait_text"],
+                                                timeout=8000)
+            except Exception as e:
+                msg = f"{self.scene.name}: click {s['name'] or s['text']} failed ({type(e).__name__})"
+                print("  !", msg)
+                MISSED.append(msg)
+            time.sleep(s["hold"])
+        elif op == "red_ring":
+            hit = self.red_cluster()
+            if hit:
+                r = s["radius"]
+                self.ring({"x": hit[0] - r, "y": hit[1] - r, "width": 2 * r, "height": 2 * r}, red=True, round_=True)
+                self.cursor(hit[0] + r * 0.75, hit[1] + r * 0.75)
+            else:
+                MISSED.append(f"{self.scene.name}: no red cluster on canvas")
+            time.sleep(s["hold"])
+        else:
+            raise ValueError(op)
+
+    def red_cluster(self):
+        cv = self.page.locator("canvas").first.bounding_box()
+        if not cv:
+            return None
+        y0, y1 = max(cv["y"], 70), min(cv["y"] + cv["height"], CAPTION_TOP - 40)
+        clip = {"x": cv["x"], "y": y0, "width": cv["width"], "height": y1 - y0}
+        self.ring(None)
+        png = self.page.screenshot(clip=clip)
+        a = np.asarray(Image.open(io.BytesIO(png)).convert("RGB")).astype(int)
+        red = ((a[..., 0] > 200) & (a[..., 1] < 120) & (a[..., 2] < 120)).astype(np.int32)
+        text = ((a[..., 0] < 70) & (a[..., 1] < 70) & (a[..., 2] < 90)).astype(np.int32)   # dark label glyphs
+        if red.sum() < 50:
+            return None
+        k = 90
+
+        def box_sum(m):
+            ii = np.pad(m.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+            return ii[k:, k:] - ii[:-k, k:] - ii[k:, :-k] + ii[:-k, :-k]
+        dens = box_sum(red) - 4 * box_sum(text)        # red nodes, but away from overlapping labels
+        dens[:30, :] = dens[-30:, :] = 0
+        dens[:, :30] = dens[:, -30:] = 0
+        y, x = np.unravel_index(int(dens.argmax()), dens.shape)
+        return clip["x"] + x + k / 2, clip["y"] + y + k / 2
+
+
+def record_scene(browser, scene: Scene, base: str):
+    """Record one scene into its own webm; returns (webm path, trim start, marks)."""
+    tmp = SEG / f"_tmp_{scene.name}"
+    shutil.rmtree(tmp, ignore_errors=True)
+    ctx = browser.new_context(viewport={"width": W, "height": H}, record_video_dir=str(tmp),
+                              record_video_size={"width": W, "height": H})
+    ctx.add_init_script(INIT)
+    page = ctx.new_page()
+    t_page = time.monotonic()
+    rec = Recorder(page, scene)
+    if scene.card:
+        body = CARDS[scene.card]
+        if "{qr}" in body:
+            body = body.replace("{qr}", base64.b64encode(QR.read_bytes()).decode())
+        page.set_content(CARD_PAGE.format(fonts=FONTS, body=body), wait_until="load")
+        page.evaluate("document.fonts.ready")
+        time.sleep(0.3)
+        rec.t_start = time.monotonic()
+        page.evaluate("document.body.classList.add('go')")
+    else:
+        page.goto(base + scene.route, wait_until="commit")
+        page.wait_for_selector("body", state="attached")
+        try:
+            rec.overlay()                       # navy chapter veil covers the SPA while it boots
+        except Exception:
+            page.wait_for_load_state("domcontentloaded")
+            rec.overlay()
+        page.wait_for_function("t => document.body.innerText.includes(t)", arg=scene.ready, timeout=30000)
+        try:
+            page.wait_for_load_state("networkidle", timeout=15000)
+        except Exception:
+            pass
+        rec.overlay()                           # re-inject in case the SPA replaced body children
+        page.evaluate("window.scrollTo(0,0)")
+        time.sleep(0.6)
+        rec.t_start = time.monotonic()
+        time.sleep(0.9)                         # chapter title visible
+        page.evaluate("document.getElementById('rk-veil').classList.add('off')")
+        time.sleep(0.5)
+    for step in scene.steps:
+        rec.do(step)
+    fade = 0 if scene.card else 0.55
+    left = rec.t_start + scene.dur - fade - time.monotonic()
+    if left < 0:
+        print(f"  ! scene {scene.name} overran by {-left:.1f}s (steps are cut by the trim)")
+    else:
+        time.sleep(left)
+    if not scene.card:                          # dip to navy for a soft cut
+        page.evaluate("""() => { const v = document.getElementById('rk-veil');
+          v.querySelector('.n').textContent=''; v.querySelector('.t').textContent=''; v.querySelector('.bar').style.opacity=0;
+          v.classList.remove('off'); }""")
+        time.sleep(fade + 0.2)
+    else:
+        time.sleep(0.2)
+    ctx.close()
+    webm = next(tmp.glob("*.webm"))
+    return webm, rec.t_start - t_page, rec.marks
+
+
+def encode_segment(webm: Path, ss: float, scene: Scene, marks: dict):
+    mp4 = SEG / f"{scene.name}.mp4"
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-ss", f"{ss:.3f}", "-i", str(webm),
+                    "-t", f"{scene.dur:.3f}", "-vf", "scale=1920:1080:flags=lanczos,format=yuv420p",
+                    "-r", str(FPS), "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-profile:v", "high",
+                    "-video_track_timescale", "12800", "-an", str(mp4)], check=True)
+    (SEG / f"{scene.name}.json").write_text(json.dumps({"dur": scene.dur, "marks": marks}, indent=1))
+    shutil.rmtree(webm.parent, ignore_errors=True)
+    return mp4
+
+
+def probe_duration(mp4: Path) -> float:
+    r = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-i", str(mp4)], capture_output=True, text=True)
+    for line in r.stderr.splitlines():
+        if "Duration:" in line:
+            h, m, s = line.split("Duration:")[1].split(",")[0].strip().split(":")
+            return int(h) * 3600 + int(m) * 60 + float(s)
+    return 0.0
+
+
+def assemble():
+    missing = [s.name for s in SCENES if not (SEG / f"{s.name}.mp4").exists()]
+    if missing:
+        sys.exit(f"missing segments: {', '.join(missing)} -> record them with --scenes {','.join(missing)}")
+    lst = SEG / "concat.txt"
+    lst.write_text("".join(f"file '{(SEG / (s.name + '.mp4')).as_posix()}'\n" for s in SCENES))
+    ff = imageio_ffmpeg.get_ffmpeg_exe()
+    subprocess.run([ff, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy",
+                    "-movflags", "+faststart", str(FINAL)], check=True)
+    FRAMES.mkdir(parents=True, exist_ok=True)
+    t = 0.0
+    print("\nscene timeline:")
+    for s in SCENES:
+        seg = SEG / f"{s.name}.mp4"
+        dur = probe_duration(seg)
+        meta = json.loads((SEG / f"{s.name}.json").read_text())
+        print(f"  {t:6.1f}-{t + dur:6.1f}s  {s.name}")
+        for name, off_s in meta["marks"].items():
+            subprocess.run([ff, "-y", "-loglevel", "error", "-ss", f"{t + off_s:.2f}", "-i", str(FINAL),
+                            "-frames:v", "1", str(FRAMES / f"{name}.png")], check=True)
+        t += dur
+    print(f"saved {FINAL}  {FINAL.stat().st_size / 1e6:.1f} MB  {probe_duration(FINAL):.1f} s")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--base", default="http://46.8.194.107:8090")
+    ap.add_argument("--scenes", help="comma-separated scene names to (re-)record; default: all")
+    ap.add_argument("--assemble", action="store_true", help="only concat cached segments")
+    ap.add_argument("--list", action="store_true")
+    a = ap.parse_args()
+    if a.list:
+        for s in SCENES:
+            print(f"{s.name:12s} {s.dur:5.1f}s  {s.route or 'card:' + s.card}")
+        print(f"total {sum(s.dur for s in SCENES):.1f}s")
+        return
+    SEG.mkdir(parents=True, exist_ok=True)
+    if not a.assemble:
+        names = [n.strip() for n in a.scenes.split(",")] if a.scenes else [s.name for s in SCENES]
+        unknown = set(names) - {s.name for s in SCENES}
+        if unknown:
+            sys.exit(f"unknown scenes: {', '.join(sorted(unknown))}")
+        base = a.base.rstrip("/")
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel="chrome", headless=True)
+            for s in SCENES:
+                if s.name in names:
+                    print(f"recording {s.name} ({s.dur}s)")
+                    webm, ss, marks = record_scene(browser, s, base)
+                    encode_segment(webm, ss, s, marks)
+            browser.close()
+    assemble()
+    if MISSED:
+        print("\nnot highlighted:\n  " + "\n  ".join(MISSED))
+
+
+if __name__ == "__main__":
+    main()
