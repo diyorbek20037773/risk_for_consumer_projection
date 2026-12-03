@@ -1,0 +1,76 @@
+{
+  "id": "riskPipeline0001",
+  "name": "Risk — kunlik ma'lumot pipeline",
+  "active": false,
+  "settings": { "executionOrder": "v1", "errorWorkflow": "riskErrors000001" },
+  "nodes": [
+    {
+      "id": "p1", "name": "Har kuni 06:00", "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2,
+      "position": [0, 100],
+      "parameters": { "rule": { "interval": [ { "field": "days", "triggerAtHour": 6 } ] } }
+    },
+    {
+      "id": "p2", "name": "Etender bitimlari (polite, kesh)", "type": "n8n-nodes-base.executeCommand", "typeVersion": 1,
+      "position": [240, 100],
+      "parameters": { "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe -m scraper.etender deals" },
+      "notes": "Public pages only, 1-2 s between requests, cached in data/raw, resumable."
+    },
+    {
+      "id": "p3", "name": "Toza jadvallar (parquet)", "type": "n8n-nodes-base.executeCommand", "typeVersion": 1,
+      "position": [480, 100],
+      "parameters": { "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe -m pipeline.build" }
+    },
+    {
+      "id": "p4", "name": "Risk ball (ML)", "type": "n8n-nodes-base.executeCommand", "typeVersion": 1,
+      "position": [720, 100],
+      "parameters": { "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe -m ml.engine" }
+    },
+    {
+      "id": "p5", "name": "Bayonnoma profillari", "type": "n8n-nodes-base.executeCommand", "typeVersion": 1,
+      "position": [960, 0],
+      "parameters": { "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe -m ml.protocol_profiles" }
+    },
+    {
+      "id": "p6", "name": "Rad etiş zanjirlari", "type": "n8n-nodes-base.executeCommand", "typeVersion": 1,
+      "position": [960, 200],
+      "parameters": { "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe -m ml.refusal_chains" }
+    },
+    {
+      "id": "p7", "name": "Kutiş (ikkala tarmoq)", "type": "n8n-nodes-base.merge", "typeVersion": 3,
+      "position": [1200, 100],
+      "parameters": { "mode": "chooseBranch", "useDataOfInput": 2 }
+    },
+    {
+      "id": "p8", "name": "Tarmoq tahlili (graf)", "type": "n8n-nodes-base.executeCommand", "typeVersion": 1,
+      "position": [1440, 100],
+      "parameters": { "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe -m ml.graph_build" }
+    },
+    {
+      "id": "p9", "name": "AI agentni ishga tushiriş", "type": "n8n-nodes-base.executeWorkflow", "typeVersion": 1.1,
+      "position": [1680, 100],
+      "parameters": { "source": "database", "workflowId": "riskAgent0000001", "options": {} }
+    },
+    {
+      "id": "s2", "name": "Izoh", "type": "n8n-nodes-base.stickyNote", "typeVersion": 1,
+      "position": [200, -200],
+      "parameters": {
+        "width": 900, "height": 150, "color": 4,
+        "content": "## Kunlik pipeline\nOçiq manba → toza jadvallar → risk ball → bayonnoma profillari va rad etiş zanjirlari → graf → AI agent. Faqat oçiq sahifalar, 1–2 s pauza, kesh."
+      }
+    }
+  ],
+  "connections": {
+    "Har kuni 06:00": { "main": [ [ { "node": "Etender bitimlari (polite, kesh)", "type": "main", "index": 0 } ] ] },
+    "Etender bitimlari (polite, kesh)": { "main": [ [ { "node": "Toza jadvallar (parquet)", "type": "main", "index": 0 } ] ] },
+    "Toza jadvallar (parquet)": { "main": [ [ { "node": "Risk ball (ML)", "type": "main", "index": 0 } ] ] },
+    "Risk ball (ML)": { "main": [ [
+      { "node": "Bayonnoma profillari", "type": "main", "index": 0 },
+      { "node": "Rad etiş zanjirlari", "type": "main", "index": 0 }
+    ] ] },
+    "Bayonnoma profillari": { "main": [ [ { "node": "Kutiş (ikkala tarmoq)", "type": "main", "index": 0 } ] ] },
+    "Rad etiş zanjirlari": { "main": [ [ { "node": "Kutiş (ikkala tarmoq)", "type": "main", "index": 1 } ] ] },
+    "Kutiş (ikkala tarmoq)": { "main": [ [ { "node": "Tarmoq tahlili (graf)", "type": "main", "index": 0 } ] ] },
+    "Tarmoq tahlili (graf)": { "main": [ [ { "node": "AI agentni ishga tushiriş", "type": "main", "index": 0 } ] ] }
+  },
+  "pinData": {}
+}

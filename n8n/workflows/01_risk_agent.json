@@ -1,0 +1,120 @@
+{
+  "id": "riskAgent0000001",
+  "name": "Risk — AI agent orkestratori",
+  "active": false,
+  "settings": { "executionOrder": "v1", "errorWorkflow": "riskErrors000001" },
+  "nodes": [
+    {
+      "id": "a1", "name": "Qo'lda ishga tushirish (demo)", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1,
+      "position": [0, 0], "parameters": {}
+    },
+    {
+      "id": "a2", "name": "Har 30 daqiqada", "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2,
+      "position": [0, 220],
+      "parameters": { "rule": { "interval": [ { "field": "minutes", "minutesInterval": 30 } ] } }
+    },
+    {
+      "id": "a3", "name": "Rejim: replay", "type": "n8n-nodes-base.set", "typeVersion": 3.4,
+      "position": [240, 0],
+      "parameters": {
+        "assignments": { "assignments": [
+          { "id": "m1", "name": "mode", "value": "replay", "type": "string" },
+          { "id": "m2", "name": "args", "value": "--n 5 --delay 0", "type": "string" }
+        ] },
+        "options": {}
+      }
+    },
+    {
+      "id": "a4", "name": "Rejim: live", "type": "n8n-nodes-base.set", "typeVersion": 3.4,
+      "position": [240, 220],
+      "parameters": {
+        "assignments": { "assignments": [
+          { "id": "m3", "name": "mode", "value": "live", "type": "string" },
+          { "id": "m4", "name": "args", "value": "--max 10", "type": "string" }
+        ] },
+        "options": {}
+      }
+    },
+    {
+      "id": "a5", "name": "1-agent: Monitoring (kuzatadi → öqiydi → reyestr → soliştiradi → baholaydi)", "type": "n8n-nodes-base.executeCommand", "typeVersion": 1,
+      "position": [500, 110],
+      "parameters": {
+        "command": "=cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe -m agent.run --mode {{ $json.mode }} {{ $json.args }}"
+      }
+    },
+    {
+      "id": "a6", "name": "2-agent: Talablar tahlilçisi (VM-653)", "type": "n8n-nodes-base.executeCommand", "typeVersion": 1,
+      "position": [760, 110],
+      "parameters": {
+        "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe -m agent.requirements analyse"
+      }
+    },
+    {
+      "id": "a7", "name": "Natijani öqiş (agent_cases.json)", "type": "n8n-nodes-base.readWriteFile", "typeVersion": 1,
+      "position": [1020, 110],
+      "parameters": { "fileSelector": "D:/myprojects/hackathon_consumer_protection/data/agent/agent_cases.json", "options": {} }
+    },
+    {
+      "id": "a8", "name": "JSON ga aylantiriş", "type": "n8n-nodes-base.extractFromFile", "typeVersion": 1,
+      "position": [1260, 110],
+      "parameters": { "operation": "fromJson", "options": {} }
+    },
+    {
+      "id": "a9", "name": "Xulosa: tavsiya etilgan lotlar", "type": "n8n-nodes-base.code", "typeVersion": 2,
+      "position": [1500, 110],
+      "parameters": {
+        "jsCode": "// Summarise the agent run. Signals for review only, never accusations.\nconst d = $input.first().json.data || {};\nconst cases = d.cases || [];\nconst rec = cases.filter(c => c.status === 'agent_recommended');\nconst links = cases.filter(c => c.links && c.links.any_link);\nreturn [{ json: {\n  run_id: (d.meta || {}).run_id,\n  mode: (d.meta || {}).mode,\n  n_lots: cases.length,\n  n_links: links.length,\n  n_recommended: rec.length,\n  recommended: rec.map(c => ({ trade_id: c.trade_id, score: c.score, status: 'tekshiruvga tavsiya etiladi' })),\n  note: 'Risk signali — ayblov emas. Qarorni inson qiladi.'\n} }];"
+      }
+    },
+    {
+      "id": "a10", "name": "Tavsiya bormi?", "type": "n8n-nodes-base.if", "typeVersion": 2.2,
+      "position": [1740, 110],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            { "id": "c1", "leftValue": "={{ $json.n_recommended }}", "rightValue": 0, "operator": { "type": "number", "operation": "gt" } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a11", "name": "Inspektor navbati: feed'ni nashr qiliş", "type": "n8n-nodes-base.executeCommand", "typeVersion": 1,
+      "position": [1990, 0], "disabled": true,
+      "parameters": {
+        "command": "cd /d D:\\myprojects\\hackathon_consumer_protection && set PYTHONIOENCODING=utf-8 && .venv\\Scripts\\python.exe -m agent.publish"
+      },
+      "notes": "Disabled by default: pushes data/agent/*.json to the public agent-feed branch that the partner app reads. Enable only on purpose."
+    },
+    {
+      "id": "a12", "name": "Navbat bo'sh", "type": "n8n-nodes-base.noOp", "typeVersion": 1,
+      "position": [1990, 220], "parameters": {}
+    },
+    {
+      "id": "s1", "name": "Izoh", "type": "n8n-nodes-base.stickyNote", "typeVersion": 1,
+      "position": [460, -200],
+      "parameters": {
+        "width": 1180, "height": 160, "color": 5,
+        "content": "## Risk — AI agentlar oqimi\nBoş agent har bir yangi bayonnomani şartnomadan oldin tekşiradi, talablar tahlilçisi VM-653 böyiça tekşiradi. **Lokal, LLM yöq.** Natija — faqat \"tekşiruvga tavsiya etiladi\" signali, qarorni inson qiladi."
+      }
+    }
+  ],
+  "connections": {
+    "Qo'lda ishga tushirish (demo)": { "main": [ [ { "node": "Rejim: replay", "type": "main", "index": 0 } ] ] },
+    "Har 30 daqiqada": { "main": [ [ { "node": "Rejim: live", "type": "main", "index": 0 } ] ] },
+    "Rejim: replay": { "main": [ [ { "node": "1-agent: Monitoring (kuzatadi → öqiydi → reyestr → soliştiradi → baholaydi)", "type": "main", "index": 0 } ] ] },
+    "Rejim: live": { "main": [ [ { "node": "1-agent: Monitoring (kuzatadi → öqiydi → reyestr → soliştiradi → baholaydi)", "type": "main", "index": 0 } ] ] },
+    "1-agent: Monitoring (kuzatadi → öqiydi → reyestr → soliştiradi → baholaydi)": { "main": [ [ { "node": "2-agent: Talablar tahlilçisi (VM-653)", "type": "main", "index": 0 } ] ] },
+    "2-agent: Talablar tahlilçisi (VM-653)": { "main": [ [ { "node": "Natijani öqiş (agent_cases.json)", "type": "main", "index": 0 } ] ] },
+    "Natijani öqiş (agent_cases.json)": { "main": [ [ { "node": "JSON ga aylantiriş", "type": "main", "index": 0 } ] ] },
+    "JSON ga aylantiriş": { "main": [ [ { "node": "Xulosa: tavsiya etilgan lotlar", "type": "main", "index": 0 } ] ] },
+    "Xulosa: tavsiya etilgan lotlar": { "main": [ [ { "node": "Tavsiya bormi?", "type": "main", "index": 0 } ] ] },
+    "Tavsiya bormi?": { "main": [
+      [ { "node": "Inspektor navbati: feed'ni nashr qiliş", "type": "main", "index": 0 } ],
+      [ { "node": "Navbat bo'sh", "type": "main", "index": 0 } ]
+    ] }
+  },
+  "pinData": {}
+}

@@ -49,3 +49,9 @@ data/share/
 docs/screenshots/
 docs/friend_app/
 data/agent/
+
+# Gemini API key (local only)
+docs/gemini_api.md
+
+# local study copy of a friend's front end (not ours to publish)
+xray_reference/

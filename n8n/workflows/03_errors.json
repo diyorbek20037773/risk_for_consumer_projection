@@ -1,0 +1,31 @@
+{
+  "id": "riskErrors000001",
+  "name": "Risk — xatolar monitoringi",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "nodes": [
+    {
+      "id": "e1", "name": "Xato yuz berdi", "type": "n8n-nodes-base.errorTrigger", "typeVersion": 1,
+      "position": [0, 0], "parameters": {}
+    },
+    {
+      "id": "e2", "name": "Xato tafsiloti", "type": "n8n-nodes-base.code", "typeVersion": 2,
+      "position": [240, 0],
+      "parameters": {
+        "jsCode": "const e = $input.first().json;\nreturn [{ json: {\n  workflow: e.workflow && e.workflow.name,\n  node: e.execution && e.execution.lastNodeExecuted,\n  message: e.execution && e.execution.error && e.execution.error.message,\n  execution_id: e.execution && e.execution.id,\n  at: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "e3", "name": "Jurnalga yoziş", "type": "n8n-nodes-base.executeCommand", "typeVersion": 1,
+      "position": [480, 0],
+      "parameters": {
+        "command": "=cd /d D:\\myprojects\\hackathon_consumer_protection && echo {{ $json.at }} {{ $json.workflow }} / {{ $json.node }} >> data\\agent\\n8n_errors.log"
+      }
+    }
+  ],
+  "connections": {
+    "Xato yuz berdi": { "main": [ [ { "node": "Xato tafsiloti", "type": "main", "index": 0 } ] ] },
+    "Xato tafsiloti": { "main": [ [ { "node": "Jurnalga yoziş", "type": "main", "index": 0 } ] ] }
+  },
+  "pinData": {}
+}
