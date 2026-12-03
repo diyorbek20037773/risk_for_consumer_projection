@@ -70,6 +70,12 @@ EXTRA_FLAGS = {
     "new_winner": "G'olib tenderdan 180 kundan kam vaqt oldin ro'yxatdan o'tgan.",
 }
 LINK_FLAGS = list(REG_FLAGS)
+# Validated on journalist-exposed lots vs matched controls (joint methods ledger with the partner team, 2026-12-03):
+#   new pair (reserve never won before AND winner's first win): 23.8% vs 4.9%  -> strong
+#   protocol formed on a weekend:                                 13.8% vs 4.7%  -> medium (shown, not decisive)
+# weight = clip(log2(lift), 0, 2.5) * m/(m+30), m = cases with the pattern (174 case lots)
+NEWPAIR_W = float(np.clip(np.log2(23.8 / 4.9), 0, 2.5)) * 41 / (41 + 30)
+WEEKEND_W = float(np.clip(np.log2(13.8 / 4.7), 0, 2.5)) * 24 / (24 + 30)
 LABEL_UZ = {"same_address_house": "bir manzil", "same_founder": "umumiy ta'sischi", "same_director": "bir rahbar",
             "cross_role": "kesishgan rol", "founder_chain": "egalik zanjiri", "same_phone": "bir telefon",
             "same_email": "bir email"}
@@ -117,7 +123,10 @@ def load_context() -> dict:
     scores = pd.read_parquet(P / "lot_scores.parquet").drop_duplicates("trade_id", keep="last").set_index("trade_id")
     org = pd.read_parquet(P / "registry_org.parquet") if (P / "registry_org.parquet").exists() else pd.DataFrame()
     org = org.drop_duplicates("stir", keep="last").set_index("stir") if len(org) else org
-    return {"deals": deals, "scores": scores, "org": org, "w": model_weights()}
+    # first win date per firm (prior-only checks for the validated "new pair" signal)
+    first_win = (deals.dropna(subset=["winner_stir"]).assign(w=lambda x: x.winner_stir.astype(str))
+                 .groupby("w").protocol_date.min())
+    return {"deals": deals, "scores": scores, "org": org, "w": model_weights(), "first_win": first_win}
 
 
 def read_protocol(trade_id: int) -> dict | None:
@@ -201,17 +210,44 @@ def process_lot(trade_id: int, ctx: dict, feed: Feed) -> dict | None:
                 signals.append({"code": f"registry_{k}", "family": "boglanish", "weight": round(W_REG, 3),
                                 "text_uz": t, "check_uz": c, "vm653": v})
                 evidence.append(t); checks.append(c); vm.append(v)
+    # validated behaviour signals (prior-only)
+    day = pd.to_datetime(d.protocol_date).normalize() if pd.notna(d.protocol_date) else None
+    fw = ctx["first_win"]
+    def no_prior_win(stir):
+        if not stir or day is None:
+            return False
+        f = fw.get(str(stir))
+        return f is None or pd.isna(f) or pd.to_datetime(f).normalize() >= day
+    new_pair = bool(ws and rs and ws != rs and no_prior_win(rs) and no_prior_win(ws))
+    weekend = bool(day is not None and day.dayofweek >= 5)
+    if new_pair:
+        S += NEWPAIR_W
+        t = "Yangi juftlik: zaxira g'olib bundan oldin hech qachon yutmagan, g'olib esa birinchi marta yutyapti."
+        c = "Ikki firmaning tashkil etilgan sanasi, ta'sischilari va bir-biri bilan bog'liqligini tekshiring."
+        signals.append({"code": "new_pair", "family": "ishtirok", "weight": round(NEWPAIR_W, 3), "text_uz": t,
+                        "check_uz": c, "vm653": "VM-653, 2-ilova, №9", "validated": "kuchli"})
+        evidence.append(t); checks.append(c); vm.append("VM-653, 2-ilova, №9")
+    if weekend:
+        S += WEEKEND_W
+        t = "Bayonnoma dam olish kunida shakllantirilgan."
+        signals.append({"code": "weekend_protocol", "family": "vaqt", "weight": round(WEEKEND_W, 3), "text_uz": t,
+                        "check_uz": "Bayonnoma va takliflar vaqtini (komissiya yig'ilishi) tekshiring.", "vm653": None,
+                        "validated": "o'rtacha"})
+        evidence.append(t)
+    links["new_pair"], links["weekend_protocol"] = new_pair, weekend
     for k, t in EXTRA_FLAGS.items():
         if links.get(k):
             evidence.append(t)
     n_ind = len({s["family"] + s["code"] for s in signals if not s["code"].startswith("registry_")}) + int(bool(links.get("any_link")))
     agent_score = int(min(100, round(100 * S / total_w)))
-    recommend = n_ind >= 2
+    # recommend only on VALIDATED strong evidence: registry link or new pair (each ~5-20x more common in exposed lots)
+    strong = [n for n, v in (("reyestr bog'lanishi", links.get("any_link")), ("yangi juftlik", new_pair)) if v]
+    recommend = bool(strong)
     feed.log(lot_id, "score", "ok", f"Ball {agent_score}/100: {n_ind} ta indikator"
              + (" (reyestr bog'lanishi bilan)." if links.get("any_link") else "."), agent_score=agent_score, n_indicators=n_ind)
     feed.log(lot_id, "queue", "ok" if recommend else "skipped",
-             "Tekshiruvga tavsiya etiladi → qo'mita navbatiga qo'yildi." if recommend
-             else "Kuzatuvda qoldi (kamida 2 ta indikator kerak).")
+             ("Tekshiruvga tavsiya etiladi (" + ", ".join(strong) + ") → qo'mita navbatiga qo'yildi.") if recommend
+             else "Kuzatuvda qoldi (tasdiqlangan kuchli signal yo'q).", strong_signals=strong)
     return {
         "lot_id": lot_id, "trade_id": int(trade_id), "title": d.title, "customer": d.customer_name,
         "region": None, "region_name": None, "sector": None, "amount_som": amt,
