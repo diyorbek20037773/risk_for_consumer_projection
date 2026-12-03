@@ -40,6 +40,9 @@ import numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tts_gemini  # noqa: E402  (voice-over of this video only; the Risk product uses no LLM)
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "friend_app" / "final"
 SEG = OUT / "segments"
@@ -224,6 +227,17 @@ CARDS = {
 <div class="p a" {d_(1.5)}>{na("Asosan shikoyatdan keyin topilgan. Jurnalist bitta lotni qo'lda tekshiradi.")}</div>
 <div class="hl a" {d_(3.0)}>Risk AI agentlari — {na("har kuni, har bir lot, shartnomadan oldin.")}</div>
 <div class="meta a" {d_(3.6, "font-size:19px;margin-top:28px")}>{na("Manba: Raqobatni rivojlantirish va iste'molchilar huquqlarini himoya qilish qo'mitasi")} (daryo.uz {na("orqali")})</div>""",
+    "closing_vo": f"""
+<div class="close">
+ <div class="qr a" {d_(.3)}><img src="data:image/png;base64,{{qr}}"></div>
+ <div>
+  <div class="tag a" {d_(.5)}>SIGNAL, AYBLOV EMAS</div>
+  <div class="motto a" {d_(.9)}>{na("Tekshiruvga tavsiya etiladi —")}<br>{na("qarorni inson qiladi")}</div>
+  <div class="kv a" {d_(1.6, "font-size:28px")}><span>Demo:</span> 46.8.194.107:8090</div>
+  <div class="kv a" {d_(2.0, "font-size:26px;white-space:nowrap")}><span>Kod:</span> github.com/diyorbek20037773/risk_for_consumer_projection</div>
+  <div class="kv a" {d_(2.4, "font-size:26px;margin-top:8px")}><span>Jamoa:</span> NeoTech · AI-10</div>
+ </div>
+</div>""",
     "closing": f"""
 <div class="close">
  <div class="qr a" {d_(.3)}><img src="data:image/png;base64,{{qr}}"></div>
@@ -288,6 +302,8 @@ class Scene:
     steps: list = field(default_factory=list)
     clip: dict | None = None              # screen-recording clip instead of a live route (see render_clip)
     caption: str = ""                     # caption for clip scenes
+    voice: str = ""                       # narration (standard Uzbek Latin, for TTS pronunciation)
+    voice_lead: float = 0.9               # seconds from scene start to narration start
 
 
 # ============================================================================================ scenes
@@ -434,10 +450,95 @@ SCENES_V1 = [
     ]),
 ]
 
-LIBRARY = {s.name: s for s in SCENES_V1 + SCENES_V2}
+# Product demo with Uzbek voice-over (Gemini TTS = only the voice of this video; the product uses no LLM).
+# Scene length follows the narration; spotlights follow what the voice is saying.
+SCENES_VO = [
+    Scene("vo_umumiy", 14, "/umumiy", ready="Bizning tahlil sxemasi", chapter=("01", "Ma'lumot oqimi"),
+          voice="Risk ochiq manbalardan ma'lumot oladi: etender bayonnomalari, orginfo ochiq reyestri va davlat "
+                "xaridlari portali. Hammasi bitta tizimga yig'iladi.", steps=[
+        cap("Ochiq manbalar: etender bayonnomalari, orginfo reyestri, davlat xaridlari portali — bitta tizimda"),
+        spot("Bizning tahlil sxemasi", 1200, 400, pad=6, scroll=90, cursor=None, hold=1.6),
+        spot("etender bayonnoma", 200, 70, nth=1, pad=8, cursor=(0.5, 0.3), hold=1.2),
+        spot("orginfo reestr", 200, 70, nth=1, pad=8, cursor=(0.5, 0.3), hold=1.4),
+        spot("Davlat xaridlari portali", 200, 70, pad=8, cursor=(0.5, 0.3), hold=1.6),
+        spot("Bizning tahlil sxemasi", 1200, 400, pad=6, cursor=None, hold=1.0),
+        mark("1_flow"),
+    ]),
+    Scene("vo_agent", 17.5, "/agent", ready="Agent jurnali", chapter=("02", "AI agent"),
+          voice="AI agent har bir yangi bayonnomani o'qiydi, g'olib va zaxira g'olibni reyestrda tekshiradi, "
+                "solishtiradi, ball qo'yadi va kerak bo'lsa lotni inspektor navbatiga qo'yadi. "
+                "Har bir qadam jurnalga yoziladi.", steps=[
+        cap("AI agent: bayonnoma → reyestr → solishtirish → ball → navbat; har bir qadam jurnalda"),
+        spot("KUZATISH", 900, 40, pad=12, also=[("NAVBAT QARORI", 900, 40)], scroll=150, cursor=None, hold=0.2),
+        spot("BAYONNOMANI O‘QISH", pad=0, hold=1.0) | {"ring": False},
+        spot("REESTRDAN QIDIRISH", pad=0, hold=1.3) | {"ring": False},
+        spot("BAHOLASH", pad=0, hold=1.0) | {"ring": False},
+        spot("NAVBAT QARORI", pad=0, hold=0.6) | {"ring": False},
+        spot("KUZATISH", 900, 40, pad=12, also=[("NAVBAT QARORI", 900, 40)], cursor=None, hold=0.6),
+        mark("2_agent"),
+        off(),
+        spot("Tekshirilgan lotlar", 300, 100, also=[("Tekshiruvga tavsiya", 300, 100)], scroll=140,
+             cursor=(0.2, 0.5), hold=1.0),
+    ]),
+    Scene("vo_home", 14, "/", ready="Xavfli lotlar ro‘yxati", chapter=("03", "Bosh sahifa"),
+          voice="Bosh sahifada xavfli lotlar xaritada va ro'yxatda ko'rinadi. Filtrlar bilan kerakli signal "
+                "turini tanlash mumkin.", steps=[
+        cap("Xavfli lotlar xaritada va ro'yxatda; filtr bilan signal turini tanlash mumkin"),
+        spot("O‘zbekiston bo‘yicha xavfli lotlar", 700, 400, pad=6, scroll=120, cursor=(0.55, 0.6), hold=1.0),
+        spot("Xavfli lotlar ro‘yxati", 500, 400, pad=6, cursor=(0.4, 0.3), hold=1.0),
+        spot("Ikkala usul", 900, 0, pad=8, cursor=(0.3, 0.5), hold=1.2),
+        off(),
+        spot("Bog‘liq firmalar", 600, 120, pad=8, also=[("Yangi juftlik", 600, 120)], scroll=150,
+             cursor=(0.2, 0.35), hold=1.0),
+    ]),
+    Scene("vo_drawer", 16, "/", ready="Xavfli lotlar ro‘yxati", chapter=("04", "Lot kartochkasi"),
+          voice="Lotni ochamiz. G'olib va zaxira g'olib qaysi belgilarda mos kelishi ko'rinadi: manzil, ta'sischi, "
+                "rahbar yoki telefon. Agent nimani tekshirish kerakligini ham yozib beradi.", steps=[
+        cap("Firma A va Firma B qaysi belgilarda mos: manzil, ta'sischi, rahbar, telefon"),
+        click(text="Услуга по перевозке инертных материалов", exact=False, hold=0.5),
+        spot("Bog‘lanish sxemasi", 520, 300, pad=6, cursor=(0.5, 0.4), hold=1.6),
+        mark("3_drawer"),
+        spot("Mosligi (juftlik)", 520, 300, pad=6, scroll=120, cursor=(0.9, 0.3), hold=1.6),
+        cap("Agent nimani tekshirish kerakligini yozib beradi"),
+        spot("Nimani tekshirish kerak", 520, 150, pad=6, scroll=200, cursor=(0.3, 0.4), hold=1.0),
+    ]),
+    Scene("vo_lot78", 12, "/lot/24110012363105", ready="Yuqori xavf", chapter=("05", "Ball va izoh"),
+          voice="Har bir lotga noldan yuzgacha ball beriladi. Ball nima uchun qo'yilgani tushuntiriladi va "
+                "VM-653 qarorining indikatoriga bog'lanadi.", steps=[
+        cap("Har bir lotga 0–100 ball; izoh VM-653 indikatoriga bog'langan"),
+        spot("Yuqori xavf", 600, 200, pad=6, cursor=(0.12, 0.45), hold=2.4),
+        mark("4_lot78"),
+        off(),
+        spot("Asosiy sabablar", 1000, 150, pad=6, scroll=220, cursor=None, hold=0.2),
+        spot("VM-653 · 8-indikator", pad=0, hold=2.0) | {"ring": False},
+    ]),
+    Scene("vo_tarmoq", 13, "/tarmoq", ready="Reestr juftligi", chapter=("06", "Tarmoq"),
+          voice="Tarmoq tahlili qaysi firmalar bir-biri bilan bog'liqligini va birga qatnashishini ko'rsatadi. "
+                "Reyestrda bog'liq halqalar alohida belgilanadi.", steps=[
+        cap("Tarmoq: qaysi firmalar bog'liq va birga qatnashadi; reyestrda bog'liq halqalar belgilanadi"),
+        red_ring(hold=1.6, radius=95),
+        mark("5_network"),
+        spot("Nega tekshirishga arziydi", 330, 120, pad=6, cursor=(0.3, 0.6), hold=1.0),
+        off(),
+        click(role="tab", name="Halqalar", exact=False, wait_text="Doim yutqazadigan juftlik", hold=0.6),
+        spot("Guruh C05", 950, 45, pad=6, also=[("Guruh C28", 950, 45)], cursor=None, hold=0.2),
+        spot("Reestrda bog‘liq", pad=0, hold=1.0) | {"ring": False},
+    ]),
+    Scene("vo_komissiya", 11, chapter=("07", "Komissiya a'zosi"), voice_lead=0.5,
+          caption="Komissiya a'zosi: ovoz berishdan oldin ishtirokchilar haqida faktlar — narx va topshirish vaqti",
+          voice="Xarid komissiyasi a'zosi ovoz berishdan oldin ishtirokchilar haqida faktlarni ko'radi: "
+                "takliflar narxi va topshirish vaqti.",
+          clip={"src": "docs/video.mp4", "start": 50.9, "end": 61.4, "speed": 1.0, "crop": (1898, 804, 0, 108)}),
+    Scene("vo_closing", 9, card="closing_vo", voice_lead=0.6,
+          voice="Risk hech kimni ayblamaydi. U faqat tekshiruvga tavsiya etiladigan signal beradi, qarorni inson qiladi.",
+          steps=[wait(4), mark("6_closing")]),
+]
+
+LIBRARY = {s.name: s for s in SCENES_V1 + SCENES_V2 + SCENES_VO}
 # The video, in order (~120 s). Swap names here to add / replace scenes.
-PLAYLIST = ["title", "problem", "home", "drawer", "lot78", "agent", "komissiya", "tarmoq", "halqalar", "umumiy",
-            "closing"]
+PLAYLIST_V2 = ["title", "problem", "home", "drawer", "lot78", "agent", "komissiya", "tarmoq", "halqalar", "umumiy",
+               "closing"]                       # captions only, 2:09
+PLAYLIST = ["vo_umumiy", "vo_agent", "vo_home", "vo_drawer", "vo_lot78", "vo_tarmoq", "vo_komissiya", "vo_closing"]
 SCENES = [LIBRARY[n] for n in PLAYLIST]
 
 
@@ -514,7 +615,7 @@ class Recorder:
                     self.cursor(vb["x"] + vb["width"] * fx, vb["y"] + vb["height"] * fy)
             time.sleep(s["hold"])
         elif op == "click":
-            loc = (self.page.get_by_role(s["role"], name=s["name"], exact=True) if s["role"]
+            loc = (self.page.get_by_role(s["role"], name=s["name"], exact=s["exact"]) if s["role"]
                    else self.page.get_by_text(s["text"], exact=s["exact"])).first
             try:
                 loc.scroll_into_view_if_needed(timeout=5000)
@@ -589,7 +690,15 @@ def record_scene(browser, scene: Scene, base: str):
         rec.t_start = time.monotonic()
         page.evaluate("document.body.classList.add('go')")
     else:
-        page.goto(base + scene.route, wait_until="commit")
+        for attempt in range(3):              # the partner VPS occasionally resets a connection
+            try:
+                page.goto(base + scene.route, wait_until="commit")
+                break
+            except Exception as e:
+                if attempt == 2:
+                    raise
+                print(f"  ! goto failed ({type(e).__name__}), retrying in 5 s")
+                time.sleep(5)
         page.wait_for_selector("body", state="attached")
         try:
             rec.overlay()                       # navy chapter veil covers the SPA while it boots
@@ -667,7 +776,7 @@ def render_clip(browser, scene: Scene):
                     "-filter_complex", vf, "-t", f"{scene.dur:.3f}", "-r", str(FPS), "-c:v", "libx264",
                     "-preset", "slow", "-crf", "20", "-profile:v", "high", "-video_track_timescale", "12800",
                     "-an", str(mp4)], check=True)
-    (SEG / f"{scene.name}.json").write_text(json.dumps({"dur": scene.dur, "marks": {"6_komissiya": scene.dur * 0.6}}))
+    (SEG / f"{scene.name}.json").write_text(json.dumps({"dur": scene.dur, "marks": {f"{scene.name}_clip": scene.dur * 0.6}}))
     bg.unlink(missing_ok=True)
     return mp4
 
@@ -692,6 +801,55 @@ def probe_duration(mp4: Path) -> float:
     return 0.0
 
 
+def speech_span(ff, wav: Path):
+    """(start, end) of the narration inside a TTS wav. The model reads the style prefix aloud before the text,
+    so speech starts after the first long pause (>= 0.55 s, ending 3.5-8 s in); trailing silence is dropped."""
+    r = subprocess.run([ff, "-hide_banner", "-i", str(wav), "-af", "silencedetect=n=-40dB:d=0.35", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    sil, cur = [], None
+    for line in r.stderr.splitlines():
+        if "silence_start:" in line:
+            cur = float(line.split("silence_start:")[1].split()[0])
+        elif "silence_end:" in line and cur is not None:
+            sil.append((cur, float(line.split("silence_end:")[1].split()[0])))
+            cur = None
+    total = tts_gemini.duration(wav)
+    start = next((e - 0.08 for st, e in sil if e - st >= 0.55 and 3.5 <= e <= 8.0), 0.0)
+    end = cur if cur is not None else total               # an open silence at the end of the file
+    return start, end
+
+
+def build_narration(ff) -> Path:
+    """One narration track aligned to the scene segments (each voice starts voice_lead s into its scene)."""
+    parts = []
+    for sc in SCENES:
+        d = probe_duration(SEG / f"{sc.name}.mp4")
+        out = SEG / f"_a_{sc.name}.wav"
+        if sc.voice:
+            wav = tts_gemini.synth(sc.voice)
+            st, en = speech_span(ff, wav)
+            speech = en - st
+            ok = sc.voice_lead + speech <= d - 0.3
+            print(f"  voice {sc.name:13s} {speech:5.2f}s ({len(sc.voice.split()) / speech:.1f} w/s) in {d:5.2f}s scene"
+                  f"{'' if ok else '  !! does not fit'}")
+            lead = int(sc.voice_lead * 1000)
+            subprocess.run([ff, "-y", "-loglevel", "error", "-ss", f"{st:.3f}", "-to", f"{en:.3f}", "-i", str(wav),
+                            "-af", f"aresample=48000,pan=stereo|c0=c0|c1=c0,adelay={lead}|{lead},apad",
+                            "-t", f"{d:.3f}", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(out)], check=True)
+        else:
+            subprocess.run([ff, "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+                            "-t", f"{d:.3f}", "-c:a", "pcm_s16le", str(out)], check=True)
+        parts.append(out)
+    lst = SEG / "audio.txt"
+    lst.write_text("".join(f"file '{p.as_posix()}'\n" for p in parts))
+    full = SEG / "_narration.wav"
+    subprocess.run([ff, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy",
+                    str(full)], check=True)
+    for p in parts:
+        p.unlink()
+    return full
+
+
 def assemble():
     missing = [s.name for s in SCENES if not (SEG / f"{s.name}.mp4").exists()]
     if missing:
@@ -699,8 +857,17 @@ def assemble():
     lst = SEG / "concat.txt"
     lst.write_text("".join(f"file '{(SEG / (s.name + '.mp4')).as_posix()}'\n" for s in SCENES))
     ff = imageio_ffmpeg.get_ffmpeg_exe()
+    video = SEG / "_video.mp4"
     subprocess.run([ff, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy",
-                    "-movflags", "+faststart", str(FINAL)], check=True)
+                    "-movflags", "+faststart", str(video)], check=True)
+    if any(sc.voice for sc in SCENES):
+        narration = build_narration(ff)
+        subprocess.run([ff, "-y", "-loglevel", "error", "-i", str(video), "-i", str(narration), "-map", "0:v",
+                        "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000",
+                        "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(FINAL)], check=True)
+        video.unlink()
+    else:
+        video.replace(FINAL)
     FRAMES.mkdir(parents=True, exist_ok=True)
     for old in FRAMES.glob("*.png"):
         old.unlink()
