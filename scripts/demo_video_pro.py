@@ -10,10 +10,12 @@ Output: docs/friend_app/final/Risk_demo_pro.mp4, per-scene segments in docs/frie
 5 key stills (taken from the final MP4) in docs/friend_app/final/frames/.
 
 Design
-- Every scene is one entry in SCENES (name, duration, route or card, chapter, steps). Steps are a tiny DSL:
+- Every scene is one entry in SCENES_V2 / SCENES_V1 (name, duration, route or card, chapter, steps); PLAYLIST
+  picks and orders the scenes that make the video. Steps are a tiny DSL:
   cap(text) / spot(text, ...) / click(...) / red_ring() / scroll(y) / off() / wait(s) / mark(still_name).
   spot() finds the element by its visible text and climbs to the first ancestor at least min_w x min_h,
-  so a new page usually needs only a new SCENES entry.
+  so a new page usually needs only a new Scene entry plus its name in PLAYLIST.
+- Captions/chapters are shown in the new Uzbek Latin alphabet via na() (o'->ö, g'->ğ, sh->ş, ch->ç).
 - Each scene is recorded in its own Playwright context (system Chrome, 1600x900, demo mask ON), trimmed and
   encoded to an identical H.264 segment; the final video is an ffmpeg concat (stream copy). Route scenes open
   and close on a navy chapter veil, so cuts read as soft dips; cards are page.set_content HTML.
@@ -118,8 +120,7 @@ SCROLL_JS = r"""([y, ms]) => new Promise(res => { const y0 = window.scrollY;
    k < 1 ? requestAnimationFrame(step) : res(y1); }; requestAnimationFrame(step); })"""
 
 # Element whose own text node contains `text` (nth match), climbed to the first ancestor >= minW x minH.
-# Returns page coordinates (y includes scrollY).
-FIND_JS = r"""([text, minW, minH, nth]) => {
+FINDER = r"""const __rkFind = (text, minW, minH, nth) => {
  const q = text.toLowerCase(), norm = s => s.replace(/\s+/g, ' ').toLowerCase();
  const ok = e => !e.closest('#rk-cap,#rk-veil,#rk-spot') && e.getClientRects().length;
  const els = [...document.querySelectorAll('body *')].filter(ok);
@@ -131,7 +132,38 @@ FIND_JS = r"""([text, minW, minH, nth]) => {
                       b.getBoundingClientRect().width * b.getBoundingClientRect().height);
    e = any[0]; if (!e) return null; }
  while (e.parentElement && (e.getBoundingClientRect().width < minW || e.getBoundingClientRect().height < minH)) e = e.parentElement;
+ return e; };"""
+
+# Returns page coordinates (y includes scrollY).
+FIND_JS = r"""([text, minW, minH, nth]) => { """ + FINDER + r"""
+ const e = __rkFind(text, minW, minH, nth); if (!e) return null;
  const r = e.getBoundingClientRect(); return {x: r.x, y: r.y + window.scrollY, width: r.width, height: r.height}; }"""
+
+# Smooth-scroll the element's own scroll container (drawer, panel) or the window so it lands `top` px from the top.
+SCROLL_TO_JS = r"""([text, minW, minH, nth, top, ms]) => new Promise(res => { """ + FINDER + r"""
+ const e = __rkFind(text, minW, minH, nth); if (!e) return res(0);
+ let c = e.parentElement;
+ while (c && c !== document.body && c !== document.documentElement) { const st = getComputedStyle(c);
+   if (/(auto|scroll)/.test(st.overflowY) && c.scrollHeight > c.clientHeight + 4) break; c = c.parentElement; }
+ const win = !c || c === document.body || c === document.documentElement;
+ const want = win ? top : Math.max(c.getBoundingClientRect().top + 8, top);
+ const get = () => win ? window.scrollY : c.scrollTop, set = v => win ? window.scrollTo(0, v) : (c.scrollTop = v);
+ const y0 = get(), y1 = y0 + e.getBoundingClientRect().top - want, t0 = performance.now();
+ const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+ const step = now => { const k = Math.min(1, (now - t0) / ms); set(y0 + (y1 - y0) * ease(k));
+   k < 1 ? requestAnimationFrame(step) : res(1); }; requestAnimationFrame(step); })"""
+
+
+def na(text: str) -> str:
+    """Uzbek Latin -> new alphabet for on-screen text we write (o'->ö, g'->ğ, sh->ş, ch->ç).
+    Apply only to Uzbek sentences (never to names, URLs or 'NeoTech')."""
+    for ap in ("‘", "'", "ʻ", "’", "`"):
+        text = (text.replace("o" + ap, "ö").replace("O" + ap, "Ö")
+                    .replace("g" + ap, "ğ").replace("G" + ap, "Ğ"))
+    for a, b in (("SH", "Ş"), ("Sh", "Ş"), ("sh", "ş"), ("CH", "Ç"), ("Ch", "Ç"), ("ch", "ç")):
+        text = text.replace(a, b)
+    return text
+
 
 # ============================================================================================ cards
 CARD_PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="{fonts}"><style>
@@ -181,18 +213,17 @@ CARDS = {
 <div class="tag a" {d_(.2)}>AI COMPETITION &amp; CONSUMER PROTECTION CHALLENGE 2026 · AI-10</div>
 <div class="big a" {d_(.5)}>{LOGO_SVG}Risk</div>
 <div class="rule a" {d_(.9)}></div>
-<div class="sub a" {d_(1.2)}>Davlat xaridlarida til biriktirish va affillanganlik signallari — shartnomadan oldin</div>
-<div class="meta a" {d_(1.9)}>Jamoa NeoTech · AI-10 «Tenderlarda til biriktirishni aniqlash»</div>""",
+<div class="sub a" {d_(1.2)}>{na("Davlat xaridlarida til biriktirish va affillanganlik signallari — shartnomadan oldin")}</div>
+<div class="meta a" {d_(1.9)}>Jamoa NeoTech · AI-10 «{na("Tenderlarda til biriktirishni aniqlash")}»</div>""",
     "problem": f"""
 <div class="tag a" {d_(.1)}>MUAMMO</div>
 <div class="stat">
  <div class="a" {d_(.5)}><div class="num">28 304</div><div class="lbl">raqobatga zid harakat (2025)</div></div>
  <div class="a" {d_(.9)}><div class="num">16 135</div><div class="lbl">davlat xaridida</div></div>
 </div>
-<div class="p a" {d_(1.5)}>Asosan shikoyatdan keyin topilgan. Jurnalist bitta lotni qo'lda tekshiradi.</div>
-<div class="hl a" {d_(3.0)}>Risk AI agentlari — har kuni, har bir lot, shartnomadan oldin.</div>
-<div class="meta a" {d_(3.6, "font-size:19px;margin-top:28px")}>Manba: Raqobatni rivojlantirish va iste'molchilar
- huquqlarini himoya qilish qo'mitasi (daryo.uz orqali)</div>""",
+<div class="p a" {d_(1.5)}>{na("Asosan shikoyatdan keyin topilgan. Jurnalist bitta lotni qo'lda tekshiradi.")}</div>
+<div class="hl a" {d_(3.0)}>Risk AI agentlari — {na("har kuni, har bir lot, shartnomadan oldin.")}</div>
+<div class="meta a" {d_(3.6, "font-size:19px;margin-top:28px")}>{na("Manba: Raqobatni rivojlantirish va iste'molchilar huquqlarini himoya qilish qo'mitasi")} (daryo.uz {na("orqali")})</div>""",
     "closing": f"""
 <div class="close">
  <div class="qr a" {d_(.3)}><img src="data:image/png;base64,{{qr}}"></div>
@@ -219,8 +250,9 @@ def spot(text, min_w=0, min_h=0, nth=0, pad=10, also=(), scroll=None, cursor=(0.
     return {"op": "spot", **locals()}
 
 
-def click(role=None, name=None, text=None, wait_text=None, hold=0.6):
-    return {"op": "click", "role": role, "name": name, "text": text, "wait_text": wait_text, "hold": hold}
+def click(role=None, name=None, text=None, wait_text=None, hold=0.6, exact=True):
+    return {"op": "click", "role": role, "name": name, "text": text, "wait_text": wait_text, "hold": hold,
+            "exact": exact}
 
 
 def red_ring(hold=2.8, radius=58):
@@ -257,11 +289,89 @@ class Scene:
 
 
 # ============================================================================================ scenes
-# Durations add up to ~120 s. Add / replace entries here when the partner team ships new pages.
-SCENES = [
+SCENE_AGENT = Scene("agent", 11.5, "/agent", ready="Agent jurnali", chapter=("04", "AI agent jurnali"), steps=[
+        cap("AI agent: bayonnomani o'qiydi → reyestrni tekshiradi → solishtiradi → navbatga qo'yadi"),
+        spot("Tekshirilgan lotlar", 300, 100, also=[("Tekshiruvga tavsiya", 300, 100)], cursor=(0.2, 0.5), hold=1.5),
+        off(),
+        spot("KUZATISH", 900, 40, pad=12, also=[("NAVBAT QARORI", 900, 40)], scroll=150, cursor=None, hold=0.2),
+        spot("KUZATISH", pad=0, hold=0) | {"ring": False},
+        spot("BAYONNOMANI O‘QISH", pad=0, hold=0) | {"ring": False},
+        spot("NAVBAT QARORI", pad=0, hold=0) | {"ring": False},
+        # re-measure: replay may still be growing the card when the ring was first placed
+        spot("KUZATISH", 900, 40, pad=12, also=[("NAVBAT QARORI", 900, 40)], cursor=None, hold=0.6),
+        mark("3_agent"),
+    ])
+
+# Captions are written in the current Latin script and converted with na() (new alphabet) when shown.
+# Wording rule: signal, not accusation ("tekshiruvga tavsiya etiladi").
+SCENES_V2 = [
     Scene("title", 10, card="title", steps=[wait(4.5), mark("1_title")]),
-    Scene("problem", 10, card="problem"),
-    Scene("home", 10, "/", ready="Bugun yangi bayonnomalar", chapter=("01", "Bosh sahifa"), steps=[
+    Scene("problem", 9, card="problem"),
+    Scene("home", 19, "/", ready="Xavfli lotlar ro‘yxati", chapter=("01", "Bosh sahifa"), steps=[
+        cap("Bosh sahifa: g'olib va zaxira g'olib bir-biriga bog'liqmi — tizim bayonnoma va reyestrdan tekshiradi"),
+        spot("Tizim bayonnoma va reestrdan", 1000, 0, pad=10, cursor=(0.5, 0.5), hold=1.6),
+        cap("Ikki usul: reyestr bog'lanishi 21% vs 1%, yangi juftlik 24% vs 5% (jurnalist lotlari / oddiy lotlar)"),
+        spot("Reestr bog‘lanishi", 600, 120, pad=8, also=[("Yangi juftlik", 600, 120), ("Ikkalasi birga", 250, 40)],
+             cursor=(0.2, 0.35), hold=2.2),
+        cap("Xarita: qizil — reyestr bog'lanishi, to'q sariq — yangi juftlik; o'ngda filtrli xavfli lotlar ro'yxati"),
+        spot("O‘zbekiston bo‘yicha xavfli lotlar", 700, 400, pad=6, scroll=120, cursor=(0.55, 0.6), hold=1.6),
+        spot("Ikkala usul", 900, 0, pad=8, cursor=(0.3, 0.5), hold=1.2),
+        off(),
+        cap("Qanday ishlaydi: bayonnoma → reyestr → bitimlar tarixi → solishtirish → xavf kartochkasi; agent har kuni"),
+        spot("Qanday ishlaydi", 1200, 150, pad=8, scroll=150, cursor=(0.85, 0.35), hold=1.0),
+    ]),
+    Scene("drawer", 18, "/", ready="Xavfli lotlar ro‘yxati", chapter=("02", "Lot kartochkasi"), steps=[
+        cap("Lot kartochkasi: Firma A va Firma B qaysi belgilarda mos — manzil, ta'sischi, rahbar"),
+        click(text="Услуга по перевозке инертных материалов", exact=False, hold=0.9),
+        spot("Bog‘lanish sxemasi", 520, 300, pad=6, cursor=(0.5, 0.4), hold=2.2),
+        off(),
+        cap("Moslik jadvali: qiymatlar ko'rsatilmaydi — faqat juftlik mosligi"),
+        spot("Mosligi (juftlik)", 520, 300, pad=6, scroll=120, cursor=(0.9, 0.3), hold=2.0),
+        off(),
+        cap("Agent xulosasi va nimani tekshirish kerak — tekshiruvga tavsiya etiladi, ayblov emas"),
+        spot("Agent xulosasi", 520, 150, pad=6, also=[("Nimani tekshirish kerak", 520, 150)], scroll=120,
+             cursor=(0.3, 0.3), hold=1.0),
+        mark("2_drawer"),
+    ]),
+    Scene("lot78", 13, "/lot/24110012363105", ready="Yuqori xavf", chapter=("03", "Reyestr bog'lanishi"), steps=[
+        cap("Lot sahifasi: 78/100, yuqori xavf — xulosa va «kuchli signal» belgisi"),
+        spot("Yuqori xavf", 600, 200, pad=6, cursor=(0.12, 0.45), hold=2.6),
+        cap("To'rt signal oilasi: belgi faqat bog'liqlikda — reyestrda 3/5 maydon mos"),
+        spot("reyestr: 3/5 maydon mos", 330, 100, pad=6, also=[("Narx", 330, 90)], cursor=None, hold=0.2),
+        spot("reyestr: 3/5 maydon mos", 330, 100, pad=0, hold=1.4) | {"ring": False},
+        off(),
+        cap("Eng kuchli signal: g'olib va zaxira reyestrda bog'langan — umumiy ta'sischi, rahbar, manzil"),
+        spot("Reyestr solishtiruvi", 1200, 380, pad=6, scroll=40, cursor=None, hold=0.2),
+        spot("Ta’sischi", pad=0, cursor=(0.5, 0.5), hold=0) | {"ring": False},
+        wait(0.8), mark("3_lot78_registry"),
+    ]),
+    SCENE_AGENT,
+    Scene("tarmoq", 11, "/tarmoq", ready="Reestr juftligi", chapter=("05", "Tarmoq"), steps=[
+        cap("Tarmoq reyestr juftligidan ochiladi: qizil chiziq — reyestr bog'lanishi, eng kuchli dalil"),
+        red_ring(hold=2.6, radius=95),          # Firma A - Firma B registry edge (drawn on canvas)
+        mark("4_network"),
+        cap("Nega tekshirishga arziydi: reyestrda bog'liq — kuchli signal; yakuniy qarorni inson qiladi"),
+        spot("Nega tekshirishga arziydi", 330, 120, pad=6, cursor=(0.3, 0.6), hold=2.0),
+    ]),
+    Scene("halqalar", 7, "/tarmoq?view=halqalar", ready="Doim yutqazadigan juftlik", chapter=("06", "Halqalar"), steps=[
+        cap("Halqalar: qizil belgi — guruhda reyestrda bog'liq a'zolar bor"),
+        spot("Guruh C05", 950, 45, pad=6, also=[("Guruh C28", 950, 45)], cursor=None, hold=0.2),
+        spot("Reestrda bog‘liq", pad=0, hold=1.2) | {"ring": False},
+        spot("Reestrda bog‘liq", pad=0, nth=2, hold=1.0) | {"ring": False},
+    ]),
+    Scene("umumiy", 8, "/umumiy", ready="Bizning tahlil sxemasi", chapter=("07", "Ma'lumot oqimi"), steps=[
+        cap("Ma'lumot oqimi: 3 manba ishlayapti; ochiq manbalar navbatda qo'shiladi"),
+        spot("Bizning tahlil sxemasi", 1200, 400, pad=6, scroll=90, cursor=None, hold=1.2),
+        spot("registr.stat.uz", 200, 70, pad=8, also=[("license.gov.uz", 200, 70), ("shaffofqurilish.uz", 200, 70)],
+             cursor=(0.5, 0.2), hold=1.0),
+    ]),
+    Scene("closing", 13, card="closing", steps=[wait(5), mark("5_closing")]),
+]
+
+# Scenes from the first build (kept so they can be put back into PLAYLIST quickly).
+SCENES_V1 = [
+    SCENE_AGENT,
+        Scene("home_v1", 10, "/", ready="Bugun yangi bayonnomalar", chapter=("01", "Bosh sahifa"), steps=[
         cap("Bosh sahifa: bugungi bayonnomalar va tekshirishga arziydigan ishlar"),
         spot("Bugun yangi bayonnomalar", 300, 140, pad=10, also=[("Komissiyadan xabarlar", 300, 140)],
              cursor=(0.12, 0.5), hold=2.4),
@@ -282,7 +392,7 @@ SCENES = [
         cap("Har bir sabab VM-653 indikatoriga bog'langan, inspektorga birinchi qadam beriladi"),
         spot("BIRINCHI QADAM", 400, 60, pad=8, cursor=(0.2, 0.5), hold=1.0),
     ]),
-    Scene("lot_reyestr", 14, "/lot/24110012363105", ready="LOT 24110012363105",
+    Scene("lot_reyestr_v1", 14, "/lot/24110012363105", ready="LOT 24110012363105",
           chapter=("04", "Reyestr bog'lanishi"), steps=[
         cap("Eng kuchli signal: g'olib va zaxira reyestrda bog'langan — umumiy ta'sischi, rahbar, manzil"),
         spot("BALL SHKALASI", 150, 300, pad=6, cursor=(0.5, 0.3), hold=2.4),
@@ -290,18 +400,7 @@ SCENES = [
         off(),
         spot("Reyestr solishtiruvi", 1200, 380, pad=6, scroll=40, cursor=None, hold=0.2),
         spot("Ta’sischi", pad=0, cursor=(0.5, 0.5), hold=0) | {"ring": False},
-        wait(1.0), mark("2_lot78_registry"),
-    ]),
-    Scene("agent", 11.5, "/agent", ready="Agent jurnali", chapter=("05", "AI agent jurnali"), steps=[
-        cap("AI agent: bayonnomani o'qiydi → reyestrni tekshiradi → solishtiradi → navbatga qo'yadi"),
-        spot("Tekshirilgan lotlar", 300, 100, also=[("Tekshiruvga tavsiya", 300, 100)], cursor=(0.2, 0.5), hold=1.9),
-        off(),
-        spot("KUZATISH", 900, 40, pad=12, also=[("NAVBAT QARORI", 900, 40)], scroll=150, cursor=None, hold=0.2),
-        spot("KUZATISH", pad=0, hold=0) | {"ring": False},
-        spot("BAYONNOMANI O‘QISH", pad=0, hold=0) | {"ring": False},
-        spot("REESTRDAN QIDIRISH", pad=0, hold=0) | {"ring": False},
-        mark("3_agent"),
-        spot("NAVBAT QARORI", pad=0, hold=0) | {"ring": False},
+        wait(1.0), mark("v1_lot78"),
     ]),
     Scene("agent_lot", 10, "/lot/26120012525366", ready="LOT 26120012525366",
           chapter=("06", "Agent tekshirgan lot"), steps=[
@@ -311,23 +410,27 @@ SCENES = [
         spot("Agent: tekshirishga arziydi", 1200, 200, pad=6, scroll=40, cursor=None, hold=0.2),
         spot("Ball: bizning signallar", pad=0, hold=1.0) | {"ring": False},
     ]),
-    Scene("tarmoq", 12, "/tarmoq", ready="Tarmoq tahlili", chapter=("07", "Tarmoq"), steps=[
+    Scene("tarmoq_v1", 12, "/tarmoq", ready="Tarmoq tahlili", chapter=("07", "Tarmoq"), steps=[
         cap("Tarmoq: lotni bir-biriga uzatadigan va doim birga qatnashadigan firmalar"),
         click(role="button", name="Signal", hold=0.1),
         spot("Eng muhim tugunlar va ularning hamkorlari", 900, 500, pad=0, scroll=95, cursor=None, hold=0.9)
         | {"ring": False},
         red_ring(hold=2.2),
-        mark("4_network"),
+        mark("v1_network"),
         spot("Ko‘rinishdagi tekshirishga arziydigan tugunlar", 330, 300, pad=6, cursor=(0.3, 0.3), hold=0.4, red=True),
     ]),
-    Scene("halqalar", 7.5, "/tarmoq?view=halqalar", ready="Doim yutqazadigan juftlik", chapter=("08", "Halqalar"), steps=[
+    Scene("halqalar_v1", 7.5, "/tarmoq?view=halqalar", ready="Doim yutqazadigan juftlik", chapter=("08", "Halqalar"), steps=[
         cap("Halqalar: doim birga qatnashadigan, biri doim yutqazadigan firmalar guruhi — tekshirish uchun"),
         click(text="Guruh P16", hold=0.8),
         spot("Grafda ko‘rsatish", 330, 520, pad=6, cursor=None, hold=0.2),
         spot("yutqazgan", pad=0, hold=1.0) | {"ring": False},
     ]),
-    Scene("closing", 14, card="closing", steps=[wait(5), mark("5_closing")]),
 ]
+
+LIBRARY = {s.name: s for s in SCENES_V1 + SCENES_V2}
+# The video, in order (~120 s). Swap names here to add / replace scenes.
+PLAYLIST = ["title", "problem", "home", "drawer", "lot78", "agent", "tarmoq", "halqalar", "umumiy", "closing"]
+SCENES = [LIBRARY[n] for n in PLAYLIST]
 
 
 # ============================================================================================ recorder
@@ -341,7 +444,7 @@ class Recorder:
         return self.page.evaluate(js, arg)
 
     def overlay(self):
-        self.ev(OVERLAY_JS, [OVERLAY_CSS, *self.scene.chapter])
+        self.ev(OVERLAY_JS, [OVERLAY_CSS, self.scene.chapter[0], na(self.scene.chapter[1])])
 
     def find(self, text, min_w=0, min_h=0, nth=0, pad=10):
         b = self.ev(FIND_JS, [text, min_w, min_h, nth])
@@ -379,7 +482,7 @@ class Recorder:
     def do(self, s):
         op = s["op"]
         if op == "cap":
-            self.ev(CAPTION_JS, [f"{self.scene.chapter[0]} · {self.scene.chapter[1]}", s["text"]])
+            self.ev(CAPTION_JS, [na(f"{self.scene.chapter[0]} · {self.scene.chapter[1]}"), na(s["text"])])
         elif op == "wait":
             time.sleep(s["s"])
         elif op == "off":
@@ -389,12 +492,12 @@ class Recorder:
         elif op == "scroll":
             self.ev(SCROLL_JS, [s["y"], s["ms"]])
         elif op == "spot":
+            if s["scroll"] is not None:
+                self.ev(SCROLL_TO_JS, [s["text"], s["min_w"], s["min_h"], s["nth"], s["scroll"] + s["pad"], 1100])
+                time.sleep(0.15)
             b = self.union([self.find(s["text"], s["min_w"], s["min_h"], s["nth"], s["pad"])] +
                            [self.find(t, w, h, 0, s["pad"]) for t, w, h in s["also"]])
             if b:
-                if s["scroll"] is not None:
-                    self.ev(SCROLL_JS, [b["y"] - s["scroll"], 1100])
-                    time.sleep(0.15)
                 vb = self.viewport_box(b)
                 if s.get("ring", True):
                     self.ring(vb, s["red"], s["round_"])
@@ -404,7 +507,7 @@ class Recorder:
             time.sleep(s["hold"])
         elif op == "click":
             loc = (self.page.get_by_role(s["role"], name=s["name"], exact=True) if s["role"]
-                   else self.page.get_by_text(s["text"], exact=True)).first
+                   else self.page.get_by_text(s["text"], exact=s["exact"])).first
             try:
                 loc.scroll_into_view_if_needed(timeout=5000)
                 bb = loc.bounding_box()
@@ -520,7 +623,7 @@ def record_scene(browser, scene: Scene, base: str):
 def encode_segment(webm: Path, ss: float, scene: Scene, marks: dict):
     mp4 = SEG / f"{scene.name}.mp4"
     subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-ss", f"{ss:.3f}", "-i", str(webm),
-                    "-t", f"{scene.dur:.3f}", "-vf", "scale=1920:1080:flags=lanczos,format=yuv420p",
+                    "-t", f"{scene.dur:.3f}", "-vf", "tpad=stop_mode=clone:stop_duration=3,scale=1920:1080:flags=lanczos,format=yuv420p",
                     "-r", str(FPS), "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-profile:v", "high",
                     "-video_track_timescale", "12800", "-an", str(mp4)], check=True)
     (SEG / f"{scene.name}.json").write_text(json.dumps({"dur": scene.dur, "marks": marks}, indent=1))
@@ -547,6 +650,8 @@ def assemble():
     subprocess.run([ff, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy",
                     "-movflags", "+faststart", str(FINAL)], check=True)
     FRAMES.mkdir(parents=True, exist_ok=True)
+    for old in FRAMES.glob("*.png"):
+        old.unlink()
     t = 0.0
     print("\nscene timeline:")
     for s in SCENES:
