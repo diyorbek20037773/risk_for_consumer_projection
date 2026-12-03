@@ -47,3 +47,5 @@ data/share/
 
 # presentation captures (real firm names; large video) — kept local
 docs/screenshots/
+docs/friend_app/
+data/agent/
