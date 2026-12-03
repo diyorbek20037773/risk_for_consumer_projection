@@ -286,16 +286,17 @@ class Scene:
     ready: str = ""                       # visible text that proves the route rendered
     chapter: tuple[str, str] = ("", "")   # (number, title) for the veil and the caption pill
     steps: list = field(default_factory=list)
+    clip: dict | None = None              # screen-recording clip instead of a live route (see render_clip)
+    caption: str = ""                     # caption for clip scenes
 
 
 # ============================================================================================ scenes
-SCENE_AGENT = Scene("agent", 11.5, "/agent", ready="Agent jurnali", chapter=("04", "AI agent jurnali"), steps=[
+SCENE_AGENT = Scene("agent", 10.5, "/agent", ready="Agent jurnali", chapter=("04", "AI agent jurnali"), steps=[
         cap("AI agent: bayonnomani o'qiydi → reyestrni tekshiradi → solishtiradi → navbatga qo'yadi"),
-        spot("Tekshirilgan lotlar", 300, 100, also=[("Tekshiruvga tavsiya", 300, 100)], cursor=(0.2, 0.5), hold=1.5),
+        spot("Tekshirilgan lotlar", 300, 100, also=[("Tekshiruvga tavsiya", 300, 100)], cursor=(0.2, 0.5), hold=1.1),
         off(),
         spot("KUZATISH", 900, 40, pad=12, also=[("NAVBAT QARORI", 900, 40)], scroll=150, cursor=None, hold=0.2),
         spot("KUZATISH", pad=0, hold=0) | {"ring": False},
-        spot("BAYONNOMANI O‘QISH", pad=0, hold=0) | {"ring": False},
         spot("NAVBAT QARORI", pad=0, hold=0) | {"ring": False},
         # re-measure: replay may still be growing the card when the ring was first placed
         spot("KUZATISH", 900, 40, pad=12, also=[("NAVBAT QARORI", 900, 40)], cursor=None, hold=0.6),
@@ -346,26 +347,32 @@ SCENES_V2 = [
         wait(0.8), mark("3_lot78_registry"),
     ]),
     SCENE_AGENT,
-    Scene("tarmoq", 11, "/tarmoq", ready="Reestr juftligi", chapter=("05", "Tarmoq"), steps=[
+    # The user's own screen recording (role "Komissiya a'zosi"); the browser chrome (tabs, URL bar, profile) and
+    # the "Activate Windows" watermark are cropped away. The source file stays local and is not committed.
+    Scene("komissiya", 12, chapter=("05", "Komissiya a'zosi"),
+          caption="Komissiya a'zosi: ovoz berishdan oldin ishtirokchilar haqida faktlar — narx va topshirish vaqti",
+          clip={"src": "docs/video.mp4", "start": 50.9, "end": 61.4, "speed": 1.15,
+                "crop": (1898, 804, 0, 108)}),       # w, h, x, y in source pixels (1920x1020 recording)
+    Scene("tarmoq", 11, "/tarmoq", ready="Reestr juftligi", chapter=("06", "Tarmoq"), steps=[
         cap("Tarmoq reyestr juftligidan ochiladi: qizil chiziq — reyestr bog'lanishi, eng kuchli dalil"),
         red_ring(hold=2.6, radius=95),          # Firma A - Firma B registry edge (drawn on canvas)
         mark("4_network"),
         cap("Nega tekshirishga arziydi: reyestrda bog'liq — kuchli signal; yakuniy qarorni inson qiladi"),
         spot("Nega tekshirishga arziydi", 330, 120, pad=6, cursor=(0.3, 0.6), hold=2.0),
     ]),
-    Scene("halqalar", 7, "/tarmoq?view=halqalar", ready="Doim yutqazadigan juftlik", chapter=("06", "Halqalar"), steps=[
+    Scene("halqalar", 7, "/tarmoq?view=halqalar", ready="Doim yutqazadigan juftlik", chapter=("07", "Halqalar"), steps=[
         cap("Halqalar: qizil belgi — guruhda reyestrda bog'liq a'zolar bor"),
         spot("Guruh C05", 950, 45, pad=6, also=[("Guruh C28", 950, 45)], cursor=None, hold=0.2),
         spot("Reestrda bog‘liq", pad=0, hold=1.2) | {"ring": False},
         spot("Reestrda bog‘liq", pad=0, nth=2, hold=1.0) | {"ring": False},
     ]),
-    Scene("umumiy", 8, "/umumiy", ready="Bizning tahlil sxemasi", chapter=("07", "Ma'lumot oqimi"), steps=[
+    Scene("umumiy", 8, "/umumiy", ready="Bizning tahlil sxemasi", chapter=("08", "Ma'lumot oqimi"), steps=[
         cap("Ma'lumot oqimi: 3 manba ishlayapti; ochiq manbalar navbatda qo'shiladi"),
         spot("Bizning tahlil sxemasi", 1200, 400, pad=6, scroll=90, cursor=None, hold=1.2),
         spot("registr.stat.uz", 200, 70, pad=8, also=[("license.gov.uz", 200, 70), ("shaffofqurilish.uz", 200, 70)],
              cursor=(0.5, 0.2), hold=1.0),
     ]),
-    Scene("closing", 13, card="closing", steps=[wait(5), mark("5_closing")]),
+    Scene("closing", 12, card="closing", steps=[wait(5), mark("5_closing")]),
 ]
 
 # Scenes from the first build (kept so they can be put back into PLAYLIST quickly).
@@ -429,7 +436,8 @@ SCENES_V1 = [
 
 LIBRARY = {s.name: s for s in SCENES_V1 + SCENES_V2}
 # The video, in order (~120 s). Swap names here to add / replace scenes.
-PLAYLIST = ["title", "problem", "home", "drawer", "lot78", "agent", "tarmoq", "halqalar", "umumiy", "closing"]
+PLAYLIST = ["title", "problem", "home", "drawer", "lot78", "agent", "komissiya", "tarmoq", "halqalar", "umumiy",
+            "closing"]
 SCENES = [LIBRARY[n] for n in PLAYLIST]
 
 
@@ -620,6 +628,50 @@ def record_scene(browser, scene: Scene, base: str):
     return webm, rec.t_start - t_page, rec.marks
 
 
+CLIP_W = 1840                             # clip width on the 1920x1080 canvas (centred above the caption bar)
+
+
+def render_clip(browser, scene: Scene):
+    """Compose a cropped screen-recording clip on the navy background with the standard caption bar."""
+    c = scene.clip
+    cw, ch, cx, cy = c["crop"]
+    vw = CLIP_W
+    vh = int(round(ch * vw / cw / 2) * 2)
+    cap_top = round(CAPTION_TOP * 1080 / H)                  # caption bar top on the 1080p canvas
+    vx, vy = (1920 - vw) // 2, max(16, (cap_top - vh) // 2)
+    k = 1600 / 1920                                           # background is rendered at the 1600x900 viewport
+    html = (f'<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="{FONTS}">'
+            f'<style>html,body{{margin:0;height:100%;overflow:hidden}}{OVERLAY_CSS}'
+            f'body{{background:radial-gradient(1200px 700px at 20% 10%,#1B4A78 0%,#0E2A47 55%,#0A1F36 100%)}}'
+            f'.frame{{position:fixed;left:{vx * k - 2}px;top:{vy * k - 2}px;width:{vw * k + 4}px;height:{vh * k + 4}px;'
+            f'border-radius:6px;background:#12A48B;box-shadow:0 18px 50px rgba(0,0,0,.45)}}</style></head><body>'
+            f'<div class="frame"></div><div id="rk-cap" class="on"><div class="ch">'
+            f'{na(scene.chapter[0] + " · " + scene.chapter[1])}</div><div class="tx">{na(scene.caption)}</div></div>'
+            f'</body></html>')
+    page = browser.new_page(viewport={"width": W, "height": H})
+    page.set_content(html, wait_until="load")
+    page.evaluate("document.fonts.ready")
+    time.sleep(0.3)
+    bg = SEG / f"_{scene.name}_bg.png"
+    page.screenshot(path=str(bg))
+    page.close()
+    sp = c.get("speed", 1.0)
+    fade = 0.45
+    vf = (f"[1:v]crop={cw}:{ch}:{cx}:{cy},setpts=(PTS-STARTPTS)*{sp},fps={FPS},scale={vw}:{vh}:flags=lanczos[v];"
+          f"[0:v]scale=1920:1080:flags=lanczos,fps={FPS}[b];[b][v]overlay={vx}:{vy}:eof_action=repeat,"
+          f"fade=t=in:st=0:d={fade}:color=0x0A1F36,fade=t=out:st={scene.dur - fade}:d={fade}:color=0x0A1F36,"
+          f"format=yuv420p")
+    mp4 = SEG / f"{scene.name}.mp4"
+    subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-loop", "1", "-framerate", str(FPS),
+                    "-i", str(bg), "-ss", f"{c['start']:.3f}", "-to", f"{c['end']:.3f}", "-i", str(ROOT / c["src"]),
+                    "-filter_complex", vf, "-t", f"{scene.dur:.3f}", "-r", str(FPS), "-c:v", "libx264",
+                    "-preset", "slow", "-crf", "20", "-profile:v", "high", "-video_track_timescale", "12800",
+                    "-an", str(mp4)], check=True)
+    (SEG / f"{scene.name}.json").write_text(json.dumps({"dur": scene.dur, "marks": {"6_komissiya": scene.dur * 0.6}}))
+    bg.unlink(missing_ok=True)
+    return mp4
+
+
 def encode_segment(webm: Path, ss: float, scene: Scene, marks: dict):
     mp4 = SEG / f"{scene.name}.mp4"
     subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-ss", f"{ss:.3f}", "-i", str(webm),
@@ -675,7 +727,7 @@ def main():
     a = ap.parse_args()
     if a.list:
         for s in SCENES:
-            print(f"{s.name:12s} {s.dur:5.1f}s  {s.route or 'card:' + s.card}")
+            print(f"{s.name:12s} {s.dur:5.1f}s  {s.route or ('card:' + s.card if s.card else 'clip:' + s.clip['src'])}")
         print(f"total {sum(s.dur for s in SCENES):.1f}s")
         return
     SEG.mkdir(parents=True, exist_ok=True)
@@ -690,8 +742,11 @@ def main():
             for s in SCENES:
                 if s.name in names:
                     print(f"recording {s.name} ({s.dur}s)")
-                    webm, ss, marks = record_scene(browser, s, base)
-                    encode_segment(webm, ss, s, marks)
+                    if s.clip:
+                        render_clip(browser, s)
+                    else:
+                        webm, ss, marks = record_scene(browser, s, base)
+                        encode_segment(webm, ss, s, marks)
             browser.close()
     assemble()
     if MISSED:
